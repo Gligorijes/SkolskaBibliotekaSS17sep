@@ -83,11 +83,15 @@ Provera: `npm.cmd run typecheck`, `npm.cmd test`, `npm.cmd run test:e2e` (uz pok
 
 ### Testiranje sa telefona na istoj mreži (LAN)
 
-U produkcijskom buildu kolačići su `Secure` (`__Host-`), pa prijava preko običnog HTTP-a ne radi. Za lokalnu demonstraciju pokrenuti server sa:
+U produkcijskom buildu kolačići su `Secure` (`__Host-`), pa prijava preko običnog HTTP-a ne radi. Za lokalnu demonstraciju pokrenuti server preko pomoćne skripte:
 
 ```powershell
-$env:LAN_DEMO = "1"; npm.cmd run start
+npm.cmd run start:lan            # port 3000
+npm.cmd run start:lan -- --port 3001
+npm.cmd run start:lan -- --qr    # ispiše i QR kod u terminalu
 ```
+
+Skripta postavlja `LAN_DEMO=1`, ispiše `localhost` i LAN adrese (npr. `http://192.168.0.32:3000`) i zahteva da build već postoji (`npm.cmd run build`).
 
 - Sajt je dostupan na `http://<IP-računara>:3000` (IP se prikaže u `next start` izlazu kao „Network").
 - `LAN_DEMO=1` isključuje `Secure`/`__Host-` kolačiće i `upgrade-insecure-requests` **samo za taj proces**; ne koristiti u produkciji.
@@ -98,6 +102,9 @@ $env:LAN_DEMO = "1"; npm.cmd run start
   ```
 
 - PWA instalacija i service worker rade samo preko HTTPS-a (ili `localhost`-a), ne preko LAN HTTP-a.
+- Ako telefon prijavi `ERR_TOO_MANY_RETRIES` ili „site can't be reached", proveriti da browser ne prebacuje na HTTPS:
+  - Brave: Settings → Shields → isključiti „Always use secure connections" (HTTPS by Default), ili otvoriti u Chrome-u/Samsung Internet-u.
+  - URL uvek upisati sa `http://` (npr. `http://192.168.0.32:3000`), nikada `https://`.
 
 ### Testni nalozi (seed)
 

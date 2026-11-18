@@ -34,16 +34,16 @@ export default async function ReservationsPage() {
 
   return (
     <div className="space-y-5">
-      <h1 className="text-2xl font-bold">{display("Moje rezervacije", script)}</h1>
+      <h1 className="font-display text-3xl font-bold tracking-tight">{display("Moje rezervacije", script)}</h1>
       {rows.length === 0 ? (
-        <p className="card p-8 text-center text-slate-500">{display("Nemate rezervacija.", script)}</p>
+        <p className="card p-8 text-center text-navy-500 dark:text-navy-400">{display("Nemate rezervacija.", script)}</p>
       ) : (
-        <div className="space-y-3">
+        <div className="stagger space-y-3">
           {rows.map(({ reservation, book }) => (
-            <div key={reservation.id} className="card flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div key={reservation.id} className="card card-hover flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
-                <Link href={`/katalog/${book.id}`} className="font-semibold hover:underline">{display(book.title, script)}</Link>
-                <p className="mt-1 text-xs text-slate-500">
+                <Link href={`/katalog/${book.id}`} className="font-semibold hover:text-brand-700 dark:hover:text-brand-300">{display(book.title, script)}</Link>
+                <p className="mt-1 text-xs text-navy-500 dark:text-navy-400">
                   {display("Rezervisano", script)}: {formatDate(reservation.reservedAt)}
                   {reservation.expiresAt && ` · ${display("Preuzmite do", script)}: ${formatDate(reservation.expiresAt)}`}
                 </p>

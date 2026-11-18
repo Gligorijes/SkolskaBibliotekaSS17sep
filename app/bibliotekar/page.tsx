@@ -6,6 +6,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { display, type Script } from "@/lib/translit";
 import { formatDate } from "@/lib/dates";
 import { ActionTabs } from "@/components/action-tabs";
+import { CountUp } from "@/components/count-up";
 import { LoansChart } from "@/components/loans-chart";
 import { ReturnByBarcodeButton } from "@/components/return-by-barcode-button";
 import Link from "next/link";
@@ -78,7 +79,7 @@ export default async function LibrarianDashboard() {
 
   return (
     <div className="space-y-7">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="stagger flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="eyebrow">{display("Pregled dana", script)}</p>
           <h1 className="section-title mt-1">{display("Panel bibliotekara", script)}</h1>
@@ -90,7 +91,7 @@ export default async function LibrarianDashboard() {
         )}
       </div>
 
-      <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5" aria-label={display("Statistika", script)}>
+      <section className="stagger grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5" aria-label={display("Statistika", script)}>
         {stats.map(({ label, value, href, icon: Icon }) => (
           <Link
             key={label}
@@ -109,14 +110,14 @@ export default async function LibrarianDashboard() {
               />
             </div>
             <p className="mt-3 font-display text-2xl font-bold leading-none text-navy-900 dark:text-navy-50">
-              {value}
+              <CountUp value={value} />
             </p>
             <p className="mt-1.5 text-xs font-medium text-navy-500 dark:text-navy-400">{label}</p>
           </Link>
         ))}
       </section>
 
-      <section className="grid gap-5 lg:grid-cols-2">
+      <section className="stagger grid gap-5 lg:grid-cols-2">
         <div className="card p-5">
           <h2 className="mb-4 font-display text-lg font-bold">{display("Brze akcije", script)}</h2>
           <ActionTabs script={script} />
@@ -133,7 +134,7 @@ export default async function LibrarianDashboard() {
         </div>
       </section>
 
-      <section aria-labelledby="kasnjenja">
+      <section aria-labelledby="kasnjenja" className="reveal">
         <div className="mb-4">
           <p className="eyebrow">{display("Potrebna pažnja", script)}</p>
           <h2 id="kasnjenja" className="section-title mt-1">{display("Kašnjenja", script)}</h2>

@@ -22,8 +22,8 @@ export default async function ProfilePage() {
   const activeSessions = sessions.filter((s) => !s.revokedAt && s.expiresAt > new Date());
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <h1 className="text-2xl font-bold">{display("Moj profil", script)}</h1>
+    <div className="stagger mx-auto max-w-3xl space-y-6">
+      <h1 className="font-display text-3xl font-bold tracking-tight">{display("Moj profil", script)}</h1>
 
       <section className="card p-5">
         <dl className="grid gap-4 sm:grid-cols-2">

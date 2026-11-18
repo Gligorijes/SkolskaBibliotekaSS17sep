@@ -30,6 +30,11 @@
   }
   html {
     scroll-behavior: smooth;
+    color-scheme: light;
+    scrollbar-color: rgb(var(--border)) transparent;
+  }
+  html.dark {
+    color-scheme: dark;
   }
   body {
     background-color: rgb(var(--background));
@@ -42,6 +47,7 @@
     font-family: var(--font-dm-sans), system-ui, -apple-system, "Segoe UI", sans-serif;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
+    transition: background-color 0.45s ease, color 0.45s ease;
   }
   .dark body {
     background-image:
@@ -123,11 +129,168 @@
   }
 }
 
+/* ------------------------------------------------------------------ */
+/* Motion                                                              */
+/* ------------------------------------------------------------------ */
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes reveal-up {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes header-shadow {
+  from {
+    box-shadow: 0 0 0 0 rgba(24, 23, 30, 0);
+  }
+  to {
+    box-shadow: 0 18px 40px -28px rgba(24, 23, 30, 0.55);
+  }
+}
+
+/* Ulazak sadržaja pri promeni rute */
+.page-enter {
+  animation: page-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+/* Kaskadni ulazak dece (kartice, čipovi, stavke) */
+.stagger > * {
+  animation: reveal-up 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+.stagger > *:nth-child(1) { animation-delay: 0.03s; }
+.stagger > *:nth-child(2) { animation-delay: 0.09s; }
+.stagger > *:nth-child(3) { animation-delay: 0.15s; }
+.stagger > *:nth-child(4) { animation-delay: 0.21s; }
+.stagger > *:nth-child(5) { animation-delay: 0.27s; }
+.stagger > *:nth-child(6) { animation-delay: 0.33s; }
+.stagger > *:nth-child(7) { animation-delay: 0.39s; }
+.stagger > *:nth-child(8) { animation-delay: 0.45s; }
+.stagger > *:nth-child(9) { animation-delay: 0.51s; }
+.stagger > *:nth-child(10) { animation-delay: 0.57s; }
+.stagger > *:nth-child(11) { animation-delay: 0.63s; }
+.stagger > *:nth-child(12) { animation-delay: 0.69s; }
+
+/* Scroll-reveal – progresivno poboljšanje preko scroll timeline-a */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal {
+      animation: reveal-up auto linear both;
+      animation-timeline: view();
+      animation-range: entry 8% cover 26%;
+    }
+  }
+}
+
+/* Senka zaglavlja koja raste sa skrolom */
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .header-elevate {
+      animation: header-shadow auto linear both;
+      animation-timeline: scroll();
+      animation-range: 0 140px;
+    }
+  }
+}
+
+/* „Sheen" koji pređe preko primarnog dugmeta */
+.btn-primary {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.btn-primary::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: -40%;
+  bottom: -40%;
+  left: 0;
+  width: 45%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.38), transparent);
+  transform: translateX(-130%) skewX(-16deg);
+  transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+@media (hover: hover) {
+  .btn-primary:hover::after {
+    transform: translateX(230%) skewX(-16deg);
+  }
+}
+
+/* Blagi 3D nagib korica knjige */
+.tilt {
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.6s ease;
+  transform-style: preserve-3d;
+}
+@media (hover: hover) {
+  .group:hover .tilt {
+    transform: perspective(720px) rotateY(-5deg) rotateX(3deg) scale(1.02);
+  }
+}
+
+/* Zlatni gradijent koji „diše" */
+.text-shimmer {
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: shimmer 7s linear infinite;
+}
+
+/* Diskretni brend skrolbar */
+::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(107, 103, 132, 0.35);
+  border-radius: 999px;
+  border: 3px solid rgb(var(--background));
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(244, 93, 70, 0.7);
+}
+
 /* Smanjena animacija za korisnike koji to preferiraju */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
   html { scroll-behavior: auto; }
+  .page-enter,
+  .stagger > *,
+  .reveal {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .header-elevate {
+    animation: none !important;
+  }
+  .btn-primary::after,
+  .text-shimmer {
+    animation: none !important;
+  }
+  .btn-primary::after {
+    display: none;
+  }
 }

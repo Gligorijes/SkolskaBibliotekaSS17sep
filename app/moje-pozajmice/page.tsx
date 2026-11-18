@@ -32,21 +32,21 @@ export default async function MyLoansPage() {
 
   return (
     <div className="space-y-8">
-      <h1 className="text-2xl font-bold">{display("Moje pozajmice", script)}</h1>
+      <h1 className="font-display text-3xl font-bold tracking-tight">{display("Moje pozajmice", script)}</h1>
 
-      <section aria-labelledby="aktivne-p">
-        <h2 id="aktivne-p" className="mb-3 text-xl font-semibold">{display("Aktivne", script)}</h2>
+      <section aria-labelledby="aktivne-p" className="reveal">
+        <h2 id="aktivne-p" className="mb-3 font-display text-xl font-bold tracking-tight">{display("Aktivne", script)}</h2>
         {active.length === 0 ? (
-          <p className="card p-6 text-center text-slate-500">{display("Nemate aktivnih pozajmica.", script)}</p>
+          <p className="card p-6 text-center text-navy-500 dark:text-navy-400">{display("Nemate aktivnih pozajmica.", script)}</p>
         ) : (
-          <div className="space-y-3">
+          <div className="stagger space-y-3">
             {active.map(({ loan, book, copy }) => {
               const days = daysUntil(loan.dueAt);
               return (
-                <div key={loan.id} className="card flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+                <div key={loan.id} className="card card-hover flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
                   <div className="min-w-0">
-                    <Link href={`/katalog/${book.id}`} className="font-semibold hover:underline">{display(book.title, script)}</Link>
-                    <p className="mt-1 text-xs text-slate-500">
+                    <Link href={`/katalog/${book.id}`} className="font-semibold hover:text-brand-700 dark:hover:text-brand-300">{display(book.title, script)}</Link>
+                    <p className="mt-1 text-xs text-navy-500 dark:text-navy-400">
                       {display("Inventarni broj", script)}: {copy.inventoryNumber} · {display("Rok", script)}: {formatDate(loan.dueAt)}
                     </p>
                   </div>
@@ -65,16 +65,16 @@ export default async function MyLoansPage() {
         )}
       </section>
 
-      <section aria-labelledby="istorija">
-        <h2 id="istorija" className="mb-3 text-xl font-semibold">{display("Istorija", script)}</h2>
+      <section aria-labelledby="istorija" className="reveal">
+        <h2 id="istorija" className="mb-3 font-display text-xl font-bold tracking-tight">{display("Istorija", script)}</h2>
         {history.length === 0 ? (
-          <p className="card p-6 text-center text-slate-500">{display("Nema istorije pozajmica.", script)}</p>
+          <p className="card p-6 text-center text-navy-500 dark:text-navy-400">{display("Nema istorije pozajmica.", script)}</p>
         ) : (
-          <div className="card divide-y">
+          <div className="card stagger divide-y divide-navy-100 overflow-hidden dark:divide-navy-800">
             {history.map(({ loan, book }) => (
-              <div key={loan.id} className="flex flex-wrap items-center justify-between gap-2 p-4 text-sm">
-                <Link href={`/katalog/${book.id}`} className="hover:underline">{display(book.title, script)}</Link>
-                <span className="text-xs text-slate-500">
+              <div key={loan.id} className="flex flex-wrap items-center justify-between gap-2 p-4 text-sm transition hover:bg-navy-50/60 dark:hover:bg-navy-800/40">
+                <Link href={`/katalog/${book.id}`} className="hover:text-brand-700 dark:hover:text-brand-300">{display(book.title, script)}</Link>
+                <span className="text-xs text-navy-500 dark:text-navy-400">
                   {formatDate(loan.loanedAt)} → {loan.returnedAt ? formatDate(loan.returnedAt) : "—"}
                 </span>
               </div>

@@ -38,7 +38,7 @@ export function BottomNav({ script }: { script: Script }) {
             <span
               className={cn(
                 "grid h-7 w-11 place-items-center rounded-full transition",
-                active && "bg-brand-50 dark:bg-brand-500/15",
+                active && "animate-pop bg-brand-50 dark:bg-brand-500/15",
               )}
             >
               <Icon size={19} aria-hidden strokeWidth={active ? 2.4 : 1.9} />

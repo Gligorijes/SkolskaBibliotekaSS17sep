@@ -94,15 +94,15 @@ export default async function HomePage() {
   return (
     <div className="space-y-10">
       <section className="relative overflow-hidden rounded-4xl bg-navy-950 px-6 py-10 text-white shadow-lift sm:px-10 sm:py-14">
-        <div aria-hidden className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-brand-500/30 blur-3xl" />
-        <div aria-hidden className="pointer-events-none absolute -bottom-28 left-1/3 h-64 w-64 rounded-full bg-gold-300/20 blur-3xl" />
+        <div aria-hidden className="animate-float pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-brand-500/30 blur-3xl" />
+        <div aria-hidden className="animate-float-slow pointer-events-none absolute -bottom-28 left-1/3 h-64 w-64 rounded-full bg-gold-300/20 blur-3xl" />
         <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(60rem_30rem_at_50%_-20%,rgba(255,255,255,0.08),transparent)]" />
 
-        <div className="relative max-w-3xl">
+        <div className="stagger relative max-w-3xl">
           <p className="eyebrow text-gold-300">{display("Školska biblioteka", script)}</p>
           <h1 className="mt-3 font-display text-3xl font-bold leading-[1.08] tracking-tight sm:text-5xl">
             {display("Dobrodošli u", script)}{" "}
-            <span className="bg-gradient-to-r from-gold-200 via-gold-300 to-brand-300 bg-clip-text text-transparent">
+            <span className="text-shimmer bg-gradient-to-r from-gold-200 via-gold-300 to-brand-300 bg-clip-text text-transparent">
               {display("školsku biblioteku", script)}
             </span>
           </h1>
@@ -135,7 +135,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <section aria-label={display("Brzi pristup", script)} className="grid gap-3 sm:grid-cols-3">
+      <section aria-label={display("Brzi pristup", script)} className="stagger grid gap-3 sm:grid-cols-3">
         {[
           {
             href: "/katalog",
@@ -184,7 +184,7 @@ export default async function HomePage() {
 
 
       {user && activeLoans.length > 0 && (
-        <section aria-labelledby="aktivne">
+        <section aria-labelledby="aktivne" className="reveal">
           <div className="mb-4 flex items-end justify-between gap-3">
             <div>
               <p className="eyebrow">{display("Vaše čitanje", script)}</p>
@@ -194,7 +194,7 @@ export default async function HomePage() {
               {t("viewAll", script)} <ArrowRight size={14} aria-hidden />
             </Link>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="stagger grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {activeLoans.map((loan) => {
               const days = daysUntil(loan.dueAt);
               return (
@@ -222,12 +222,12 @@ export default async function HomePage() {
       )}
 
       {reading.length > 0 && (
-        <section aria-labelledby="lektira">
+        <section aria-labelledby="lektira" className="reveal">
           <div className="mb-4">
             <p className="eyebrow">{display("Za tvoj razred", script)}</p>
             <h2 id="lektira" className="section-title mt-1">{t("requiredReading", script)}</h2>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="stagger grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {reading.map((r) => (
               <BookCard key={r.book.id} book={r.book} script={script} availableCount={available.get(r.book.id) ?? 0} />
             ))}
@@ -235,7 +235,7 @@ export default async function HomePage() {
         </section>
       )}
 
-      <section aria-labelledby="nove">
+      <section aria-labelledby="nove" className="reveal">
         <div className="mb-4 flex items-end justify-between gap-3">
           <div>
             <p className="eyebrow">{display("Sveže u fondu", script)}</p>
@@ -248,7 +248,7 @@ export default async function HomePage() {
         {latest.length === 0 ? (
           <p className="card p-6 text-center text-navy-500">{t("empty", script)}</p>
         ) : (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="stagger grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {latest.map((book) => (
               <BookCard key={book.id} book={book} script={script} availableCount={available.get(book.id) ?? 0} />
             ))}
@@ -256,7 +256,7 @@ export default async function HomePage() {
         )}
       </section>
 
-      <section aria-labelledby="najcitane">
+      <section aria-labelledby="najcitane" className="reveal">
         <div className="mb-4">
           <p className="eyebrow">{display("Najtraženije", script)}</p>
           <h2 id="najcitane" className="section-title mt-1">{t("mostRead", script)}</h2>
@@ -264,7 +264,7 @@ export default async function HomePage() {
         {popular.length === 0 ? (
           <p className="card p-6 text-center text-navy-500">{t("empty", script)}</p>
         ) : (
-          <ol className="card divide-y divide-navy-100 overflow-hidden dark:divide-navy-800">
+          <ol className="card stagger divide-y divide-navy-100 overflow-hidden dark:divide-navy-800">
             {popular.map((book, i) => (
               <li key={book.id} className="group flex items-center gap-3 px-4 py-3.5 transition hover:bg-navy-50/60 dark:hover:bg-navy-800/40">
                 <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gold-100 font-display text-sm font-bold text-gold-700 dark:bg-gold-500/15 dark:text-gold-300">

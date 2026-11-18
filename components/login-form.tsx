@@ -71,7 +71,7 @@ export function LoginForm({ script, next, googleEnabled = false }: { script: Scr
         {fieldErrors.password && <p id="password-error" role="alert" className="mt-1 text-xs text-red-700 dark:text-red-300">{display(fieldErrors.password, script)}</p>}
       </div>
       {needsTotp && (
-        <div>
+        <div className="animate-fade-up">
           <Label htmlFor="totp">{display("Kod iz aplikacije (ili rezervni kod)", script)}</Label>
           <Input id="totp" inputMode="numeric" autoComplete="one-time-code" value={totp}
             aria-invalid={!!fieldErrors.totp} aria-describedby={fieldErrors.totp ? "totp-error" : undefined}
@@ -79,7 +79,7 @@ export function LoginForm({ script, next, googleEnabled = false }: { script: Scr
           {fieldErrors.totp && <p id="totp-error" role="alert" className="mt-1 text-xs text-red-700 dark:text-red-300">{display(fieldErrors.totp, script)}</p>}
         </div>
       )}
-      {error && <p role="alert" className="status-error">{error}</p>}
+      {error && <p role="alert" className="status-error animate-fade-up">{error}</p>}
       <Button type="submit" className="w-full" disabled={loading}>
         {loading ? display("Prijavljujem...", script) : display("Prijavi se", script)}
       </Button>

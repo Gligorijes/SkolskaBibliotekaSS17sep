@@ -22,15 +22,15 @@ export default async function AboutPage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-8">
-      <header>
-        <h1 className="text-3xl font-bold">{display("O biblioteci", script)}</h1>
-        <p className="mt-2 text-slate-600 dark:text-slate-300">
+      <header className="stagger">
+        <h1 className="font-display text-3xl font-bold tracking-tight">{display("O biblioteci", script)}</h1>
+        <p className="mt-2 text-navy-600 dark:text-navy-300">
           {display("Školska biblioteka Srednje škole „17. septembar“ u Lajkovcu podržava nastavu, čitačke navike i istraživački rad učenika.", script)}
         </p>
       </header>
 
-      <section className="card p-5">
-        <h2 className="text-xl font-bold">{display("Kontakt", script)}</h2>
+      <section className="card reveal p-5">
+        <h2 className="font-display text-xl font-bold">{display("Kontakt", script)}</h2>
         <address className="mt-3 not-italic text-sm leading-relaxed">
           {display("Srednja škola „17. septembar“", script)}<br />
           {display("Vuka Karadžića 19, 14224 Lajkovac", script)}<br />
@@ -45,9 +45,9 @@ export default async function AboutPage() {
         </div>
       </section>
 
-      <section className="card p-5">
-        <h2 className="text-xl font-bold">{display("Radno vreme", script)}</h2>
-        <ul className="mt-3 divide-y text-sm">
+      <section className="card reveal p-5">
+        <h2 className="font-display text-xl font-bold">{display("Radno vreme", script)}</h2>
+        <ul className="stagger mt-3 divide-y text-sm">
           {list.map(([day, time]) => (
             <li key={day} className="flex justify-between gap-4 py-2">
               <span>{display(day.replace("cetvrtak", "četvrtak"), script)}</span>
@@ -57,9 +57,9 @@ export default async function AboutPage() {
         </ul>
       </section>
 
-      <section className="card p-5">
-        <h2 className="text-xl font-bold">{display("Pravila korišćenja", script)}</h2>
-        <ul className="mt-3 list-inside list-disc space-y-2 text-sm text-slate-600 dark:text-slate-300">
+      <section className="card reveal p-5">
+        <h2 className="font-display text-xl font-bold">{display("Pravila korišćenja", script)}</h2>
+        <ul className="mt-3 list-inside list-disc space-y-2 text-sm text-navy-600 dark:text-navy-300">
           <li>{display("Učenici mogu istovremeno da pozajme najviše 3 knjige na 14 dana, nastavnici 10 knjiga na 30 dana.", script)}</li>
           <li>{display("Rok se može produžiti jednom, uz odobrenje bibliotekara.", script)}</li>
           <li>{display("Knjiga se vraća u istom stanju u kojem je izdata.", script)}</li>
@@ -68,17 +68,17 @@ export default async function AboutPage() {
         </ul>
       </section>
 
-      <section>
-        <h2 className="mb-3 text-xl font-bold">{display("Obrazovni profili", script)}</h2>
-        <div className="grid gap-3 sm:grid-cols-2">
+      <section className="reveal">
+        <h2 className="mb-3 font-display text-xl font-bold">{display("Obrazovni profili", script)}</h2>
+        <div className="stagger grid gap-3 sm:grid-cols-2">
           {[
             ["Elektrotehnika", "Elektrotehničar računara (4 godine), Tehničar mehatronike (4 godine)"],
             ["Ekonomija", "Ekonomski tehničar (4 godine)"],
             ["Mašinstvo i obrada metala", "Bravar-zavarivač (3 godine)"],
           ].map(([field, text]) => (
-            <div key={field} className="card p-4">
-              <h3 className="font-bold">{display(field, script)}</h3>
-              <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{display(text, script)}</p>
+            <div key={field} className="card card-hover p-4">
+              <h3 className="font-display font-bold">{display(field, script)}</h3>
+              <p className="mt-1 text-sm text-navy-600 dark:text-navy-300">{display(text, script)}</p>
             </div>
           ))}
         </div>

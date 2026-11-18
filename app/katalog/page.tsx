@@ -74,7 +74,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
 
   return (
     <div className="space-y-6">
-      <div>
+      <div className="stagger">
         <p className="eyebrow">{display("Fond biblioteke", script)}</p>
         <h1 className="mt-1 font-display text-3xl font-bold tracking-tight">{t("catalog", script)}</h1>
         <p className="mt-2 max-w-2xl text-sm text-navy-500 dark:text-navy-400">
@@ -83,7 +83,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
       </div>
       <SearchBar script={script} defaultValue={q} preserve={{ category, available, reading, sort, author, language }} />
 
-      <form method="get" className="card grid gap-4 p-4 shadow-soft sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6" aria-label={display("Filteri", script)}>
+      <form method="get" className="card animate-fade-up grid gap-4 p-4 shadow-soft [animation-delay:60ms] sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6" aria-label={display("Filteri", script)}>
         {q && <input type="hidden" name="q" value={q} />}
         <label className="text-sm">
           <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-navy-500 dark:text-navy-400">{display("Kategorija", script)}</span>
@@ -151,7 +151,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
       {rows.length === 0 ? (
         <p className="card p-10 text-center text-navy-500 dark:text-navy-400">{t("noResults", script)}</p>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="stagger grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {rows.map((book) => (
             <BookCard key={book.id} book={book} script={script} availableCount={avail.get(book.id) ?? 0} />
           ))}
@@ -174,7 +174,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
           "flex h-11 min-w-11 items-center justify-center rounded-xl border border-navy-200 px-3 text-sm font-medium text-navy-700 transition hover:border-brand-300 hover:bg-brand-50 dark:border-navy-700 dark:text-navy-200 dark:hover:bg-navy-800";
         const activeClass = "border-transparent bg-brand-500 text-white shadow-glow hover:bg-brand-600 hover:text-white";
         return (
-          <nav className="flex flex-wrap items-center justify-center gap-2 pt-2" aria-label={display("Paginacija", script)}>
+          <nav className="animate-fade-in flex flex-wrap items-center justify-center gap-2 pt-2" aria-label={display("Paginacija", script)}>
             {page > 1 && <Link href={pageHref(page - 1)} className={pageClass}>← {display("Prethodna", script)}</Link>}
             {from > 1 && <Link href={pageHref(1)} className={pageClass}>1</Link>}
             {from > 2 && <span aria-hidden className="px-1 text-navy-400">…</span>}

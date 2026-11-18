@@ -16,7 +16,7 @@ export async function SiteHeader({
   const user = await getCurrentUser();
 
   return (
-    <header className="sticky top-0 z-40 border-b border-navy-100/70 bg-white/80 backdrop-blur-xl dark:border-navy-800 dark:bg-navy-950/80">
+    <header className="header-elevate sticky top-0 z-40 border-b border-navy-100/70 bg-white/80 backdrop-blur-xl dark:border-navy-800 dark:bg-navy-950/80">
       {/* Tanka brend linija na vrhu */}
       <div
         aria-hidden
@@ -28,13 +28,13 @@ export async function SiteHeader({
           className="group flex min-w-0 items-center gap-2.5 rounded-xl focus-visible:outline-none"
           aria-label={t("library", script)}
         >
-          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white ring-1 ring-navy-100 transition group-hover:ring-brand-200 dark:bg-navy-900 dark:ring-navy-700">
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white ring-1 ring-navy-100 transition duration-500 group-hover:-rotate-3 group-hover:ring-brand-300 dark:bg-navy-900 dark:ring-navy-700">
             <Image
               src="https://tehnika.edu.rs/wp-content/uploads/2025/11/cropped-cropped-cropped-WhatsApp-Image-2025-10-05-at-03.52.01_d862de99-1-1.png"
               alt="Logo škole"
               width={40}
               height={40}
-              className="h-9 w-9 rounded-lg object-contain"
+              className="h-9 w-9 rounded-lg object-contain transition duration-500 group-hover:scale-110"
             />
           </span>
           <span className="min-w-0">

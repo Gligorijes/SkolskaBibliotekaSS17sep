@@ -48,12 +48,12 @@ export default async function BookDetail({ params }: { params: Promise<{ id: str
 
   return (
     <div className="space-y-6">
-      <Link href="/katalog" className="link-brand inline-flex w-fit items-center gap-1 text-sm">
+      <Link href="/katalog" className="link-brand animate-fade-in inline-flex w-fit items-center gap-1 text-sm">
         ← {t("catalog", script)}
       </Link>
 
       <div className="grid gap-8 lg:grid-cols-[240px_1fr]">
-        <div className="relative mx-auto aspect-[2/3] w-48 overflow-hidden rounded-2xl bg-gradient-to-br from-navy-100 to-navy-200 shadow-lift ring-1 ring-black/5 dark:from-navy-800 dark:to-navy-900 lg:mx-0 lg:w-full">
+        <div className="animate-scale-in relative mx-auto aspect-[2/3] w-48 overflow-hidden rounded-2xl bg-gradient-to-br from-navy-100 to-navy-200 shadow-lift ring-1 ring-black/5 dark:from-navy-800 dark:to-navy-900 lg:mx-0 lg:w-full">
           {book.coverUrl ? (
             <Image src={book.coverUrl} alt={display(book.title, script)} fill sizes="240px" className="object-cover" />
           ) : (
@@ -63,12 +63,12 @@ export default async function BookDetail({ params }: { params: Promise<{ id: str
           )}
         </div>
 
-        <div>
+        <div className="stagger">
           <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">{display(book.title, script)}</h1>
           {book.subtitle && <p className="mt-1 text-lg text-navy-500 dark:text-navy-400">{display(book.subtitle, script)}</p>}
           <p className="mt-2 font-medium text-brand-700 dark:text-brand-300">{display(authors.join(", "), script)}</p>
 
-          <dl className="mt-6 grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
+          <dl className="stagger mt-6 grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
             {[
               [t("publisher", script), book.publisher],
               [t("year", script), book.publishYear?.toString()],
@@ -116,7 +116,7 @@ export default async function BookDetail({ params }: { params: Promise<{ id: str
         </div>
       </div>
 
-      <section aria-labelledby="primerci">
+      <section aria-labelledby="primerci" className="reveal">
         <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
           <div>
             <p className="eyebrow">{display("Fond", script)}</p>
@@ -133,7 +133,7 @@ export default async function BookDetail({ params }: { params: Promise<{ id: str
             </a>
           )}
         </div>
-        <div className="card divide-y divide-navy-100 overflow-hidden dark:divide-navy-800">
+        <div className="card stagger divide-y divide-navy-100 overflow-hidden dark:divide-navy-800">
           {copies.map((copy) => (
             <div key={copy.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm transition hover:bg-navy-50/60 dark:hover:bg-navy-800/40">
               <span className="font-mono text-navy-800 dark:text-navy-100">{copy.inventoryNumber}</span>

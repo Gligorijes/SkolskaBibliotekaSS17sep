@@ -39,12 +39,12 @@ export default async function LoginPage({
 
   return (
     <div className="mx-auto max-w-5xl py-6 sm:py-10">
-      <div className="overflow-hidden rounded-4xl border border-navy-100 bg-white shadow-lift dark:border-navy-800 dark:bg-navy-900 lg:grid lg:grid-cols-[1.05fr_1fr]">
+      <div className="animate-scale-in overflow-hidden rounded-4xl border border-navy-100 bg-white shadow-lift dark:border-navy-800 dark:bg-navy-900 lg:grid lg:grid-cols-[1.05fr_1fr]">
         <aside className="relative overflow-hidden bg-navy-950 p-7 text-white sm:p-10">
-          <div aria-hidden className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-brand-500/30 blur-3xl" />
-          <div aria-hidden className="pointer-events-none absolute -bottom-24 -left-10 h-56 w-56 rounded-full bg-gold-300/15 blur-3xl" />
+          <div aria-hidden className="animate-float pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-brand-500/30 blur-3xl" />
+          <div aria-hidden className="animate-float-slow pointer-events-none absolute -bottom-24 -left-10 h-56 w-56 rounded-full bg-gold-300/15 blur-3xl" />
 
-          <div className="relative">
+          <div className="stagger relative">
             <div className="flex items-center gap-2.5">
               <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white/95 ring-1 ring-white/10">
                 <Image
@@ -68,7 +68,7 @@ export default async function LoginPage({
               {display("Prijavi se školskim nalogom i nastavi tamo gde si stao — katalog, pozajmice i rezervacije na jednom mestu.", script)}
             </p>
 
-            <ul className="mt-7 space-y-3">
+            <ul className="stagger mt-7 space-y-3">
               {benefits.map((b) => {
                 const Icon = b.icon;
                 return (
@@ -88,7 +88,7 @@ export default async function LoginPage({
           </div>
         </aside>
 
-        <div className="p-6 sm:p-10">
+        <div className="animate-fade-up p-6 [animation-delay:120ms] sm:p-10">
           {error && (
             <p role="alert" className="status-error mb-5">
               {display(error, script)}

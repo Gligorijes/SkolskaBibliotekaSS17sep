@@ -6,6 +6,7 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { BottomNav } from "@/components/bottom-nav";
 import { PwaRegister } from "@/components/pwa-register";
+import { PageTransition } from "@/components/page-transition";
 import { display } from "@/lib/translit";
 
 /**
@@ -68,7 +69,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         </a>
         <SiteHeader script={script} theme={theme} />
         <main id="glavni-sadrzaj" tabIndex={-1} className="mx-auto max-w-7xl px-4 py-6 sm:py-8">
-          {children}
+          <PageTransition>{children}</PageTransition>
         </main>
         <SiteFooter script={script} />
         <BottomNav script={script} />

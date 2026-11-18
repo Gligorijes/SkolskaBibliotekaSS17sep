@@ -17,7 +17,7 @@ export function BookCard({ book, script, availableCount }: { book: Book; script:
         aria-hidden
         className="absolute inset-y-0 left-0 w-1 bg-gradient-to-b from-brand-500 to-brand-700 opacity-0 transition group-hover:opacity-100"
       />
-      <div className="relative aspect-[2/3] w-[74px] shrink-0 overflow-hidden rounded-lg bg-gradient-to-br from-navy-100 to-navy-200 shadow-soft ring-1 ring-black/5 dark:from-navy-800 dark:to-navy-900">
+      <div className="tilt relative aspect-[2/3] w-[74px] shrink-0 overflow-hidden rounded-lg bg-gradient-to-br from-navy-100 to-navy-200 shadow-soft ring-1 ring-black/5 dark:from-navy-800 dark:to-navy-900">
         {book.coverUrl ? (
           <Image src={book.coverUrl} alt="" fill sizes="74px" className="object-cover transition duration-500 group-hover:scale-[1.04]" />
         ) : (

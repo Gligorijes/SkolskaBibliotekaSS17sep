@@ -26,6 +26,12 @@ export function middleware(request: NextRequest) {
   const n = nonce();
   const isDev = process.env.NODE_ENV !== "production";
 
+  // `upgrade-insecure-requests` ima smisla samo kada je stranica već na HTTPS-u.
+  // Na lokalnom HTTP-u (localhost ili LAN, npr. test sa telefona) browser bi
+  // pokušao da sve podresurse podigne na https:// i stranica bi ostala bez CSS/JS.
+  const forwardedProto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
+  const isHttps = forwardedProto ? forwardedProto === "https" : request.nextUrl.protocol === "https:";
+
   // Prosledi nonce Next.js serveru da ga ubaci u <script>/<style> tagove.
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-nonce", n);
@@ -43,7 +49,7 @@ export function middleware(request: NextRequest) {
     "base-uri 'self'",
     "form-action 'self'",
     "frame-ancestors 'none'",
-    "upgrade-insecure-requests",
+    ...(isHttps ? ["upgrade-insecure-requests"] : []),
   ].join("; ");
 
   const response = NextResponse.next({ request: { headers: requestHeaders } });

@@ -60,7 +60,7 @@ export async function grantStepUp(userId: string): Promise<void> {
   const store = await cookies();
   store.set(STEPUP_COOKIE, createToken(userId), {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    secure: process.env.NODE_ENV === "production" && process.env.LAN_DEMO !== "1",
     sameSite: "strict",
     path: "/",
     maxAge: STEPUP_TTL_SECONDS,

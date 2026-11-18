@@ -93,7 +93,7 @@ export async function GET(req: Request) {
     });
 
     const res = Response.redirect(new URL("/", env.APP_URL), 302);
-    const secure = env.NODE_ENV === "production" ? "Secure; " : "";
+    const secure = env.NODE_ENV === "production" && process.env.LAN_DEMO !== "1" ? "Secure; " : "";
     res.headers.set("Set-Cookie", [
       `sb_oauth_state=; HttpOnly; ${secure}SameSite=Lax; Path=/; Max-Age=0`,
       `${secure ? "__Host-" : ""}access_token=${session.accessToken}; HttpOnly; ${secure}SameSite=Lax; Path=/; Max-Age=900`,

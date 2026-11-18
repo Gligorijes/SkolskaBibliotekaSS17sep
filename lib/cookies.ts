@@ -1,10 +1,15 @@
 /**
  * Cookie konfiguracija za sesije i korisne prefikse (jezik/tema).
  * Tokeni se nikad ne čuvaju u localStorage.
+ *
+ * `LAN_DEMO=1` je namenjen isključivo lokalnoj prezentaciji preko običnog
+ * HTTP-a (npr. telefon na istoj Wi-Fi mreži). U produkciji se ne postavlja:
+ * tada važe `Secure` i `__Host-` prefiks.
  */
 import { cookies } from "next/headers";
 
-const secure = process.env.NODE_ENV === "production";
+const lanDemo = process.env.LAN_DEMO === "1";
+const secure = process.env.NODE_ENV === "production" && !lanDemo;
 const prefix = secure ? "__Host-" : "";
 
 export const ACCESS_COOKIE = `${prefix}access_token`;

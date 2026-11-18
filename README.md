@@ -81,6 +81,24 @@ Aplikacija: http://localhost:3000
 
 Provera: `npm.cmd run typecheck`, `npm.cmd test`, `npm.cmd run test:e2e` (uz pokrenut server), `npm.cmd run build`.
 
+### Testiranje sa telefona na istoj mreži (LAN)
+
+U produkcijskom buildu kolačići su `Secure` (`__Host-`), pa prijava preko običnog HTTP-a ne radi. Za lokalnu demonstraciju pokrenuti server sa:
+
+```powershell
+$env:LAN_DEMO = "1"; npm.cmd run start
+```
+
+- Sajt je dostupan na `http://<IP-računara>:3000` (IP se prikaže u `next start` izlazu kao „Network").
+- `LAN_DEMO=1` isključuje `Secure`/`__Host-` kolačiće i `upgrade-insecure-requests` **samo za taj proces**; ne koristiti u produkciji.
+- Windows firewall mora da dozvoli dolazni TCP 3000, ograničeno na lokalnu mrežu:
+
+  ```powershell
+  New-NetFirewallRule -DisplayName "Skolska biblioteka (LAN TCP 3000)" -Direction Inbound -Action Allow -Protocol TCP -LocalPort 3000 -RemoteAddress LocalSubnet -Profile Any
+  ```
+
+- PWA instalacija i service worker rade samo preko HTTPS-a (ili `localhost`-a), ne preko LAN HTTP-a.
+
 ### Testni nalozi (seed)
 
 Lozinka za sve: `Biblioteka2026!`

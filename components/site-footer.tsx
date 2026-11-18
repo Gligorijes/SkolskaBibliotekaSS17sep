@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { display, type Script } from "@/lib/translit";
 
@@ -5,46 +6,96 @@ const SCHOOL_SITE = "https://tehnika.edu.rs/";
 
 export function SiteFooter({ script }: { script: Script }) {
   return (
-    <footer className="mt-12 border-t bg-school-50 py-8 dark:bg-slate-900">
-      <div className="mx-auto grid max-w-7xl gap-6 px-4 sm:grid-cols-2 lg:grid-cols-4">
+    <footer className="relative mt-16 overflow-hidden bg-navy-950 text-navy-200">
+      <div aria-hidden className="h-1 w-full bg-gradient-to-r from-brand-500 via-gold-300 to-brand-500" />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-brand-500/10 blur-3xl"
+      />
+      <div className="relative mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:grid-cols-2 lg:grid-cols-4">
         <div>
-          <h2 className="font-bold text-school-800 dark:text-school-300">
-            {display("Srednja škola „17. septembar“", script)}
-          </h2>
-          <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
-            {display("Vuka Karadžića 19", script)}<br />{display("14224 Lajkovac", script)}
-          </p>
-          <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
-            <a href="tel:+381143431145" className="hover:underline" aria-label={display("Pozovi školu telefonom", script)}>+381 (14) 3431-145</a>
+          <div className="flex items-center gap-2.5">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white/95 ring-1 ring-white/10">
+              <Image
+                src="https://tehnika.edu.rs/wp-content/uploads/2025/11/cropped-cropped-cropped-WhatsApp-Image-2025-10-05-at-03.52.01_d862de99-1-1.png"
+                alt=""
+                width={36}
+                height={36}
+                className="h-8 w-8 object-contain"
+              />
+            </span>
+            <h2 className="font-display text-base font-bold leading-snug text-white">
+              {display("Srednja škola „17. septembar“", script)}
+            </h2>
+          </div>
+          <p className="mt-4 text-sm leading-relaxed text-navy-300">
+            {display("Vuka Karadžića 19", script)}
             <br />
-            <a href="mailto:skolalajkovac@gmail.com" className="hover:underline" aria-label={display("Pošalji email školi", script)}>skolalajkovac@gmail.com</a>
+            {display("14224 Lajkovac", script)}
+          </p>
+          <p className="mt-3 text-sm leading-relaxed">
+            <a href="tel:+381143431145" className="transition hover:text-gold-300" aria-label={display("Pozovi školu telefonom", script)}>
+              +381 (14) 3431-145
+            </a>
+            <br />
+            <a href="mailto:skolalajkovac@gmail.com" className="transition hover:text-gold-300" aria-label={display("Pošalji email školi", script)}>
+              skolalajkovac@gmail.com
+            </a>
           </p>
         </div>
+
         <div>
-          <h2 className="font-bold">{display("Korisni linkovi", script)}</h2>
-          <ul className="mt-2 space-y-1 text-sm">
-            <li><Link href="/o-biblioteci" className="hover:underline">{display("O biblioteci", script)}</Link></li>
-            <li><Link href="/politika-privatnosti" className="hover:underline">{display("Politika privatnosti", script)}</Link></li>
-            <li><Link href="/moji-podaci" className="hover:underline">{display("Moji podaci", script)}</Link></li>
+          <h2 className="eyebrow text-gold-300">{display("Korisni linkovi", script)}</h2>
+          <ul className="mt-3 space-y-2 text-sm">
+            <li>
+              <Link href="/o-biblioteci" className="transition hover:text-white">
+                {display("O biblioteci", script)}
+              </Link>
+            </li>
+            <li>
+              <Link href="/politika-privatnosti" className="transition hover:text-white">
+                {display("Politika privatnosti", script)}
+              </Link>
+            </li>
+            <li>
+              <Link href="/moji-podaci" className="transition hover:text-white">
+                {display("Moji podaci", script)}
+              </Link>
+            </li>
           </ul>
         </div>
+
         <div>
-          <h2 className="font-bold">{display("Društvene mreže", script)}</h2>
-          <ul className="mt-2 space-y-1 text-sm">
-            <li><a href="https://instagram.com/srednjaskolalajkovac" target="_blank" rel="noopener noreferrer" className="hover:underline">Instagram @srednjaskolalajkovac</a></li>
-            <li><a href="https://facebook.com/ss17septembar" target="_blank" rel="noopener noreferrer" className="hover:underline">Facebook ss17septembar</a></li>
+          <h2 className="eyebrow text-gold-300">{display("Društvene mreže", script)}</h2>
+          <ul className="mt-3 space-y-2 text-sm">
+            <li>
+              <a
+                href="https://instagram.com/srednjaskolalajkovac"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="transition hover:text-white"
+              >
+                Instagram @srednjaskolalajkovac
+              </a>
+            </li>
+            <li>
+              <a
+                href="https://facebook.com/ss17septembar"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="transition hover:text-white"
+              >
+                Facebook ss17septembar
+              </a>
+            </li>
           </ul>
         </div>
+
         <div>
-          <a
-            href={SCHOOL_SITE}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-touch items-center rounded-xl bg-school-700 px-4 py-2 text-sm font-medium text-white"
-          >
+          <a href={SCHOOL_SITE} target="_blank" rel="noopener noreferrer" className="btn btn-gold">
             {display("Nazad na sajt škole", script)} ↗
           </a>
-          <p className="mt-4 text-xs text-slate-500">
+          <p className="mt-4 text-xs text-navy-400">
             © {new Date().getFullYear()} {display("Sva prava zadržana", script)}.
           </p>
         </div>

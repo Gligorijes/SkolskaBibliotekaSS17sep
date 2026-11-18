@@ -55,7 +55,7 @@ export function LoginForm({ script, next, googleEnabled = false }: { script: Scr
   }
 
   return (
-    <form onSubmit={submit} className="card space-y-4 p-5 sm:p-7" aria-busy={loading}>
+    <form onSubmit={submit} className="space-y-5" aria-busy={loading}>
       <div>
         <Label htmlFor="email">{display("Email", script)}</Label>
         <Input id="email" type="email" autoComplete="username" required value={email}
@@ -85,24 +85,21 @@ export function LoginForm({ script, next, googleEnabled = false }: { script: Scr
       </Button>
       {googleEnabled && (
         <>
-          <div className="flex items-center gap-3 text-xs text-slate-400">
-            <span className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
+          <div className="flex items-center gap-3 text-xs font-medium text-navy-400 dark:text-navy-500">
+            <span className="h-px flex-1 bg-navy-100 dark:bg-navy-800" />
             {display("ili", script)}
-            <span className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
+            <span className="h-px flex-1 bg-navy-100 dark:bg-navy-800" />
           </div>
-          <a
-            href="/api/auth/google"
-            className="inline-flex min-h-touch w-full items-center justify-center rounded-xl border px-4 py-2 text-sm font-medium hover:bg-slate-100 dark:hover:bg-slate-800"
-          >
+          <a href="/api/auth/google" className="btn btn-outline w-full">
             {display("Prijava školskim Google nalogom", script)}
           </a>
         </>
       )}
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-        <Link href="/zaboravljena-lozinka" className="text-school-700 hover:underline dark:text-school-300">
+        <Link href="/zaboravljena-lozinka" className="link-brand">
           {display("Zaboravljena lozinka", script)}
         </Link>
-        <Link href="/politika-privatnosti" className="text-slate-500 hover:underline">
+        <Link href="/politika-privatnosti" className="text-navy-500 transition hover:text-navy-800 dark:text-navy-400 dark:hover:text-navy-200">
           {display("Politika privatnosti", script)}
         </Link>
       </div>

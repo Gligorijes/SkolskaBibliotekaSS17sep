@@ -38,23 +38,31 @@ export function SearchBar({
   }
 
   return (
-    <form onSubmit={submit} role="search" className="flex w-full items-center gap-2 rounded-2xl border bg-white p-1.5 shadow-sm dark:bg-slate-900">
-      <Search className="ml-2 shrink-0 text-slate-400" size={20} aria-hidden />
+    <form
+      onSubmit={submit}
+      role="search"
+      className="flex w-full items-center gap-1.5 rounded-2xl border border-white/60 bg-white/95 p-1.5 shadow-soft backdrop-blur transition focus-within:border-brand-300 focus-within:ring-4 focus-within:ring-brand-500/15 dark:border-navy-700 dark:bg-navy-900/90"
+    >
+      <Search className="ml-2 shrink-0 text-navy-400" size={20} aria-hidden />
       <input
         type="search"
         value={q}
         onChange={(e) => setQ(e.target.value)}
         placeholder={display("Naslov, autor, ISBN...", script)}
         aria-label={display("Pretraga kataloga", script)}
-        className="min-h-touch w-full bg-transparent text-sm outline-none focus-visible:ring-2 focus-visible:ring-gold-700 focus-visible:ring-offset-1 dark:focus-visible:ring-offset-slate-900"
+        className="min-h-touch w-full bg-transparent text-sm text-navy-900 outline-none placeholder:text-navy-400 dark:text-navy-50"
       />
       {q && (
-        <button type="button" onClick={() => setQ("")} aria-label={display("Obriši pretragu", script)}
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800">
+        <button
+          type="button"
+          onClick={() => setQ("")}
+          aria-label={display("Obriši pretragu", script)}
+          className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-navy-400 transition hover:bg-navy-100 hover:text-navy-700 dark:hover:bg-navy-800"
+        >
           <X size={16} aria-hidden />
         </button>
       )}
-      <button type="submit" className="btn min-h-touch shrink-0 rounded-xl bg-school-700 px-4 text-sm text-white">
+      <button type="submit" className="btn btn-primary min-h-touch shrink-0 px-4">
         {display("Traži", script)}
       </button>
     </form>

@@ -3,14 +3,17 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex min-h-touch items-center justify-center gap-2 rounded-xl text-sm font-medium transition-colors disabled:opacity-50",
+  "inline-flex min-h-touch items-center justify-center gap-2 rounded-xl text-sm font-semibold transition duration-200 disabled:pointer-events-none disabled:opacity-50",
   {
     variants: {
       variant: {
-        default: "bg-school-700 text-white hover:bg-school-800 dark:bg-school-500 dark:text-slate-900",
-        gold: "bg-gold-500 text-slate-900 hover:bg-gold-600",
-        outline: "border bg-transparent hover:bg-slate-100 dark:hover:bg-slate-800",
-        ghost: "hover:bg-slate-100 dark:hover:bg-slate-800",
+        default:
+          "bg-gradient-to-br from-brand-600 to-brand-700 text-white shadow-glow hover:from-brand-700 hover:to-brand-800 active:scale-[0.99]",
+        gold: "bg-gold-300 text-navy-950 hover:bg-gold-400 active:scale-[0.99]",
+        outline:
+          "border border-navy-200 bg-white text-navy-800 hover:border-brand-300 hover:bg-brand-50 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-100 dark:hover:bg-navy-800",
+        ghost:
+          "text-navy-700 hover:bg-navy-100 dark:text-navy-200 dark:hover:bg-navy-800",
         danger: "bg-red-600 text-white hover:bg-red-700",
       },
       size: {

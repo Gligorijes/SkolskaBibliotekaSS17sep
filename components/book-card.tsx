@@ -1,37 +1,50 @@
 import Link from "next/link";
 import Image from "next/image";
+import { BookOpen } from "lucide-react";
 import type { Book } from "@/db/schema";
 import { display, type Script } from "@/lib/translit";
 
 export function BookCard({ book, script, availableCount }: { book: Book; script: Script; availableCount?: number }) {
   const authors: string[] = JSON.parse(book.authors || "[]");
+  const hasCopies = availableCount !== undefined && availableCount > 0;
+
   return (
     <Link
       href={`/katalog/${book.id}`}
-      className="card group flex gap-3 overflow-hidden p-3 transition-shadow hover:shadow-md"
+      className="card card-hover group relative flex gap-4 overflow-hidden p-3.5 focus-visible:outline-none"
     >
-      <div className="relative h-28 w-20 shrink-0 overflow-hidden rounded-lg bg-school-50 dark:bg-slate-800">
+      <span
+        aria-hidden
+        className="absolute inset-y-0 left-0 w-1 bg-gradient-to-b from-brand-500 to-brand-700 opacity-0 transition group-hover:opacity-100"
+      />
+      <div className="relative aspect-[2/3] w-[74px] shrink-0 overflow-hidden rounded-lg bg-gradient-to-br from-navy-100 to-navy-200 shadow-soft ring-1 ring-black/5 dark:from-navy-800 dark:to-navy-900">
         {book.coverUrl ? (
-          <Image src={book.coverUrl} alt="" fill sizes="80px" className="object-cover" />
+          <Image src={book.coverUrl} alt="" fill sizes="74px" className="object-cover transition duration-500 group-hover:scale-[1.04]" />
         ) : (
-          <div className="flex h-full items-center justify-center text-3xl" aria-hidden>📖</div>
+          <div className="flex h-full items-center justify-center text-navy-400 dark:text-navy-500" aria-hidden>
+            <BookOpen size={26} />
+          </div>
         )}
       </div>
-      <div className="min-w-0 flex-1">
-        <h3 className="line-clamp-2 font-semibold leading-snug group-hover:text-school-700 dark:group-hover:text-school-300">
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <h3 className="line-clamp-2 font-display text-[15px] font-bold leading-snug text-navy-900 transition group-hover:text-brand-700 dark:text-navy-50 dark:group-hover:text-brand-300">
           {display(book.title, script)}
         </h3>
-        <p className="mt-1 line-clamp-1 text-xs text-slate-500">
+        <p className="mt-1 line-clamp-1 text-xs text-navy-500 dark:text-navy-400">
           {display(authors.join(", ") || "Nepoznat autor", script)}
         </p>
-        <p className="mt-1 text-xs text-slate-500">
+        <p className="mt-0.5 text-xs text-navy-400 dark:text-navy-500">
           {book.publishYear ?? "—"} · {display(book.category ?? "", script)}
         </p>
+
         {availableCount !== undefined && (
-          <span className={`mt-2 inline-block rounded-full px-2 py-0.5 text-[11px] font-medium ${
-            availableCount > 0 ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200" : "bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200"
-          }`}>
-            {availableCount > 0
+          <span className={`badge mt-auto self-start ${hasCopies ? "badge-ok" : "badge-warn"}`}>
+            <span
+              aria-hidden
+              className={`h-1.5 w-1.5 rounded-full ${hasCopies ? "bg-emerald-500" : "bg-gold-500"}`}
+            />
+            {hasCopies
               ? `${display("Dostupno", script)} (${availableCount})`
               : display("Nema slobodnih primeraka", script)}
           </span>

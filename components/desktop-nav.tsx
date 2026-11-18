@@ -26,8 +26,9 @@ export function DesktopNav({ script }: { script: Script }) {
             href={item.href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "min-h-touch rounded-lg px-3 py-2 text-sm font-medium hover:bg-school-50 dark:hover:bg-slate-800",
-              active && "bg-school-50 font-semibold text-school-800 dark:bg-slate-800 dark:text-school-300",
+              "relative min-h-touch rounded-full px-3.5 py-2 text-sm font-medium text-navy-600 transition hover:bg-navy-50 hover:text-navy-900 dark:text-navy-300 dark:hover:bg-navy-800 dark:hover:text-white",
+              active &&
+                "bg-brand-50 font-semibold text-brand-700 hover:bg-brand-50 hover:text-brand-700 dark:bg-brand-500/15 dark:text-brand-300 dark:hover:bg-brand-500/15 dark:hover:text-brand-200",
             )}
           >
             {t(item.key, script)}

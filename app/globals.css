@@ -4,59 +4,122 @@
 
 :root {
   --background: 255 255 255;
-  --foreground: 23 37 84;
-  --muted: 248 250 252;
-  --border: 226 232 240;
-  --primary: 30 64 175;
+  --foreground: 49 46 67; /* ink */
+  --muted: 246 246 249;
+  --border: 226 224 234;
+  --primary: 244 93 70; /* brand-500 */
   --primary-foreground: 255 255 255;
   --gold: 180 83 9; /* gold-700 – 4.6:1 kontrast na beloj (WCAG 2.4.11) */
+  --ring: 244 93 70;
 }
 
 .dark {
-  --background: 15 23 42;
-  --foreground: 226 232 240;
-  --muted: 30 41 59;
-  --border: 51 65 85;
-  --primary: 96 165 250;
-  --primary-foreground: 15 23 42;
-  --gold: 251 191 36;
+  --background: 24 23 30; /* navy-950 */
+  --foreground: 236 235 241;
+  --muted: 39 37 54; /* navy-900 */
+  --border: 48 45 64; /* navy-800 */
+  --primary: 251 122 95; /* brand-400 */
+  --primary-foreground: 24 23 30;
+  --gold: 253 186 58;
+  --ring: 251 122 95;
 }
 
 @layer base {
   * {
     border-color: rgb(var(--border));
   }
+  html {
+    scroll-behavior: smooth;
+  }
   body {
-    background: rgb(var(--background));
+    background-color: rgb(var(--background));
+    /* Suptilni brend akcenti u pozadini – coral i zlatna. */
+    background-image:
+      radial-gradient(55rem 38rem at 108% -12%, rgba(244, 93, 70, 0.07), transparent 62%),
+      radial-gradient(46rem 34rem at -12% -4%, rgba(253, 186, 58, 0.08), transparent 58%);
+    background-attachment: fixed;
     color: rgb(var(--foreground));
+    font-family: var(--font-dm-sans), system-ui, -apple-system, "Segoe UI", sans-serif;
     -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  .dark body {
+    background-image:
+      radial-gradient(55rem 38rem at 108% -12%, rgba(244, 93, 70, 0.14), transparent 62%),
+      radial-gradient(46rem 34rem at -12% -4%, rgba(253, 186, 58, 0.09), transparent 58%);
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-arimo), var(--font-dm-sans), system-ui, sans-serif;
+    letter-spacing: -0.02em;
+  }
+  ::selection {
+    background: rgba(244, 93, 70, 0.22);
   }
   /* Fokus stanja za pristupačnost */
   :focus-visible {
     outline: 3px solid rgb(var(--gold));
     outline-offset: 2px;
   }
-  html {
-    scroll-behavior: smooth;
-  }
 }
 
 @layer components {
   .card {
-    @apply rounded-2xl border bg-white dark:bg-slate-900 shadow-sm;
+    @apply rounded-2xl border bg-white shadow-soft dark:bg-navy-900;
+  }
+  .card-hover {
+    @apply transition duration-300 hover:-translate-y-0.5 hover:shadow-lift;
   }
   .btn {
-    @apply inline-flex min-h-touch items-center justify-center gap-2 rounded-xl px-4 py-2 font-medium transition-colors;
+    @apply inline-flex min-h-touch items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition duration-200 disabled:pointer-events-none disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply bg-gradient-to-br from-brand-600 to-brand-700 text-white shadow-glow hover:from-brand-700 hover:to-brand-800 active:scale-[0.99];
+  }
+  .btn-gold {
+    @apply bg-gold-300 text-navy-950 hover:bg-gold-400 active:scale-[0.99];
+  }
+  .btn-outline {
+    @apply border bg-white text-navy-800 hover:border-brand-300 hover:bg-brand-50 dark:bg-navy-900 dark:text-navy-100 dark:hover:bg-navy-800;
+  }
+  .btn-ghost {
+    @apply text-navy-700 hover:bg-navy-100 dark:text-navy-200 dark:hover:bg-navy-800;
   }
   .input {
-    @apply min-h-touch w-full rounded-xl border bg-white px-3 py-2 text-sm dark:bg-slate-900;
+    @apply min-h-touch w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm shadow-sm outline-none transition placeholder:text-navy-400 focus:border-brand-400 focus:ring-4 focus:ring-brand-500/15 dark:bg-navy-900;
+  }
+  .badge {
+    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold;
+  }
+  .badge-ok {
+    @apply bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300;
+  }
+  .badge-warn {
+    @apply bg-gold-100 text-gold-700 dark:bg-gold-500/15 dark:text-gold-300;
+  }
+  .badge-brand {
+    @apply bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300;
+  }
+  .badge-neutral {
+    @apply bg-navy-100 text-navy-600 dark:bg-navy-800 dark:text-navy-300;
   }
   /* Jedinstvene status poruke kroz ceo sistem */
   .status-ok {
-    @apply rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200;
+    @apply rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200;
   }
   .status-error {
-    @apply rounded-lg bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-200;
+    @apply rounded-xl bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-200;
+  }
+  .eyebrow {
+    @apply text-[11px] font-semibold uppercase tracking-[0.18em] text-brand-700 dark:text-brand-300;
+  }
+  .section-title {
+    @apply font-display text-xl font-bold tracking-tight sm:text-2xl;
+  }
+  .link-brand {
+    @apply font-medium text-brand-700 underline-offset-4 hover:text-brand-800 hover:underline dark:text-brand-300 dark:hover:text-brand-200;
+  }
+  .glass {
+    @apply border-white/60 bg-white/80 backdrop-blur-xl dark:border-navy-700/60 dark:bg-navy-950/80;
   }
 }
 

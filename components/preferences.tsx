@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { Moon, Sun } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { display, type Script } from "@/lib/translit";
 
@@ -24,7 +25,9 @@ export function Preferences({
       <button
         type="button"
         onClick={() => setCookie("sb_script", script === "latin" ? "cyrillic" : "latin")}
-        className={cn("min-h-touch rounded-lg px-2.5 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800")}
+        className={cn(
+          "min-h-touch rounded-full border border-transparent px-2.5 text-xs font-semibold text-navy-600 transition hover:border-navy-100 hover:bg-navy-50 dark:text-navy-300 dark:hover:bg-navy-800",
+        )}
         aria-label={display(script === "latin" ? "Prebaci na ćirilicu" : "Prebaci na latinicu", script)}
         aria-pressed={script === "cyrillic"}
       >
@@ -33,11 +36,11 @@ export function Preferences({
       <button
         type="button"
         onClick={() => setCookie("sb_theme", theme === "light" ? "dark" : "light")}
-        className="flex h-11 w-11 items-center justify-center rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
+        className="grid h-11 w-11 place-items-center rounded-full border border-transparent text-navy-600 transition hover:border-navy-100 hover:bg-navy-50 dark:text-navy-300 dark:hover:bg-navy-800"
         aria-label={display(theme === "light" ? "Uključi tamni režim" : "Uključi svetli režim", script)}
         aria-pressed={theme === "dark"}
       >
-        {theme === "light" ? <span aria-hidden>🌙</span> : <span aria-hidden>☀️</span>}
+        {theme === "light" ? <Moon size={18} aria-hidden /> : <Sun size={18} aria-hidden />}
       </button>
     </div>
   );

@@ -1,9 +1,29 @@
 import type { Config } from "tailwindcss";
 
 /**
- * Tema: boje izvučene iz logotipa škole (plava + zlatna/žuta).
- * Podržana je svetla i tamna varijanta preko `class` strategije.
+ * Tema usklađena sa sajtom škole (tehnika.edu.rs):
+ * - coral `#f45d46` – primarni akcenat (dugmad, linkovi)
+ * - navy `#272536` / `#18171e` – zaglavlja, footer, duboki tonovi
+ * - gold `#fdba3a` – sekundarni akcenat
+ * - svetlo-plava `#e5f5fd` – nema poseban token, koristi se `sky-50`
+ *
+ * `school` je zadržan kao alias za `brand` da postojeće klase ostanu
+ * kompatibilne, ali sada nose brend boju škole.
  */
+const brand = {
+  50: "#fff4f1",
+  100: "#ffe6e0",
+  200: "#ffc9bd",
+  300: "#ffa48f",
+  400: "#fb7a5f",
+  500: "#f45d46",
+  600: "#e0452c",
+  700: "#bc3622",
+  800: "#9a2f1f",
+  900: "#7d2b1e",
+  950: "#451510",
+};
+
 const config: Config = {
   darkMode: "class",
   content: [
@@ -14,28 +34,61 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        school: {
-          50: "#eff6ff",
-          100: "#dbeafe",
-          200: "#bfdbfe",
-          300: "#93c5fd",
-          400: "#60a5fa",
-          500: "#3b82f6",
-          600: "#1d4ed8",
-          700: "#1e40af",
-          800: "#1e3a8a",
-          900: "#172554",
+        brand,
+        school: brand,
+        navy: {
+          50: "#f6f6f9",
+          100: "#ecebf1",
+          200: "#d6d4df",
+          300: "#b4b1c5",
+          400: "#8b87a3",
+          500: "#6b6784",
+          600: "#555168",
+          700: "#454156",
+          800: "#302d40",
+          900: "#272536",
+          950: "#18171e",
         },
         gold: {
-          50: "#fffbeb",
-          100: "#fef3c7",
-          200: "#fde68a",
-          300: "#fcd34d",
-          400: "#fbbf24",
+          50: "#fff9ec",
+          100: "#fff0c9",
+          200: "#ffe08f",
+          300: "#fdba3a",
+          400: "#f9ab2d",
           500: "#f59e0b",
           600: "#d97706",
           700: "#b45309",
+          800: "#92400e",
+          900: "#78350f",
         },
+        ink: "#312e43",
+      },
+      fontFamily: {
+        sans: ["var(--font-dm-sans)", "system-ui", "sans-serif"],
+        display: ["var(--font-arimo)", "var(--font-dm-sans)", "system-ui", "sans-serif"],
+        serif: ["var(--font-lora)", "Georgia", "serif"],
+      },
+      borderRadius: {
+        "4xl": "2rem",
+      },
+      boxShadow: {
+        soft: "0 1px 2px rgba(24,23,30,0.04), 0 10px 30px -18px rgba(24,23,30,0.28)",
+        lift: "0 24px 48px -24px rgba(24,23,30,0.38)",
+        glow: "0 14px 34px -16px rgba(244,93,70,0.55)",
+      },
+      keyframes: {
+        "fade-up": {
+          "0%": { opacity: "0", transform: "translateY(10px)" },
+          "100%": { opacity: "1", transform: "translateY(0)" },
+        },
+        float: {
+          "0%, 100%": { transform: "translateY(0)" },
+          "50%": { transform: "translateY(-8px)" },
+        },
+      },
+      animation: {
+        "fade-up": "fade-up 0.5s ease-out both",
+        float: "float 7s ease-in-out infinite",
       },
       minHeight: {
         touch: "44px",

@@ -1,11 +1,34 @@
 import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
+import { Arimo, DM_Sans, Lora } from "next/font/google";
 import "./globals.css";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { BottomNav } from "@/components/bottom-nav";
 import { PwaRegister } from "@/components/pwa-register";
 import { display } from "@/lib/translit";
+
+/**
+ * Fontovi se preuzimaju pri buildu i serviraju sa istog domena
+ * (`font-src 'self' data:` u CSP-u ostaje nepromenjen).
+ */
+const dmSans = DM_Sans({
+  subsets: ["latin", "latin-ext"],
+  display: "swap",
+  variable: "--font-dm-sans",
+});
+
+const arimo = Arimo({
+  subsets: ["latin", "latin-ext"],
+  display: "swap",
+  variable: "--font-arimo",
+});
+
+const lora = Lora({
+  subsets: ["latin", "latin-ext"],
+  display: "swap",
+  variable: "--font-lora",
+});
 
 export const metadata: Metadata = {
   title: {
@@ -22,7 +45,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#1e40af",
+  themeColor: "#f45d46",
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
@@ -31,13 +54,22 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const theme = store.get("sb_theme")?.value === "dark" ? "dark" : "light";
 
   return (
-    <html lang={script === "cyrillic" ? "sr-Cyrl" : "sr-Latn"} className={theme === "dark" ? "dark" : undefined} suppressHydrationWarning>
-      <body className="min-h-screen pb-20 md:pb-0">
-        <a href="#glavni-sadrzaj" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-2">
+    <html
+      lang={script === "cyrillic" ? "sr-Cyrl" : "sr-Latn"}
+      className={`${dmSans.variable} ${arimo.variable} ${lora.variable} ${theme === "dark" ? "dark" : ""}`}
+      suppressHydrationWarning
+    >
+      <body className="min-h-screen pb-20 font-sans md:pb-0">
+        <a
+          href="#glavni-sadrzaj"
+          className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded-xl focus:bg-brand-500 focus:px-3 focus:py-2 focus:text-white"
+        >
           {display("Preskoči na sadržaj", script)}
         </a>
         <SiteHeader script={script} theme={theme} />
-        <main id="glavni-sadrzaj" tabIndex={-1} className="mx-auto max-w-7xl px-4 py-6">{children}</main>
+        <main id="glavni-sadrzaj" tabIndex={-1} className="mx-auto max-w-7xl px-4 py-6 sm:py-8">
+          {children}
+        </main>
         <SiteFooter script={script} />
         <BottomNav script={script} />
         <PwaRegister />

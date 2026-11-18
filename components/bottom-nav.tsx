@@ -19,7 +19,7 @@ export function BottomNav({ script }: { script: Script }) {
 
   return (
     <nav
-      className="fixed inset-x-0 bottom-0 z-40 flex border-t bg-white pb-[env(safe-area-inset-bottom)] dark:bg-slate-950 md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 flex border-t border-navy-100/80 bg-white/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl dark:border-navy-800 dark:bg-navy-950/90 md:hidden"
       aria-label={display("Donja navigacija", script)}
     >
       {items.map((item) => {
@@ -30,13 +30,20 @@ export function BottomNav({ script }: { script: Script }) {
             key={item.href}
             href={item.href}
             className={cn(
-              "flex min-h-touch flex-1 flex-col items-center justify-center gap-0.5 py-1.5 text-[10px]",
-              active ? "text-school-700 dark:text-school-300" : "text-slate-500",
+              "flex min-h-touch flex-1 flex-col items-center justify-center gap-1 py-2 text-[10px] font-medium transition",
+              active ? "text-brand-600 dark:text-brand-300" : "text-navy-400 dark:text-navy-400",
             )}
             aria-current={active ? "page" : undefined}
           >
-            <Icon size={20} aria-hidden />
-            <span>{item.label}</span>
+            <span
+              className={cn(
+                "grid h-7 w-11 place-items-center rounded-full transition",
+                active && "bg-brand-50 dark:bg-brand-500/15",
+              )}
+            >
+              <Icon size={19} aria-hidden strokeWidth={active ? 2.4 : 1.9} />
+            </span>
+            <span className="truncate px-0.5">{item.label}</span>
           </Link>
         );
       })}

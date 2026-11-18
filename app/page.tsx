@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import Link from "next/link";
+import { ArrowRight, BookOpen, CalendarClock, Library } from "lucide-react";
 import { and, count, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { books, bookCopies, loans, requiredReadings, schoolYears } from "@/db/schema";
@@ -92,42 +93,124 @@ export default async function HomePage() {
 
   return (
     <div className="space-y-10">
-      <section className="rounded-3xl bg-gradient-to-br from-school-700 to-school-900 p-6 text-white dark:from-school-900 dark:to-slate-900 sm:p-10">
-        <h1 className="max-w-2xl text-2xl font-bold sm:text-4xl">
-          {display("Dobrodošli u školsku biblioteku", script)}
-        </h1>
-        <p className="mt-2 max-w-2xl text-sm text-school-100 sm:text-base">
-          {display("Pretražujte katalog, rezervišite knjige i pratite svoje pozajmice.", script)}
-        </p>
-        <div className="mt-5 max-w-2xl">
-          <SearchBar script={script} />
+      <section className="relative overflow-hidden rounded-4xl bg-navy-950 px-6 py-10 text-white shadow-lift sm:px-10 sm:py-14">
+        <div aria-hidden className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-brand-500/30 blur-3xl" />
+        <div aria-hidden className="pointer-events-none absolute -bottom-28 left-1/3 h-64 w-64 rounded-full bg-gold-300/20 blur-3xl" />
+        <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(60rem_30rem_at_50%_-20%,rgba(255,255,255,0.08),transparent)]" />
+
+        <div className="relative max-w-3xl">
+          <p className="eyebrow text-gold-300">{display("Školska biblioteka", script)}</p>
+          <h1 className="mt-3 font-display text-3xl font-bold leading-[1.08] tracking-tight sm:text-5xl">
+            {display("Dobrodošli u", script)}{" "}
+            <span className="bg-gradient-to-r from-gold-200 via-gold-300 to-brand-300 bg-clip-text text-transparent">
+              {display("školsku biblioteku", script)}
+            </span>
+          </h1>
+          <p className="mt-4 max-w-2xl text-sm leading-relaxed text-navy-200 sm:text-base">
+            {display("Pretražujte katalog, rezervišite knjige i pratite svoje pozajmice — sve na jednom mestu.", script)}
+          </p>
+
+          <div className="mt-7 max-w-2xl">
+            <SearchBar script={script} />
+          </div>
+
+          <ul className="mt-5 flex flex-wrap items-center gap-2 text-xs">
+            {[
+              display("Katalog knjiga", script),
+              display("Lektira po razredu", script),
+              display("Online rezervacije", script),
+            ].map((chip) => (
+              <li
+                key={chip}
+                className="rounded-full border border-white/15 bg-white/5 px-3 py-1.5 font-medium text-navy-100 backdrop-blur"
+              >
+                {chip}
+              </li>
+            ))}
+          </ul>
+
+          <p className="mt-5 text-xs text-navy-400">
+            {display("Srednja škola „17. septembar“, Vuka Karadžića 19, Lajkovac", script)}
+          </p>
         </div>
-        <p className="mt-2 text-xs text-school-200">
-          {display("Srednja škola „17. septembar“, Vuka Karadžića 19, Lajkovac", script)}
-        </p>
       </section>
+
+      <section aria-label={display("Brzi pristup", script)} className="grid gap-3 sm:grid-cols-3">
+        {[
+          {
+            href: "/katalog",
+            icon: Library,
+            title: display("Katalog", script),
+            text: display("Pretraži sve knjige u fondu", script),
+          },
+          {
+            href: "/moje-pozajmice",
+            icon: BookOpen,
+            title: display("Moje pozajmice", script),
+            text: display("Rokovi, produženja i vraćanje", script),
+          },
+          {
+            href: "/rezervacije",
+            icon: CalendarClock,
+            title: display("Rezervacije", script),
+            text: display("Rezerviši naslov unapred", script),
+          },
+        ].map((item) => {
+          const Icon = item.icon;
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              className="card card-hover group flex items-center gap-3.5 p-4 focus-visible:outline-none"
+            >
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-600 ring-1 ring-brand-100 transition group-hover:bg-brand-500 group-hover:text-white dark:bg-brand-500/10 dark:text-brand-300 dark:ring-brand-500/20">
+                <Icon size={20} aria-hidden />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-display text-sm font-bold text-navy-900 dark:text-navy-50">
+                  {item.title}
+                </span>
+                <span className="mt-0.5 block truncate text-xs text-navy-500 dark:text-navy-400">{item.text}</span>
+              </span>
+              <ArrowRight
+                size={16}
+                aria-hidden
+                className="shrink-0 text-navy-300 transition group-hover:translate-x-0.5 group-hover:text-brand-500"
+              />
+            </Link>
+          );
+        })}
+      </section>
+
 
       {user && activeLoans.length > 0 && (
         <section aria-labelledby="aktivne">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 id="aktivne" className="text-xl font-bold">{t("activeLoans", script)}</h2>
-            <Link href="/moje-pozajmice" className="text-sm text-school-700 hover:underline dark:text-school-300">
-              {t("viewAll", script)} →
+          <div className="mb-4 flex items-end justify-between gap-3">
+            <div>
+              <p className="eyebrow">{display("Vaše čitanje", script)}</p>
+              <h2 id="aktivne" className="section-title mt-1">{t("activeLoans", script)}</h2>
+            </div>
+            <Link href="/moje-pozajmice" className="link-brand inline-flex items-center gap-1 text-sm">
+              {t("viewAll", script)} <ArrowRight size={14} aria-hidden />
             </Link>
           </div>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {activeLoans.map((loan) => {
               const days = daysUntil(loan.dueAt);
               return (
-                <div key={loan.id} className="card flex items-center justify-between gap-3 p-4">
+                <div key={loan.id} className="card card-hover flex items-center justify-between gap-3 p-4">
                   <div className="min-w-0">
-                    <p className="truncate font-medium">{display(loan.title, script)}</p>
-                    <p className="text-xs text-slate-500">
+                    <p className="truncate font-display text-sm font-semibold text-navy-900 dark:text-navy-50">
+                      {display(loan.title, script)}
+                    </p>
+                    <p className="mt-0.5 text-xs text-navy-500 dark:text-navy-400">
                       {display("Rok", script)}: {formatDate(loan.dueAt)}
                     </p>
                   </div>
-                  <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${
-                    days < 0 ? "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200" : "bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200"
+                  <span className={`badge shrink-0 ${
+                    days < 0
+                      ? "bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-300"
+                      : "badge-ok"
                   }`}>
                     {days < 0 ? `${display("Kašnjenje", script)} ${-days} d.` : `${days} d.`}
                   </span>
@@ -140,7 +223,10 @@ export default async function HomePage() {
 
       {reading.length > 0 && (
         <section aria-labelledby="lektira">
-          <h2 id="lektira" className="mb-3 text-xl font-bold">{t("requiredReading", script)}</h2>
+          <div className="mb-4">
+            <p className="eyebrow">{display("Za tvoj razred", script)}</p>
+            <h2 id="lektira" className="section-title mt-1">{t("requiredReading", script)}</h2>
+          </div>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {reading.map((r) => (
               <BookCard key={r.book.id} book={r.book} script={script} availableCount={available.get(r.book.id) ?? 0} />
@@ -150,9 +236,17 @@ export default async function HomePage() {
       )}
 
       <section aria-labelledby="nove">
-        <h2 id="nove" className="mb-3 text-xl font-bold">{t("newBooks", script)}</h2>
+        <div className="mb-4 flex items-end justify-between gap-3">
+          <div>
+            <p className="eyebrow">{display("Sveže u fondu", script)}</p>
+            <h2 id="nove" className="section-title mt-1">{t("newBooks", script)}</h2>
+          </div>
+          <Link href="/katalog" className="link-brand inline-flex items-center gap-1 text-sm">
+            {display("Ceo katalog", script)} <ArrowRight size={14} aria-hidden />
+          </Link>
+        </div>
         {latest.length === 0 ? (
-          <p className="card p-6 text-center text-slate-500">{t("empty", script)}</p>
+          <p className="card p-6 text-center text-navy-500">{t("empty", script)}</p>
         ) : (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {latest.map((book) => (
@@ -163,20 +257,26 @@ export default async function HomePage() {
       </section>
 
       <section aria-labelledby="najcitane">
-        <h2 id="najcitane" className="mb-3 text-xl font-bold">{t("mostRead", script)}</h2>
+        <div className="mb-4">
+          <p className="eyebrow">{display("Najtraženije", script)}</p>
+          <h2 id="najcitane" className="section-title mt-1">{t("mostRead", script)}</h2>
+        </div>
         {popular.length === 0 ? (
-          <p className="card p-6 text-center text-slate-500">{t("empty", script)}</p>
+          <p className="card p-6 text-center text-navy-500">{t("empty", script)}</p>
         ) : (
-          <ol className="card divide-y">
+          <ol className="card divide-y divide-navy-100 overflow-hidden dark:divide-navy-800">
             {popular.map((book, i) => (
-              <li key={book.id} className="flex items-center gap-3 p-4">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gold-100 text-sm font-bold text-gold-700 dark:bg-gold-900 dark:text-gold-200">
+              <li key={book.id} className="group flex items-center gap-3 px-4 py-3.5 transition hover:bg-navy-50/60 dark:hover:bg-navy-800/40">
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gold-100 font-display text-sm font-bold text-gold-700 dark:bg-gold-500/15 dark:text-gold-300">
                   {i + 1}
                 </span>
-                <Link href={`/katalog/${book.id}`} className="min-w-0 flex-1 truncate hover:underline">
+                <Link
+                  href={`/katalog/${book.id}`}
+                  className="min-w-0 flex-1 truncate font-medium text-navy-800 transition group-hover:text-brand-700 dark:text-navy-100 dark:group-hover:text-brand-300"
+                >
                   {display(book.title, script)}
                 </Link>
-                <span className="shrink-0 text-xs text-slate-500">
+                <span className="shrink-0 text-xs text-navy-500 dark:text-navy-400">
                   {book.times}× {display("pozajmica", script)}
                 </span>
               </li>

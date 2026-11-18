@@ -1,0 +1,67 @@
+/**
+ * Hešovanje lozinki argon2id + provera protiv liste najčešćih lozinki.
+ * Bez prisilne rotacije, bez sigurnosnih pitanja.
+ */
+import argon2 from "argon2";
+import { z } from "zod";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+const ARGON2_OPTIONS: argon2.Options = {
+  type: argon2.argon2id,
+  memoryCost: 19456, // 19 MiB (OWASP preporuka)
+  timeCost: 2,
+  parallelism: 1,
+};
+
+/** Zod šema: minimalno 10 znakova, bez veoma čestih lozinki. */
+export const passwordSchema = z
+  .string()
+  .min(10, "Lozinka mora imati najmanje 10 znakova.")
+  .max(128, "Lozinka je preduga.")
+  .refine((pw) => !isCommonPassword(pw), {
+    message: "Lozinka je previše česta. Izaberi drugačiju.",
+  })
+  .refine((pw) => /[a-zA-ZŠĐČĆŽšđčćž]/.test(pw) && /\d/.test(pw), {
+    message: "Lozinka mora sadržati bar jedno slovo i jedan broj.",
+  });
+
+let commonPasswords: Set<string> | null = null;
+
+/** Učitava lokalnu listu najčešćih lozinki (bez spoljnih servisa). */
+function getCommonPasswords(): Set<string> {
+  if (commonPasswords) return commonPasswords;
+  try {
+    const raw = readFileSync(join(process.cwd(), "data", "common-passwords.txt"), "utf8");
+    commonPasswords = new Set(
+      raw
+        .split(/\r?\n/)
+        .map((l) => l.trim().toLowerCase())
+        .filter(Boolean),
+    );
+  } catch {
+    // Ako fajl ne postoji, koristi minimalnu ugrađenu listu.
+    commonPasswords = new Set([
+      "password", "password123", "1234567890", "123456789", "qwerty12345",
+      "admin12345", "biblioteka", "skola2026", "lozinka123", "testtest123",
+    ]);
+  }
+  return commonPasswords;
+}
+
+export function isCommonPassword(pw: string): boolean {
+  return getCommonPasswords().has(pw.toLowerCase());
+}
+
+export async function hashPassword(password: string): Promise<string> {
+  return argon2.hash(password, ARGON2_OPTIONS);
+}
+
+/** Verifikacija; vraća true i ako je potrebno re-heširanje parametara. */
+export async function verifyPassword(hash: string, password: string): Promise<boolean> {
+  try {
+    return await argon2.verify(hash, password);
+  } catch {
+    return false;
+  }
+}

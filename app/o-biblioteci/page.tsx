@@ -1,0 +1,88 @@
+import { cookies } from "next/headers";
+import { display, type Script } from "@/lib/translit";
+import { getSetting } from "@/services/settings";
+
+export const dynamic = "force-dynamic";
+
+const hours: Record<string, string> = {
+  ponedeljak: "08:00–15:00",
+  utorak: "08:00–15:00",
+  sreda: "08:00–15:00",
+  cetvrtak: "08:00–15:00",
+  petak: "08:00–14:00",
+  subota: "Zatvoreno",
+  nedelja: "Zatvoreno",
+};
+
+export default async function AboutPage() {
+  const store = await cookies();
+  const script: Script = store.get("sb_script")?.value === "cyrillic" ? "cyrillic" : "latin";
+  const savedHours = await getSetting<Record<string, string>>("library_hours", hours);
+  const list = Object.entries(savedHours);
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-8">
+      <header>
+        <h1 className="text-3xl font-bold">{display("O biblioteci", script)}</h1>
+        <p className="mt-2 text-slate-600 dark:text-slate-300">
+          {display("Školska biblioteka Srednje škole „17. septembar“ u Lajkovcu podržava nastavu, čitačke navike i istraživački rad učenika.", script)}
+        </p>
+      </header>
+
+      <section className="card p-5">
+        <h2 className="text-xl font-bold">{display("Kontakt", script)}</h2>
+        <address className="mt-3 not-italic text-sm leading-relaxed">
+          {display("Srednja škola „17. septembar“", script)}<br />
+          Vuka Karadžića 19, 14224 Lajkovac<br />
+          <a href="tel:+381143431145" className="text-school-700 hover:underline dark:text-school-300">+381 (14) 3431-145</a><br />
+          <a href="mailto:skolalajkovac@gmail.com" className="text-school-700 hover:underline dark:text-school-300">skolalajkovac@gmail.com</a><br />
+          <a href="https://tehnika.edu.rs/" target="_blank" rel="noopener noreferrer" className="text-school-700 hover:underline dark:text-school-300">tehnika.edu.rs ↗</a>
+        </address>
+        <div className="mt-4 flex flex-wrap gap-3 text-sm">
+          <a href="https://instagram.com/srednjaskolalajkovac" target="_blank" rel="noopener noreferrer" className="hover:underline">Instagram</a>
+          <a href="https://facebook.com/ss17septembar" target="_blank" rel="noopener noreferrer" className="hover:underline">Facebook</a>
+          <a href="https://twitter.com/ss17septembar" target="_blank" rel="noopener noreferrer" className="hover:underline">Twitter</a>
+        </div>
+      </section>
+
+      <section className="card p-5">
+        <h2 className="text-xl font-bold">{display("Radno vreme", script)}</h2>
+        <ul className="mt-3 divide-y text-sm">
+          {list.map(([day, time]) => (
+            <li key={day} className="flex justify-between gap-4 py-2">
+              <span>{display(day.replace("cetvrtak", "četvrtak"), script)}</span>
+              <span className="font-medium">{display(time, script)}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="card p-5">
+        <h2 className="text-xl font-bold">{display("Pravila korišćenja", script)}</h2>
+        <ul className="mt-3 list-inside list-disc space-y-2 text-sm text-slate-600 dark:text-slate-300">
+          <li>{display("Učenici mogu istovremeno da pozajme najviše 3 knjige na 14 dana, nastavnici 10 knjiga na 30 dana.", script)}</li>
+          <li>{display("Rok se može produžiti jednom, uz odobrenje bibliotekara.", script)}</li>
+          <li>{display("Knjiga se vraća u istom stanju u kojem je izdata.", script)}</li>
+          <li>{display("Nova pozajmica nije moguća dok postoji knjiga u kašnjenju.", script)}</li>
+          <li>{display("Obavezna lektira se može rezervisati; o dostupnosti dobijate obaveštenje na email.", script)}</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2 className="mb-3 text-xl font-bold">{display("Obrazovni profili", script)}</h2>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {[
+            ["Elektrotehnika", "Elektrotehničar računara (4 godine), Tehničar mehatronike (4 godine)"],
+            ["Ekonomija", "Ekonomski tehničar (4 godine)"],
+            ["Mašinstvo i obrada metala", "Bravar-zavarivač (3 godine)"],
+          ].map(([field, text]) => (
+            <div key={field} className="card p-4">
+              <h3 className="font-bold">{display(field, script)}</h3>
+              <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{display(text, script)}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}

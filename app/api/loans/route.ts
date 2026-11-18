@@ -1,0 +1,98 @@
+/**
+ * POST /api/loans – izdavanje skeniranjem (članska kartica + barkod).
+ * GET  /api/loans – sopstvene pozajmice (učenik) / sve (bibliotekar).
+ */
+import { and, desc, eq, isNull, or, sql, count } from "drizzle-orm";
+import { db } from "@/db";
+import { loans, bookCopies, books, users } from "@/db/schema";
+import { requireAuth } from "@/lib/auth";
+import { loanSchema } from "@/lib/validation";
+import { issueLoan, LoanError } from "@/services/loans";
+import { hashIp } from "@/lib/crypto";
+import { can } from "@/lib/rbac";
+import { z } from "zod";
+
+export const runtime = "nodejs";
+
+export async function POST(req: Request) {
+  try {
+    const user = await requireAuth();
+    if (!can(user.role, "loan:create")) {
+      return Response.json({ error: "Nemaš ovlašćenje za izdavanje knjiga." }, { status: 403 });
+    }
+    const parsed = loanSchema.safeParse(await req.json());
+    if (!parsed.success) return Response.json({ error: "Skeniraj člansku karticu i barkod primerka." }, { status: 400 });
+    const xf = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+    const result = await issueLoan(parsed.data.memberNumber, parsed.data.barcode, user, hashIp(xf));
+    return Response.json(result, { status: 201 });
+  } catch (error) {
+    if (error instanceof LoanError) return Response.json({ error: error.message }, { status: error.status });
+    const status = (error as Error & { status?: number }).status ?? 500;
+    return Response.json({ error: (error as Error).message }, { status });
+  }
+}
+
+const listSchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+  active: z.enum(["true", "false"]).optional(),
+  overdue: z.enum(["true", "false"]).optional(),
+  userId: z.string().uuid().optional(),
+});
+
+export async function GET(req: Request) {
+  try {
+    const user = await requireAuth();
+    const url = new URL(req.url);
+    const q = listSchema.safeParse(Object.fromEntries(url.searchParams));
+    if (!q.success) return Response.json({ error: "Neispravni filteri." }, { status: 400 });
+
+    const conditions = [];
+    if (!can(user.role, "loan:read:all")) {
+      // IDOR zaštita: učenik/nastavnik vidi SAMO svoje pozajmice.
+      conditions.push(eq(loans.userId, user.id));
+    } else if (q.data.userId) {
+      conditions.push(eq(loans.userId, q.data.userId));
+    }
+    if (q.data.active === "true") conditions.push(isNull(loans.returnedAt));
+    if (q.data.active === "false") conditions.push(sql`${loans.returnedAt} is not null`);
+    if (q.data.overdue === "true") {
+      conditions.push(isNull(loans.returnedAt));
+      conditions.push(sql`${loans.dueAt} < now()`);
+    }
+    const where = conditions.length ? and(...conditions) : undefined;
+
+    const [{ value: total }] = await db.select({ value: count() }).from(loans).where(where);
+    const rows = await db
+      .select({
+        loan: loans,
+        copy: bookCopies,
+        book: books,
+        borrower: { id: users.id, firstName: users.firstName, lastName: users.lastName, grade: users.grade, department: users.department },
+      })
+      .from(loans)
+      .innerJoin(bookCopies, eq(loans.copyId, bookCopies.id))
+      .innerJoin(books, eq(bookCopies.bookId, books.id))
+      .innerJoin(users, eq(loans.userId, users.id))
+      .where(where)
+      .orderBy(desc(loans.loanedAt))
+      .limit(q.data.limit)
+      .offset((q.data.page - 1) * q.data.limit);
+
+    // Nastavnici vide samo status kašnjenja – bez naslova/istorije (ZZPL).
+    const items =
+      user.role === "teacher"
+        ? rows.map((r) => ({
+            id: r.loan.id,
+            dueAt: r.loan.dueAt,
+            returnedAt: r.loan.returnedAt,
+            overdue: !r.loan.returnedAt && r.loan.dueAt < new Date(),
+          }))
+        : rows;
+
+    return Response.json({ items, total, page: q.data.page, pages: Math.ceil(total / q.data.limit) });
+  } catch (error) {
+    const status = (error as Error & { status?: number }).status ?? 500;
+    return Response.json({ error: (error as Error).message }, { status });
+  }
+}

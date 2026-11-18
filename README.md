@@ -1,1 +1,123 @@
-# SkolskaBibliotekaSS17sep
+# Školska biblioteka – Srednja škola „17. septembar“, Lajkovac
+
+Kompletan web sistem za upravljanje školskom bibliotekom (katalog, pozajmice, rezervacije, korisnici, prelazak školske godine i dokumentacija usklađenosti).
+
+- Adresa škole: Vuka Karadžića 19, 14224 Lajkovac
+- Telefon: +381 (14) 3431-145 · e-pošta: skolalajkovac@gmail.com
+- Veb: https://tehnika.edu.rs/ · Instagram: @srednjaskolalajkovac · Facebook/Twitter: ss17septembar
+
+## Tehnologije
+
+- **Frontend i backend:** Next.js 15 (App Router) + TypeScript, React 19
+- **Baza:** PostgreSQL 17 + Drizzle ORM (migracije i seed)
+- **Autentikacija:** JWT (EdDSA, httpOnly kolačići, rotacija refresh tokena, reuse detekcija), argon2id, TOTP 2FA
+- **UI:** Tailwind CSS + komponente po stilu shadcn/ui, responzivan dizajn (360px+), PWA manifest
+- **Ostalo:** Zod, Nodemailer/SMTP, Vitest, Playwright, Docker
+
+## Uloge i ovlašćenja (RBAC)
+
+- **Učenik** – katalog, svoje pozajmice/rezervacije, predlog nabavke, profil i „Moji podaci“
+- **Nastavnik** – kao učenik + duži rok/veći broj knjiga i preporuka lektire (bez uvida u tuđe istorije)
+- **Bibliotekar** – izdavanje i razduženje, unos knjiga, korisnici, kašnjenja, uvoz/izvoz, izveštaji
+- **Administrator** – podešavanja, prelazak godine (dry run/undo 24h), audit log, incidenti, zahtevi lica, retencija
+
+Autorizacija se proverava **isključivo na serveru** (API rute i server komponente); UI samo sakriva nedozvoljene akcije.
+
+## Funkcionalnosti
+
+- **Katalog:** knjiga i primerak odvojeni entiteti, inventarni broj i barkod/QR, pretraga tolerantna na greške i ćirilica/latinica (`pg_trgm`), filteri, paginacija, ISBN autopopunjavanje, uvoz CSV/XLSX sa pregledom, štampa nalepnica (PDF), otpis uz čuvanje istorije.
+- **Pozajmice:** izdavanje i razduženje skeniranjem (kamera ili USB čitač), rezervacije sa redom čekanja, produženje (prema pravilima), podsetnici 2 dana pre/dan isteka/kašnjenje, blokada pri kašnjenju (podesivo).
+- **Školske godine:** prelazak učenika uz podršku trajanja profila (Bravar-zavarivač 3 godine, ostali 4), pregled pre potvrde, undo 24h i audit; arhiviranje maturanata tek posle razduženja.
+- **Pismo i lokalizacija:** prekidač ćirilica/latinica (pamćenje), datumi `DD.MM.YYYY.`, zona `Europe/Belgrade`.
+- **Bezbednost i privatnost:** minimalizacija podataka (bez JMBG/adrese/telefona roditelja), CSP sa nonce-om, sigurni headeri, CSRF zaštita OAuth toka, rate limiting, step-up potvrda za osetljive operacije, hešovan IP u auditu, SSRF zaštita za spoljne URL-ove, zaštita od CSV formula injection.
+
+## Instalacija (razvojno okruženje)
+
+### Preduslovi
+- Node.js LTS (≥ 20.11), npm
+- PostgreSQL 17
+- Git
+
+### 1. Baza podataka
+
+Kao PostgreSQL superuser kreirati bazu i role (lozinke promeniti):
+
+```powershell
+psql -U postgres -f scripts/postgres-local-setup.sql
+```
+
+Skripta kreira bazu `biblioteka_dev`, role `sb_migrate` (DDL/migracije) i `sb_app` (DML bez `UPDATE/DELETE` nad `audit_logs`). Na Windows-u `psql` je obično u `C:\Program Files\PostgreSQL\17\bin\`.
+
+### 2. Konfiguracija
+
+```powershell
+copy .env.example .env.local
+```
+
+Popuniti `.env.local` (baza, JWT ključevi, `FIELD_ENCRYPTION_KEY`, `IP_HASH_SECRET`, po potrebi SMTP i Google). Primer generisanja tajni:
+
+```powershell
+node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+node -e "const {generateKeyPairSync}=require('crypto');const k=generateKeyPairSync('ed25519');console.log(k.privateKey.export({type:'pkcs8',format:'pem'}).replace(/\n/g,'\\n'));console.log(k.publicKey.export({type:'spki',format:'pem'}).replace(/\n/g,'\\n'))"
+```
+
+### 3. Zavisnosti, migracije i probni podaci
+
+```powershell
+npm.cmd install
+npm.cmd run db:migrate
+npm.cmd run db:seed
+```
+
+Na Windows PowerShell-u koristiti `npm.cmd` (execution policy može blokirati `npm.ps1`).
+
+### 4. Pokretanje
+
+```powershell
+npm.cmd run dev
+```
+
+Aplikacija: http://localhost:3000
+
+Provera: `npm.cmd run typecheck`, `npm.cmd test`, `npm.cmd run build`.
+
+### Testni nalozi (seed)
+
+Lozinka za sve: `Biblioteka2026!`
+- Administratori: `admin@biblioteka.ss17sep.edu.rs`, `admin2@biblioteka.ss17sep.edu.rs`
+- Bibliotekar: `bibliotekar@biblioteka.ss17sep.edu.rs`
+- Nastavnici: `nastavnik1@biblioteka.ss17sep.edu.rs`, `nastavnik2@biblioteka.ss17sep.edu.rs`
+- Učenici: `ucenik1@skola.ss17sep.edu.rs` … `ucenik30@skola.ss17sep.edu.rs`
+
+## Produkcija i Docker
+
+```powershell
+docker compose up -d --build
+docker compose exec app node --env-file=/dev/null --import tsx db/migrate.ts
+```
+
+Aplikacija se pokreće kao standalone server. Ispred nje obavezno postaviti reverse proxy sa TLS-om (npr. Caddy/Nginx) i prosleđivati `X-Forwarded-For`.
+
+### Zakazani poslovi (cron)
+
+Endpoint `/api/cron` pokreće podsetnike, istek rezervacija, obradu/red čišćenje mejlova i retenciju tokena/sesija. Zahteva zaglavlje `Authorization: Bearer <CRON_SECRET>`.
+
+Primer (crontab ili Task Scheduler): svakih 15 minuta i dnevno sa `?retentionDays=1825` za anonimizaciju arhiviranih naloga.
+
+## Uputstvo za bibliotekara (sažetak)
+
+1. **Prijava:** otvoriti `/prijava` i uneti nalog. Pri prvoj prijavi obavezna je promena lozinke; za bibliotekara je obavezna 2FA.
+2. **Izdavanje:** Panel → „Brze akcije“ ili skener → skenirati QR/barkod članske karte, pa barkod primerka. Sistem proverava kašnjenja, maksimum i rezervacije.
+3. **Razduženje:** skenirati barkod primerka ili uneti ručno; ako knjigu čeka neko u rezervaciji, prelazi u status „spremna za preuzimanje“.
+4. **Novi unos:** Panel → „Nova knjiga“, po potrebi „Popuni“ po ISBN-u, proveriti podatke i sačuvati (kreiraju se primerci i nalepnice).
+5. **Uvoz:** Administracija/Bibliotekar → Uvoz → pregled CSV/XLSX → potvrda identiteta → upis. Izvoz kataloga je dostupan kao CSV.
+6. **Kašnjenja i izveštaji:** u panelu i na stranici „Kašnjenja“/„Izveštaji“; podsetnici se šalju automatski (SMTP mora biti podešen).
+
+## ZZPL i bezbednost (ASVS L2 orijentisano)
+
+- Klasifikacija, politika privatnosti, DPIA nacrt, evidencija obrade i prava lica: `docs/`.
+- Audit log je neizmenjiv za aplikacionog korisnika; pretraga tuđih profila se evidentira.
+- Step-up potvrda je obavezna za prelazak godine, promenu podešavanja, retenciju/anonimizaciju i uvoz.
+- Tajne su u `.env` (bez commitovanja); transport mora biti HTTPS; kolačići su httpOnly/SameSite.
+
+Poznata ograničenja i rizici: `docs/poznata-ogranicenja-i-rizici.md`. Pregled bezbednosti: `docs/izvestaj-bezbednosnog-pregleda.md`. Oporavak: `docs/runbook-oporavak.md`.

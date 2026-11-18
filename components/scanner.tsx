@@ -1,0 +1,95 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { BrowserMultiFormatReader, type IScannerControls } from "@zxing/browser";
+import { Button } from "./ui/button";
+import { Input, Label } from "./ui/input";
+import { display, type Script } from "@/lib/translit";
+
+/**
+ * Skeniranje barkoda/QR koda kamerom telefona (@zxing/browser).
+ * USB barkod čitači rade kao tastatura – polje za ručni unos prihvata Enter.
+ * Kamera se pokreće samo kada korisnik klikne „Pokreni kameru“.
+ */
+export function Scanner({
+  script,
+  label,
+  onScan,
+}: {
+  script: Script;
+  label: string;
+  onScan: (value: string) => void;
+}) {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const controlsRef = useRef<IScannerControls | null>(null);
+  const [active, setActive] = useState(false);
+  const [manual, setManual] = useState("");
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    return () => controlsRef.current?.stop();
+  }, []);
+
+  async function start() {
+    setError("");
+    try {
+      const reader = new BrowserMultiFormatReader();
+      const devices = await BrowserMultiFormatReader.listVideoInputDevices();
+      const back = devices.find((d) => d.label.toLowerCase().includes("back")) ?? devices[0];
+      controlsRef.current = await reader.decodeFromVideoDevice(
+        back?.deviceId,
+        videoRef.current!,
+        (result) => {
+          if (result) {
+            onScan(result.getText());
+            stop();
+          }
+        },
+      );
+      setActive(true);
+    } catch {
+      setError(display("Kamera nije dostupna. Proverite dozvole.", script));
+    }
+  }
+
+  function stop() {
+    controlsRef.current?.stop();
+    controlsRef.current = null;
+    setActive(false);
+  }
+
+  return (
+    <div className="card space-y-3 p-4">
+      <Label>{display(label, script)}</Label>
+      <div className={`relative ${active ? "" : "hidden"}`}>
+        <video ref={videoRef} className="w-full rounded-lg bg-black" playsInline muted aria-label="Prikaz kamere" />
+        <div className="pointer-events-none absolute inset-0 rounded-lg border-2 border-gold-400" />
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {active ? (
+          <Button variant="outline" onClick={stop}>{display("Zaustavi kameru", script)}</Button>
+        ) : (
+          <Button variant="gold" onClick={start}>{display("Pokreni kameru", script)}</Button>
+        )}
+      </div>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          const value = manual.trim();
+          if (value) { onScan(value); setManual(""); }
+        }}
+        className="flex gap-2"
+      >
+        <Input
+          value={manual}
+          onChange={(e) => setManual(e.target.value)}
+          placeholder={display("Ili unesi/unesi barkod (USB čitač)", script)}
+          aria-label={display("Ručni unos koda", script)}
+          autoComplete="off"
+        />
+        <Button type="submit">{display("Potvrdi", script)}</Button>
+      </form>
+      {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+    </div>
+  );
+}

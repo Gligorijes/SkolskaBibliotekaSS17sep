@@ -1,0 +1,22 @@
+# Predlozi za unapređenje
+
+## Kratkoročno
+
+- **Rešavanje ranjivosti zavisnosti:** migrirati Vitest/Vite toolchain na kompatibilne verzije, ažurirati ESLint/Next lint ekosistem i uvesti CI politiku za `npm audit`.
+- **E2E automatizacija:** uključiti Playwright testove u CI (sa seed bazom i fiksnim test podacima) i proširiti pokriće (pozajmica/razduženje, rezervacije, admin tokovi).
+- **Cron raspored:** precizniji raspored (npr. svakih 15 minuta za podsetnike/isteke, dnevno za retenciju) kroz sistemski cron ili poseban scheduler kontejner.
+- **Produkcioni hardening:** provera TLS konfiguracije, `DB_SSL`, security headera na proxy nivou, rotacija tajni i ograničenje mrežnog pristupa `/api/cron` i bazi.
+
+## Srednjoročno
+
+- **Service worker i offline iskustvo:** strategija keširanja za katalog i ključne statičke resurse, uz jasne granice za podatke u realnom vremenu.
+- **Napredniji uvoz:** mapiranje kolona u UI-ju, podrška za ažuriranje postojećih zapisa, detaljniji izveštaj o greškama i rollback/preview sesije.
+- **Upravljanje nalozima:** samouslužna registracija samo ako škola to odobri (uz strogu proveru domena i odobrenje), masovno kreiranje naloga sa sigurnom distribucijom privremenih lozinki.
+- **Obaveštavanja:** in-app notifikacije pored email-a, podešavanje preferencija po tipu događaja.
+
+## Dugoročno
+
+- **Integracije:** povezivanje sa školskim informacijskim sistemom (ako postoji) za sinhronizaciju odeljenja/profila uz DPIA i ugovore o obradi.
+- **Napredna analitika:** anonimne/statističke dashboard-e za fond i čitanost, uz strogo poštovanje minimalizacije.
+- **Višejezičnost interfejsa:** pored pisma (ćirilica/latinica), opcioni prevodi UI labela za strane korisnike, bez promene obrade ličnih podataka.
+- **Formalna bezbednosna provera:** periodični eksterni penetracioni testovi i ažuriranje dokumentacije usklađenosti (ZZPL, interne politike škole).

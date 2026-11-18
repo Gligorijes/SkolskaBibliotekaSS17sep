@@ -1,0 +1,65 @@
+import { cookies } from "next/headers";
+import { desc, eq } from "drizzle-orm";
+import { db } from "@/db";
+import { reservations, books } from "@/db/schema";
+import { getCurrentUser } from "@/lib/auth";
+import { display, type Script } from "@/lib/translit";
+import { formatDate } from "@/lib/dates";
+import Link from "next/link";
+import { CancelReservationButton } from "@/components/cancel-reservation-button";
+
+export const dynamic = "force-dynamic";
+
+const statusLabels: Record<string, string> = {
+  waiting: "U redu čekanja",
+  ready: "Spremno za preuzimanje",
+  fulfilled: "Preuzeto",
+  expired: "Isteklo",
+  cancelled: "Otkazano",
+};
+
+export default async function ReservationsPage() {
+  const store = await cookies();
+  const script: Script = store.get("sb_script")?.value === "cyrillic" ? "cyrillic" : "latin";
+  const user = await getCurrentUser();
+  if (!user) return <p className="card p-6">{display("Prijavite se da biste videli rezervacije.", script)}</p>;
+
+  const rows = await db
+    .select({ reservation: reservations, book: books })
+    .from(reservations)
+    .innerJoin(books, eq(reservations.bookId, books.id))
+    .where(eq(reservations.userId, user.id))
+    .orderBy(desc(reservations.reservedAt))
+    .limit(100);
+
+  return (
+    <div className="space-y-5">
+      <h1 className="text-2xl font-bold">{display("Moje rezervacije", script)}</h1>
+      {rows.length === 0 ? (
+        <p className="card p-8 text-center text-slate-500">{display("Nemate rezervacija.", script)}</p>
+      ) : (
+        <div className="space-y-3">
+          {rows.map(({ reservation, book }) => (
+            <div key={reservation.id} className="card flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0">
+                <Link href={`/katalog/${book.id}`} className="font-semibold hover:underline">{display(book.title, script)}</Link>
+                <p className="mt-1 text-xs text-slate-500">
+                  {display("Rezervisano", script)}: {formatDate(reservation.reservedAt)}
+                  {reservation.expiresAt && ` · ${display("Preuzmite do", script)}: ${formatDate(reservation.expiresAt)}`}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="rounded-full bg-school-50 px-2.5 py-1 text-xs text-school-800 dark:bg-slate-800 dark:text-school-200">
+                  {display(statusLabels[reservation.status] ?? reservation.status, script)}
+                </span>
+                {(reservation.status === "waiting" || reservation.status === "ready") && (
+                  <CancelReservationButton id={reservation.id} script={script} />
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

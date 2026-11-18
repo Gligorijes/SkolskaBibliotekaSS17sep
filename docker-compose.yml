@@ -1,0 +1,54 @@
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: biblioteka
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Postavite POSTGRES_PASSWORD u .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./scripts/postgres-init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d biblioteka"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+    env_file:
+      - .env.local
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgres://sb_app:${APP_PASSWORD}@db:5432/biblioteka
+      DATABASE_URL_MIGRATIONS: postgres://sb_migrate:${MIGRATIONS_PASSWORD}@db:5432/biblioteka
+      APP_URL: ${APP_URL:-http://localhost:3000}
+
+  # Zakazani poslovi: pokreće se jednom dnevno; API rutа radi i podsetnike.
+  cron:
+    image: curlimages/curl:8.11.1
+    restart: unless-stopped
+    depends_on:
+      - app
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        while true; do
+          curl -fsS -H "Authorization: Bearer $$CRON_SECRET" "$$APP_URL/api/cron" || true
+          curl -fsS -H "Authorization: Bearer $$CRON_SECRET" "$$APP_URL/api/cron?retentionDays=1825" || true
+          sleep 86400
+        done
+    environment:
+      CRON_SECRET: ${CRON_SECRET}
+      APP_URL: http://app:3000
+
+volumes:
+  pgdata:

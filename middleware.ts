@@ -1,0 +1,71 @@
+/**
+ * Middleware:
+ * - CSP sa nonce-om (bez unsafe-inline; self-hosted fontovi i skripte)
+ * - osnovna zaštita privatih ruta na klijentskoj strani (prava autorizacija je na serveru)
+ * - čuvanje izbora pisma/teme
+ */
+import { NextResponse, type NextRequest } from "next/server";
+
+const PROTECTED_PREFIXES = [
+  "/dashboard",
+  "/katalog",
+  "/moje-pozajmice",
+  "/rezervacije",
+  "/profil",
+  "/bibliotekar",
+  "/admin",
+];
+
+function nonce(): string {
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  return btoa(String.fromCharCode(...bytes));
+}
+
+export function middleware(request: NextRequest) {
+  const n = nonce();
+  const isDev = process.env.NODE_ENV !== "production";
+
+  // Prosledi nonce Next.js serveru da ga ubaci u <script>/<style> tagove.
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set("x-nonce", n);
+
+  const csp = [
+    "default-src 'self'",
+    `script-src 'self' 'nonce-${n}'${isDev ? " 'unsafe-eval'" : ""}`,
+    `style-src 'self' 'nonce-${n}'`,
+    "img-src 'self' data: blob: https://tehnika.edu.rs https://covers.openlibrary.org https://books.google.com https://books.googleusercontent.com",
+    "font-src 'self' data:",
+    "connect-src 'self'",
+    "media-src 'self' blob:",
+    "worker-src 'self' blob:",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+    "upgrade-insecure-requests",
+  ].join("; ");
+
+  const response = NextResponse.next({ request: { headers: requestHeaders } });
+  response.headers.set("Content-Security-Policy", csp);
+
+  // Laka klijentska provera (server API rutе rade pravu proveru).
+  const path = request.nextUrl.pathname;
+  if (PROTECTED_PREFIXES.some((p) => path.startsWith(p))) {
+    const hasSession =
+      request.cookies.has("__Host-access_token") || request.cookies.has("access_token") ||
+      request.cookies.has("__Host-refresh_token") || request.cookies.has("refresh_token");
+    if (!hasSession) {
+      const url = request.nextUrl.clone();
+      url.pathname = "/prijava";
+      url.searchParams.set("next", path);
+      return NextResponse.redirect(url);
+    }
+  }
+
+  return response;
+}
+
+export const config = {
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|icons/).*)"],
+};

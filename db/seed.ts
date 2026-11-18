@@ -1,0 +1,319 @@
+/**
+ * Seed skripta sa probnim podacima.
+ * Pokretanje: npm run db:seed
+ *
+ * Sadrži: 2 administratora (minimalno 2 po bezbednosnom zahtevu), 1 bibliotekara,
+ * 2 nastavnika, 30 učenika iz sva 4 profila, 50 knjiga sa više primeraka,
+ * pozajmice i kašnjenja.
+ *
+ * ŠIFRE SU SAMO ZA TEST I MORAJU SE PROMENITI PRE PRODUKCIJE.
+ */
+import { drizzle } from "drizzle-orm/postgres-js";
+import postgres from "postgres";
+import argon2 from "argon2";
+import { eq } from "drizzle-orm";
+import * as schema from "./schema";
+import { searchKey } from "../lib/translit";
+import { settings } from "./schema";
+
+// Seed koristi migracioni nalog (TRUNCATE zahteva DDL prava).
+const url = process.env.DATABASE_URL_MIGRATIONS ?? process.env.DATABASE_URL;
+if (!url) throw new Error("DATABASE_URL_MIGRATIONS nije podešen.");
+const client = postgres(url, { max: 1 });
+const db = drizzle(client, { schema });
+
+const TEST_PASSWORD = "Biblioteka2026!";
+
+function pick<T>(arr: T[], i: number): T {
+  return arr[i % arr.length];
+}
+
+async function main() {
+  console.log("→ Brišem postojeće probne podatke...");
+  // Redosled: deca prvo.
+  await client`TRUNCATE TABLE
+    profile_access_logs, operation_snapshots, email_queue, email_templates,
+    incidents, data_requests, audit_logs, purchase_suggestions, reservations,
+    loans, required_readings, book_tags, book_copies, books, login_attempts,
+    password_reset_tokens, sessions, two_factor_backup_codes, users,
+    school_years, educational_profiles, settings RESTART IDENTITY CASCADE`;
+
+  const passwordHash = await argon2.hash(TEST_PASSWORD, {
+    type: argon2.argon2id,
+    memoryCost: 19456,
+    timeCost: 2,
+    parallelism: 1,
+  });
+
+  console.log("→ Kreiram školsku godinu i profile...");
+  const [year] = await db
+    .insert(schema.schoolYears)
+    .values({
+      label: "2026/2027",
+      startDate: "2026-09-01",
+      endDate: "2027-06-20",
+      isActive: true,
+    })
+    .returning();
+
+  const profileRows = await db
+    .insert(schema.educationalProfiles)
+    .values([
+      { name: "Elektrotehničar računara", field: "Elektrotehnika", durationYears: 4 },
+      { name: "Tehničar mehatronike", field: "Elektrotehnika", durationYears: 4 },
+      { name: "Ekonomski tehničar", field: "Ekonomija", durationYears: 4 },
+      { name: "Bravar-zavarivač", field: "Mašinstvo i obrada metala", durationYears: 3 },
+    ])
+    .returning();
+
+  console.log("→ Kreiram zaposlene...");
+  const staff = await db
+    .insert(schema.users)
+    .values([
+      {
+        email: "admin@biblioteka.ss17sep.edu.rs",
+        passwordHash,
+        firstName: "Admin",
+        lastName: "Prvi",
+        role: "admin",
+        memberNumber: "ADM-0001",
+        mustChangePassword: false,
+        privacyNoticeAcceptedAt: new Date(),
+        schoolYearId: year.id,
+      },
+      {
+        email: "admin2@biblioteka.ss17sep.edu.rs",
+        passwordHash,
+        firstName: "Admin",
+        lastName: "Drugi",
+        role: "admin",
+        memberNumber: "ADM-0002",
+        mustChangePassword: false,
+        privacyNoticeAcceptedAt: new Date(),
+        schoolYearId: year.id,
+      },
+      {
+        email: "bibliotekar@biblioteka.ss17sep.edu.rs",
+        passwordHash,
+        firstName: "Maja",
+        lastName: "Bibliotekar",
+        role: "librarian",
+        memberNumber: "LIB-0001",
+        mustChangePassword: false,
+        privacyNoticeAcceptedAt: new Date(),
+        schoolYearId: year.id,
+      },
+      {
+        email: "nastavnik1@biblioteka.ss17sep.edu.rs",
+        passwordHash,
+        firstName: "Jovan",
+        lastName: "Nastavnik",
+        role: "teacher",
+        memberNumber: "NAS-0001",
+        mustChangePassword: false,
+        privacyNoticeAcceptedAt: new Date(),
+        schoolYearId: year.id,
+      },
+      {
+        email: "nastavnik2@biblioteka.ss17sep.edu.rs",
+        passwordHash,
+        firstName: "Ana",
+        lastName: "Nastavnik",
+        role: "teacher",
+        memberNumber: "NAS-0002",
+        mustChangePassword: false,
+        privacyNoticeAcceptedAt: new Date(),
+        schoolYearId: year.id,
+      },
+    ])
+    .returning();
+
+  const librarian = staff.find((u) => u.role === "librarian")!;
+
+  console.log("→ Kreiram 30 učenika...");
+  const firstNames = [
+    "Marko", "Ivana", "Petar", "Mila", "Luka", "Sofija", "Nikola", "Anja",
+    "Stefan", "Teodora", "Vukašin", "Helena", "Đorđe", "Marija", "Pavle",
+    "Katarina", "Vasilije", "Nina", "Filip", "Dunja", "Mateja", "Rada",
+    "Dušan", "Iris", "Ognjen", "Sara", "Relja", "Maja", "Toma", "Eva",
+  ];
+  const lastNames = [
+    "Petrović", "Jovanović", "Nikolić", "Marković", "Đorđević", "Zdravković",
+    "Stojanović", "Milić", "Radić", "Ilić", "Popović", "Lazić", "Janković",
+    "Obradović", "Stanković", "Milenković", "Kovačević", "Tomić", "Savić",
+    "Filipović", "Živković", "Mitrović", "Cvetković", "Arsić", "Blažić",
+    "Vuković", "Dimitrijević", "Ristić", "Todorović", "Veljović",
+  ];
+
+  const studentValues = firstNames.map((fn, i) => {
+    const profile = profileRows[i % profileRows.length];
+    const grade = (i % 4) + 1;
+    return {
+      email: `ucenik${i + 1}@skola.ss17sep.edu.rs`,
+      passwordHash,
+      firstName: fn,
+      lastName: lastNames[i],
+      role: "student" as const,
+      grade,
+      department: `${["I", "II", "III", "IV"][grade - 1]}-${(i % 2) + 1}`,
+      profileId: profile.id,
+      schoolYearId: year.id,
+      memberNumber: `UC-${String(i + 1).padStart(4, "0")}`,
+      mustChangePassword: false,
+      privacyNoticeAcceptedAt: new Date(),
+      newBookEmailConsent: i % 3 === 0,
+    };
+  });
+  const students = await db.insert(schema.users).values(studentValues).returning();
+
+  console.log("→ Kreiram 50 knjiga sa primeracima...");
+  const authors = [
+    "Ivo Andrić", "Meša Selimović", "Dobrica Ćosić", "Mihailo Lalić",
+    "Branko Ćopić", "Danilo Kiš", "Aleksandar Ranković", "Jovan Dučić",
+  ];
+  const categories = ["Roman", "Priča", "Poezija", "Drama", "Istorija", "Tehnika", "Ekonomija"];
+  const bookTitles = [
+    "Na Drini ćuprija", "Derviš i smrt", "Koreni", "Lelejska gora", "Bašta, slatka bašta",
+    "Grobnik", "Bajka", "Sunce u zenitu", "Putovanje", "Zatvorena knjiga",
+    "Most", "Pisma iz Italije", "Ratni dnevnik", "Sebač", "Hronika",
+    "Zvezde i ljudi", "Plavi konj", "Dečak i more", "Stari grad", "Kratke priče",
+    "Osnove elektrotehnike", "Mehatronika u praksi", "Računarske mreže", "Ekonomija preduzeća",
+    "Menadžment", "Osnove mašinstva", "Zavarivanje", "Tehničko crtanje", "Fizika za srednju školu",
+    "Hemija za srednju školu", "Srpski jezik", "Književnost XX veka", "Istorija Srbije",
+    "Geografija", "Biologija", "Matematika", "Engleski jezik", "Nemački jezik",
+    "Sport i zdravlje", "Etika i ljudska prava", "Digitalna bezbednost", "Klimatske promene",
+    "Umetnost kroz vekove", "Muzika", "Fotografija", "Kulinarstvo", "Vrtlarstvo",
+    "Putopisi", "Antologija poezije", "Dramski tekstovi",
+  ];
+
+  const insertedBooks = [];
+  for (let i = 0; i < bookTitles.length; i++) {
+    const [book] = await db
+      .insert(schema.books)
+      .values({
+        title: bookTitles[i],
+        subtitle: i % 5 === 0 ? "Izabrano izdanje" : null,
+        searchText: searchKey(`${bookTitles[i]} ${pick(authors, i)}`),
+        authors: JSON.stringify([pick(authors, i)]),
+        publisher: pick(["Prosveta", "Zavod za udžbenike", "Rad", "Beogradski izdavački zavod"], i),
+        publishYear: 1990 + (i % 34),
+        isbn: `978-86-${String(10000 + i).padStart(5, "0")}-${i % 10}`,
+        udk: `82-${String(i).padStart(3, "0")}`,
+        category: pick(categories, i),
+        language: "srpski",
+        pages: 120 + (i % 8) * 30,
+        description: `Opis knjige "${bookTitles[i]}". Primerak za potrebe školske biblioteke.`,
+        coverUrl: null,
+        tags: JSON.stringify(["biblioteka", pick(categories, i)]),
+      })
+      .returning();
+    insertedBooks.push(book);
+
+    const copyCount = (i % 3) + 1; // 1-3 primerka
+    const copyValues = Array.from({ length: copyCount }, (_, j) => ({
+      bookId: book.id,
+      inventoryNumber: `INV-${String(i + 1).padStart(3, "0")}-${j + 1}`,
+      barcode: `BAR${String(i + 1).padStart(4, "0")}${j + 1}`,
+      status: "available" as const,
+      acquiredAt: `2020-${String((i % 12) + 1).padStart(2, "0")}-15`,
+    }));
+    await db.insert(schema.bookCopies).values(copyValues);
+  }
+
+  console.log("→ Dodajem obaveznu lektiru...");
+  await db.insert(schema.requiredReadings).values([
+    { bookId: insertedBooks[0].id, grade: 1, profileId: null, schoolYearId: year.id },
+    { bookId: insertedBooks[1].id, grade: 2, profileId: null, schoolYearId: year.id },
+    { bookId: insertedBooks[2].id, grade: 3, profileId: null, schoolYearId: year.id },
+    { bookId: insertedBooks[3].id, grade: 4, profileId: null, schoolYearId: year.id },
+    { bookId: insertedBooks[20].id, grade: 1, profileId: profileRows[0].id, schoolYearId: year.id },
+    { bookId: insertedBooks[24].id, grade: 2, profileId: profileRows[2].id, schoolYearId: year.id },
+  ]);
+
+  console.log("→ Kreiram pozajmice i kašnjenja...");
+  const allCopies = await db.select().from(schema.bookCopies);
+  const now = new Date();
+  const day = 24 * 60 * 60 * 1000;
+
+  for (let i = 0; i < 12; i++) {
+    const copy = allCopies[i];
+    const user = students[i];
+    const isLate = i < 3;
+    const loanedAt = new Date(now.getTime() - (isLate ? 20 : 5) * day);
+    const dueAt = new Date(loanedAt.getTime() + 14 * day);
+    await db.insert(schema.loans).values({
+      copyId: copy.id,
+      userId: user.id,
+      loanedAt,
+      dueAt,
+      loanedBy: librarian.id,
+    });
+    await db
+      .update(schema.bookCopies)
+      .set({ status: "loaned" })
+      .where(eq(schema.bookCopies.id, copy.id));
+  }
+
+  // Nekoliko istorijskih (vraćenih) pozajmica
+  for (let i = 12; i < 20; i++) {
+    const copy = allCopies[i];
+    const user = students[i % students.length];
+    const loanedAt = new Date(now.getTime() - 60 * day);
+    await db.insert(schema.loans).values({
+      copyId: copy.id,
+      userId: user.id,
+      loanedAt,
+      dueAt: new Date(loanedAt.getTime() + 14 * day),
+      returnedAt: new Date(loanedAt.getTime() + 10 * day),
+      returnedBy: librarian.id,
+      loanedBy: librarian.id,
+    });
+  }
+
+  console.log("→ Kreiram rezervacije...");
+  await db.insert(schema.reservations).values([
+    { bookId: insertedBooks[0].id, userId: students[20].id, status: "waiting" },
+    { bookId: insertedBooks[1].id, userId: students[21].id, status: "waiting" },
+  ]);
+
+  console.log("→ Unosim podrazumevane podešavanja sistema...");
+  await db.insert(settings).values([
+    {
+      key: "loan_rules",
+      value: {
+        studentDays: 14,
+        studentMaxBooks: 3,
+        teacherDays: 30,
+        teacherMaxBooks: 10,
+        maxRenewals: 1,
+        renewalDays: 14,
+        blockIfOverdue: true,
+        reservationPickupDays: 3,
+      },
+    },
+    { key: "allowed_google_domains", value: ["ss17sep.edu.rs"] },
+    {
+      key: "library_hours",
+      value: { ponedeljak: "08:00-15:00", utorak: "08:00-15:00", sreda: "08:00-15:00", cetvrtak: "08:00-15:00", petak: "08:00-14:00", subota: "Zatvoreno", nedelja: "Zatvoreno" },
+    },
+    { key: "system_locked", value: false },
+  ]);
+
+  console.log(`
+✓ Seed završen.
+
+  Test nalozi (lozinka za sve: ${TEST_PASSWORD}):
+    admin@biblioteka.ss17sep.edu.rs
+    admin2@biblioteka.ss17sep.edu.rs
+    bibliotekar@biblioteka.ss17sep.edu.rs
+    nastavnik1@biblioteka.ss17sep.edu.rs
+    ucenik1@skola.ss17sep.edu.rs ... ucenik30@skola.ss17sep.edu.rs
+`);
+  await client.end();
+}
+
+main().catch(async (err) => {
+  console.error("✗ Greška pri seed-u:", err);
+  await client.end();
+  process.exit(1);
+});

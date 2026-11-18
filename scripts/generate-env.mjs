@@ -1,0 +1,48 @@
+/**
+ * Generiše lokalni .env.local sa nasumičnim tajnim ključevima.
+ * Nikad ne commitovati .env.local (vidi .gitignore).
+ */
+import { generateKeyPairSync, randomBytes } from "node:crypto";
+import { writeFileSync, existsSync } from "node:fs";
+
+if (existsSync(".env.local")) {
+  console.log("ℹ .env.local već postoji – ne menjam ništa.");
+  process.exit(0);
+}
+
+const { privateKey, publicKey } = generateKeyPairSync("ed25519", {
+  privateKeyEncoding: { type: "pkcs8", format: "pem" },
+  publicKeyEncoding: { type: "spki", format: "pem" },
+});
+
+const esc = (pem) => JSON.stringify(pem).slice(1, -1).replace(/"/g, '\\"');
+
+const content = `# Lokalno okruženje za razvoj – TAJNO, ne commitovati!
+NODE_ENV=development
+DATABASE_URL=postgres://sb_app:promeni_me_app@127.0.0.1:5432/biblioteka_dev
+DATABASE_URL_MIGRATIONS=postgres://sb_migrate:promeni_me_migracije@127.0.0.1:5432/biblioteka_dev
+DB_SSL=false
+
+JWT_PRIVATE_KEY="${esc(privateKey)}"
+JWT_PUBLIC_KEY="${esc(publicKey)}"
+JWT_ISSUER=skolska-biblioteka-ss17sep
+JWT_AUDIENCE=sb-app
+ACCESS_TOKEN_TTL_SECONDS=900
+REFRESH_TOKEN_TTL_DAYS=30
+
+FIELD_ENCRYPTION_KEY=${randomBytes(32).toString("base64")}
+IP_HASH_SECRET=${randomBytes(32).toString("base64url")}
+
+SMTP_HOST=
+SMTP_PORT=587
+SMTP_USER=
+SMTP_PASS=
+SMTP_FROM=Srednja škola 17. septembar <skolalajkovac@gmail.com>
+
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+APP_URL=http://localhost:3000
+`;
+
+writeFileSync(".env.local", content, "utf8");
+console.log("✓ .env.local je kreiran sa nasumičnim ključevima.");

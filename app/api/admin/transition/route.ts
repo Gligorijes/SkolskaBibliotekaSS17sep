@@ -1,0 +1,40 @@
+/** POST /api/admin/transition – potvrda i izvršavanje prelaska (step-up obavezan). */
+import { requireUserWithPermission } from "@/lib/auth";
+import { hasRecentStepUp } from "@/lib/step-up";
+import { executeTransition } from "@/services/year-transition";
+import { apiError, stepUpResponse } from "@/lib/api";
+import { eq, desc } from "drizzle-orm";
+import { db } from "@/db";
+import { operationSnapshots } from "@/db/schema";
+
+export const runtime = "nodejs";
+
+export async function POST() {
+  try {
+    const user = await requireUserWithPermission("year:manage");
+    const blocked = stepUpResponse(await hasRecentStepUp(user));
+    if (blocked) return blocked;
+
+    const result = await executeTransition(user);
+    return Response.json({ ok: true, preview: result });
+  } catch (error) {
+    return apiError(error);
+  }
+}
+
+/** GET /api/admin/transition – istorija snapshot-a (za undo). */
+export async function GET() {
+  try {
+    await requireUserWithPermission("year:manage");
+    const rows = await db
+      .select()
+      .from(operationSnapshots)
+      .orderBy(desc(operationSnapshots.createdAt))
+      .limit(20);
+    return Response.json({
+      items: rows.filter((r) => r.operation.startsWith("year_transition:")),
+    });
+  } catch (error) {
+    return apiError(error);
+  }
+}

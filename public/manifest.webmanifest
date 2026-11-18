@@ -1,0 +1,14 @@
+{
+  "name": "Školska biblioteka – 17. septembar Lajkovac",
+  "short_name": "Biblioteka",
+  "description": "Katalog, pozajmice i lektira školske biblioteke.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#1e40af",
+  "lang": "sr",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

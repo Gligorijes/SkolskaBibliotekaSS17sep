@@ -1,0 +1,54 @@
+# Izveštaj bezbednosnog pregleda
+
+**Projekat:** Školska biblioteka – Srednja škola „17. septembar“, Lajkovac  
+**Datum:** 2026-11-18  
+**Opseg:** statički pregled implementacije, konfiguracije, zavisnosti i osnovnih kontrola (bez eksternog penetracionog testa).
+
+## 1. Rezime
+
+Sistem implementira ključne kontrole za autentikaciju, autorizaciju i zaštitu podataka (RBAC na serveru, argon2id, JWT sa rotacijom refresh tokena, 2FA, CSP sa nonce-om, sigurni headeri, validacija ulaza, sanitizacija i zaštita od SSRF/CSV formula injection, audit log). `typecheck`, `test` (15/15) i `build` prolaze u trenutnom stanju.
+
+Preostali rizici su uglavnom operativni i vezani za održavanje: ranjivosti u dev/toolchain zavisnostima koje nisu trivijalno nadograđene, potreba za produkcionim hardeningom (TLS, SMTP, tajne, cron, backup testovi) i nedostatak kompletnog E2E/penetracionog testiranja.
+
+## 2. Implementirane kontrole
+
+| Oblast | Stanje | Napomena |
+|---|---|---|
+| Autentikacija | Implementirano | EdDSA JWT access/refresh, httpOnly kolačići (`__Host-*` u produkciji), rotacija i reuse detekcija, rate limiting, zaključavanje pri neuspesima |
+| Lozinke | Implementirano | argon2id, minimalna složenost, provera čestih lozinki, obavezna promena pri prvoj prijavi, reset token 1h |
+| 2FA i step-up | Implementirano | TOTP + rezervni kodovi (šifrovani/hešovani), step-up za osetljive operacije |
+| Autorizacija | Implementirano | Centralizovani RBAC (`lib/rbac.ts`) primenjen na API/server strani |
+| Zaštita sesije/CSRF | Delimično/implementirano | SameSite kolačići; OAuth state sa proverom; API koristi Bearer/JSON obrasce gde je primenjivo – preporučuje se dodatna CSRF strategija za state-changing forme ako se uvedu klasični POST obrasci |
+| Ulaz/izlaz | Implementirano | Zod validacija, sanitizacija opisa, bezbedni spoljni URL-ovi (SSRF allowlist), zaštita od CSV formula injection |
+| CSP i headeri | Implementirano | CSP sa nonce-om, HSTS, nosniff, DENY frame, Referrer/Permissions/COOP/CORP (middleware + next.config) |
+| Privatnost | Implementirano | Minimalizacija podataka, heš IP u auditu, audit neizmenjiv za app korisnika, retencija/anonimizacija, zahtevi lica |
+| Tajne | Implementirano (dev) | `.env.local` ignorisan, `.env.example` bez tajni; produkcija zahteva secret manager/bezbednu distribuciju |
+
+## 3. Zavisnosti (`npm audit`)
+
+**Ukupno:** 31 ranjivost (9 umerene, 20 visokih, 2 kritične) – stanje nakon delimičnih nadogradnji (`drizzle-orm`, `nodemailer`, `csv-parse`, `zod`, `sharp`).
+
+- **Kritične/visoke u dev toolchain-u:** `vitest` (2.1.9), `vite-node`, `tinypool`, `esbuild`, `vite` i povezani paketi. Nadogradnja na `vitest@^5.1.1` nije uspela zbog `ERESOLVE` konflikta sa `vite@8.3.8` (peer dependency). Ove zavisnosti utiču primarno na razvoj/test okruženje, ne na produkcijski runtime bundle, ali zahtevaju praćenje i planiranu migraciju.
+- **Ostalo:** ranjivosti u tranzitivnim paketima (`picomatch`, `minimatch`, `flatted`, `brace-expansion`, `handlebars`, `js-yaml`, `undici`, `defu`, i dr.) – deo je vezan za dev/build alatke; preporučuje se periodično `npm audit` i kontrolisane nadogradnje uz regresiono testiranje.
+
+**Preporuka:** zakazati odvojeni zadatak za usklađivanje test toolchain-a (Vitest/Vite) i ESLint/Next lint ekosistema, uz proveru kompatibilnosti.
+
+## 4. Verifikacija
+
+- `npm.cmd run typecheck` – prolazi
+- `npm.cmd test` – 15/15 (loan rules, year transition, translit/sanitize)
+- `npm.cmd run build` – prolazi (standalone output)
+- Playwright E2E testovi su definisani (`tests/e2e/osnovno.spec.ts`), ali **nisu izvršeni** u ovom pregledu (zahtevaju okruženje sa browser binarnim fajlovima i pokrenutom aplikacijom/bazom).
+
+## 5. Nalazi i preporuke
+
+1. **Ranjivosti zavisnosti (visok prioritet za dev/CI, srednji za produkciju):** rešiti kroz planirane upgrade-ove i zaključavanje verzija; u CI dodati audit gate po dogovorenoj politici.
+2. **Cron zaštita (visok):** obavezno postaviti jak `CRON_SECRET` i ograničiti pristup `/api/cron` na mrežnom nivou gde je moguće.
+3. **Transport i tajne (visok):** u produkciji isključivo HTTPS, `DB_SSL=true` kada je primenjivo, tajne u vault/secret manageru, rotacija ključeva po proceduri.
+4. **SMTP i integracije (srednji):** bez SMTP-a podsetnici se ne šalju korisnicima; pre produkcije konfigurisati i testirati isporuku i SPF/DKIM/DMARC.
+5. **Backup/restore (srednji):** procedura je dokumentovana, ali zahteva redovno testiranje na kopiji okruženja.
+6. **E2E i bezbednosno testiranje (srednji):** izvršiti Playwright suite i razmotriti eksterni pregled/penetracioni test pre šireg uvođenja.
+
+## 6. Zaključak
+
+Implementacija pruža solidnu osnovu u skladu sa traženim bezbednosnim i privatnosnim zahtevima za školski kontekst. Za produkciono puštanje potrebno je zatvoriti operativne stavke (tajne, TLS, SMTP, cron, testiran backup) i planirati sanaciju preostalih ranjivosti zavisnosti.

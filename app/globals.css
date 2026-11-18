@@ -1,0 +1,62 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: 255 255 255;
+  --foreground: 23 37 84;
+  --muted: 248 250 252;
+  --border: 226 232 240;
+  --primary: 30 64 175;
+  --primary-foreground: 255 255 255;
+  --gold: 245 158 11;
+}
+
+.dark {
+  --background: 15 23 42;
+  --foreground: 226 232 240;
+  --muted: 30 41 59;
+  --border: 51 65 85;
+  --primary: 96 165 250;
+  --primary-foreground: 15 23 42;
+  --gold: 251 191 36;
+}
+
+@layer base {
+  * {
+    border-color: rgb(var(--border));
+  }
+  body {
+    background: rgb(var(--background));
+    color: rgb(var(--foreground));
+    -webkit-font-smoothing: antialiased;
+  }
+  /* Fokus stanja za pristupačnost */
+  :focus-visible {
+    outline: 3px solid rgb(var(--gold));
+    outline-offset: 2px;
+  }
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+@layer components {
+  .card {
+    @apply rounded-2xl border bg-white dark:bg-slate-900 shadow-sm;
+  }
+  .btn {
+    @apply inline-flex min-h-touch items-center justify-center gap-2 rounded-xl px-4 py-2 font-medium transition-colors;
+  }
+  .input {
+    @apply min-h-touch w-full rounded-xl border bg-white px-3 py-2 text-sm dark:bg-slate-900;
+  }
+}
+
+/* Smanjena animacija za korisnike koji to preferiraju */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

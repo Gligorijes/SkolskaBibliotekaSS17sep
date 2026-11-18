@@ -2,6 +2,7 @@
  * Uvoz knjiga iz CSV / Excel fajlova.
  * - CSV se parsira pomoću csv-parse, XLSX pomoću exceljs.
  * - Ćirilica i latinica se normalizuju u `searchText`.
+ * - Zaglavlja se mogu eksplicitno mapirati u UI-ju (ANALYZE → PREVIEW → COMMIT).
  * - Zaštita od CSV formula injection: ćelije koje počinju sa = + - @ ili
  *   kontrolnim znakom dobijaju vodeći apostrof pre upisa u bazu.
  */
@@ -10,7 +11,14 @@ import ExcelJS from "exceljs";
 import { z } from "zod";
 import { searchKey } from "@/lib/translit";
 
-const bookRowSchema = z.object({
+export const BOOK_IMPORT_FIELDS = [
+  "title", "authors", "publisher", "publishYear", "isbn",
+  "udk", "category", "pages", "description", "language",
+] as const;
+export type BookField = (typeof BOOK_IMPORT_FIELDS)[number];
+export type ColumnMapping = Partial<Record<string, BookField>>;
+
+export const bookRowSchema = z.object({
   title: z.string().min(1).max(400),
   authors: z.string().min(1),
   publisher: z.string().max(200).optional(),
@@ -37,7 +45,42 @@ export interface ImportPreview {
   sanitizedCount: number;
 }
 
-const HEADER_ALIASES: Record<string, keyof BookRow> = {
+export interface ImportHeader {
+  key: string;
+  label: string;
+}
+
+export interface ImportAnalysis {
+  headers: ImportHeader[];
+  suggestedMapping: ColumnMapping;
+  sampleRows: Array<Record<string, string>>;
+}
+
+/** Mapira broj/autora u niz. */
+export function splitAuthors(raw: string): string[] {
+  return raw.split(/[,;]|\s+i\s+/i).map((a) => a.trim()).filter(Boolean);
+}
+
+/** Vrednosti za upis u tabelu books iz jednog validnog reda. */
+export function bookValuesFromRow(row: BookRow) {
+  const isbn = row.isbn?.trim() || null;
+  return {
+    title: row.title,
+    authors: JSON.stringify(splitAuthors(row.authors)),
+    publisher: row.publisher || null,
+    publishYear: row.publishYear ?? null,
+    isbn,
+    udk: row.udk || null,
+    category: row.category || null,
+    pages: row.pages ?? null,
+    description: row.description || null,
+    language: row.language || "srpski",
+    tags: "[]",
+    searchText: searchKey([row.title, row.authors, row.publisher ?? ""].join(" ")),
+  };
+}
+
+const HEADER_ALIASES: ColumnMapping = {
   naslov: "title", title: "title",
   autor: "authors", autori: "authors", authors: "authors",
   izdavac: "publisher", izdavač: "publisher", publisher: "publisher",
@@ -62,65 +105,101 @@ function normalizeHeader(raw: string): string {
   return searchKey(raw).replace(/[^a-z]/g, "");
 }
 
-/** Parsira CSV tekst u niz objekata sa sirovim ćelijama. */
-async function parseCsv(buffer: Buffer): Promise<Array<Record<string, string>>> {
+/** Parsira fajl i vraća originalna zaglavlja + sirove redove. */
+async function parseRows(
+  buffer: Buffer,
+  fileName: string,
+): Promise<{ headers: ImportHeader[]; rows: Array<Record<string, string>> }> {
+  const isExcel = /\.(xlsx|xlsm)$/i.test(fileName);
+  if (isExcel) {
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(buffer as unknown as Parameters<typeof wb.xlsx.load>[0]);
+    const sheet = wb.worksheets[0];
+    if (!sheet) return { headers: [], rows: [] };
+    const seen = new Set<string>();
+    const headers: ImportHeader[] = [];
+    const rows: Array<Record<string, string>> = [];
+    sheet.eachRow((row, rowNumber) => {
+      const cells = row.values as Array<unknown>;
+      if (rowNumber === 1) {
+        for (const h of cells.slice(1)) {
+          const label = String(h ?? "");
+          const key = normalizeHeader(label);
+          if (key && !seen.has(key)) {
+            seen.add(key);
+            headers.push({ key, label });
+          }
+        }
+        return;
+      }
+      const obj: Record<string, string> = {};
+      headers.forEach((h, i) => {
+        const v = cells[i + 1];
+        obj[h.key] = v == null ? "" : String(v);
+      });
+      rows.push(obj);
+    });
+    return { headers, rows };
+  }
+
   const text = buffer.toString("utf8").replace(/^\uFEFF/, "");
+  let originals: string[] = [];
   const records = parse(text, {
-    columns: (headers: string[]) => headers.map((h) => normalizeHeader(h)),
+    columns: (headers: string[]) => {
+      originals = headers.map((h) => String(h ?? ""));
+      return originals.map((h) => normalizeHeader(h));
+    },
     skip_empty_lines: true,
     trim: true,
     bom: true,
     relax_column_count: true,
   }) as Array<Record<string, unknown>>;
-  return records.map((r) =>
+  const seen = new Set<string>();
+  const headers: ImportHeader[] = originals
+    .map((label) => ({ key: normalizeHeader(label), label }))
+    .filter((h) => h.key && !seen.has(h.key) && Boolean(seen.add(h.key)));
+  const rows = records.map((r) =>
     Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v == null ? "" : String(v)])),
   );
+  return { headers, rows };
 }
 
-/** Parsira XLSX (prvi list, prvi red = zaglavlje). */
-async function parseXlsx(buffer: Buffer): Promise<Array<Record<string, string>>> {
-  const wb = new ExcelJS.Workbook();
-  await wb.xlsx.load(buffer as unknown as Parameters<typeof wb.xlsx.load>[0]);
-  const sheet = wb.worksheets[0];
-  if (!sheet) return [];
-  const rows: Array<Record<string, string>> = [];
-  let headers: string[] = [];
-  sheet.eachRow((row, rowNumber) => {
-    const cells = row.values as Array<unknown>;
-    if (rowNumber === 1) {
-      headers = cells.slice(1).map((h) => normalizeHeader(String(h ?? "")));
-      return;
-    }
-    const obj: Record<string, string> = {};
-    headers.forEach((h, i) => {
-      if (!h) return;
-      const v = cells[i + 1];
-      obj[h] = v == null ? "" : String(v);
-    });
-    rows.push(obj);
-  });
-  return rows;
+/** Korak 1: analiza zaglavlja i predlog mapiranja (bez validacije redova). */
+export async function analyzeImport(buffer: Buffer, fileName: string): Promise<ImportAnalysis> {
+  const { headers, rows } = await parseRows(buffer, fileName);
+  const suggestedMapping: ColumnMapping = {};
+  for (const h of headers) {
+    const target = HEADER_ALIASES[h.key];
+    if (target) suggestedMapping[h.key] = target;
+  }
+  return { headers, suggestedMapping, sampleRows: rows.slice(0, 5) };
 }
 
 /**
- * Priprema pregled uvoza bez upisa u bazu.
+ * Korak 2: pregled uvoza bez upisa u bazu.
+ * Ako `mapping` nije dat, koristi se automatsko mapiranje po aliasima (kompatibilnost).
  */
 export async function previewImport(
   buffer: Buffer,
   fileName: string,
+  mapping?: ColumnMapping,
 ): Promise<ImportPreview> {
-  const isExcel = /\.(xlsx|xlsm)$/i.test(fileName);
-  const rawRows = isExcel ? await parseXlsx(buffer) : await parseCsv(buffer);
+  const { headers, rows } = await parseRows(buffer, fileName);
+  const effective: ColumnMapping = mapping ?? (() => {
+    const auto: ColumnMapping = {};
+    for (const h of headers) if (HEADER_ALIASES[h.key]) auto[h.key] = HEADER_ALIASES[h.key];
+    return auto;
+  })();
+
   const valid: BookRow[] = [];
   const errors: ImportError[] = [];
   let sanitizedCount = 0;
 
-  rawRows.forEach((raw, index) => {
+  rows.forEach((raw, index) => {
     const mapped: Record<string, string> = {};
-    for (const [key, value] of Object.entries(raw)) {
-      const target = HEADER_ALIASES[key];
+    for (const [sourceKey, target] of Object.entries(effective)) {
       if (!target) continue;
-      const safe = sanitizeCell(value);
+      const safe = sanitizeCell(String(raw[sourceKey] ?? ""));
       if (safe.changed) sanitizedCount++;
       mapped[target] = safe.value;
     }
@@ -136,5 +215,5 @@ export async function previewImport(
     valid.push(parsed.data);
   });
 
-  return { total: rawRows.length, valid, errors, sanitizedCount };
+  return { total: rows.length, valid, errors, sanitizedCount };
 }

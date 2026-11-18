@@ -9,9 +9,11 @@ test("posećivanje kataloga bez prijave", async ({ page }) => {
 
 test("prijava i prikaz profila", async ({ page }) => {
   await page.goto("/prijava");
-  await page.getByLabel("Email").fill("ucenik1@skola.ss17sep.edu.rs");
-  await page.getByLabel("Lozinka").fill("Biblioteka2026!");
+  await page.getByLabel("Email", { exact: true }).fill("ucenik1@skola.ss17sep.edu.rs");
+  await page.getByLabel("Lozinka", { exact: true }).fill("Biblioteka2026!");
   await page.getByRole("button", { name: /prijavi se/i }).click();
+  // Sačekaj da prijava postavi cookie i izvrši redirekciju pre navigacije.
+  await expect(page).not.toHaveURL(/\/prijava/);
   await page.goto("/profil");
   await expect(page.getByRole("heading", { name: /moj profil/i })).toBeVisible();
   await expect(page.getByText(/članski broj/i)).toBeVisible();

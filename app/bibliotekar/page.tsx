@@ -7,6 +7,7 @@ import { display, type Script } from "@/lib/translit";
 import { formatDate } from "@/lib/dates";
 import { ActionTabs } from "@/components/action-tabs";
 import { LoansChart } from "@/components/loans-chart";
+import { ReturnByBarcodeButton } from "@/components/return-by-barcode-button";
 import Link from "next/link";
 
 export const dynamic = "force-dynamic";
@@ -16,7 +17,17 @@ export default async function LibrarianDashboard() {
   const script: Script = store.get("sb_script")?.value === "cyrillic" ? "cyrillic" : "latin";
   const user = await getCurrentUser();
   if (!user || (user.role !== "librarian" && user.role !== "admin")) {
-    return <p className="card p-6">{display("Pristup je dozvoljen samo bibliotekaru i administratoru.", script)}</p>;
+    return (
+      <section className="card p-6">
+        <h1 className="text-xl font-bold">{display("Pristup je dozvoljen samo bibliotekaru i administratoru.", script)}</h1>
+        <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">
+          {display("Vratite se na", script)}{" "}
+          <Link href="/" className="text-school-700 underline dark:text-school-300">{display("početnu stranicu", script)}</Link>
+          {" "}{display("ili se", script)}{" "}
+          <Link href="/prijava" className="text-school-700 underline dark:text-school-300">{display("prijavite drugim nalogom", script)}</Link>.
+        </p>
+      </section>
+    );
   }
 
   const start = new Date();
@@ -45,6 +56,7 @@ export default async function LibrarianDashboard() {
     .select({
       loan: loans,
       book: books,
+      copyBarcode: bookCopies.barcode,
       user: { id: users.id, firstName: users.firstName, lastName: users.lastName, department: users.department, grade: users.grade },
     })
     .from(loans)
@@ -56,11 +68,11 @@ export default async function LibrarianDashboard() {
     .limit(20);
 
   const stats = [
-    [display("Izdato danas", script), issuedToday],
-    [display("Vraćeno danas", script), returnedToday],
-    [display("U kašnjenju", script), overdue],
-    [display("Rezervacije", script), waiting],
-    [display("Predlozi", script), suggestions],
+    { label: display("Izdato danas", script), value: issuedToday, href: "/izvestaji" },
+    { label: display("Vraćeno danas", script), value: returnedToday, href: "/izvestaji" },
+    { label: display("U kašnjenju", script), value: overdue, href: "/bibliotekar/kašnjenja" },
+    { label: display("Rezervacije", script), value: waiting, href: "/rezervacije" },
+    { label: display("Predlozi", script), value: suggestions, href: "/predlog-nabavke" },
   ] as const;
 
   return (
@@ -71,11 +83,12 @@ export default async function LibrarianDashboard() {
       </div>
 
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5" aria-label={display("Statistika", script)}>
-        {stats.map(([label, value]) => (
-          <div key={label} className="card p-4">
+        {stats.map(({ label, value, href }) => (
+          <Link key={label} href={href} className="card p-4 transition-shadow hover:shadow-md"
+            aria-label={`${label}: ${value}`}>
             <p className="text-2xl font-bold text-school-700 dark:text-school-300">{value}</p>
-            <p className="text-xs text-slate-500">{label}</p>
-          </div>
+            <p className="text-xs text-slate-500">{label} ↗</p>
+          </Link>
         ))}
       </section>
 
@@ -86,7 +99,7 @@ export default async function LibrarianDashboard() {
         </div>
         <div className="card p-5">
           <h2 className="mb-3 text-lg font-bold">{display("Pozajmice po mesecima", script)}</h2>
-          <LoansChart data={[...monthly].map((r) => ({ mesec: String(r.mesec), broj: Number(r.broj) }))} />
+          <LoansChart script={script} data={[...monthly].map((r) => ({ mesec: String(r.mesec), broj: Number(r.broj) }))} />
           <div className="mt-3 flex flex-wrap gap-2 text-sm">
             <Link href="/bibliotekar/knjige" className="text-school-700 hover:underline dark:text-school-300">{display("Nova knjiga", script)} →</Link>
             <Link href="/izvestaji" className="text-school-700 hover:underline dark:text-school-300">{display("Izveštaji", script)} →</Link>
@@ -104,15 +117,26 @@ export default async function LibrarianDashboard() {
           <div className="card overflow-x-auto">
             <table className="w-full min-w-[560px] text-sm">
               <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500 dark:bg-slate-800">
-                <tr><th className="p-3">{display("Učenik", script)}</th><th className="p-3">{display("Odeljenje", script)}</th><th className="p-3">{display("Knjiga", script)}</th><th className="p-3">{display("Rok", script)}</th></tr>
+                <tr>
+                  <th className="p-3">{display("Učenik", script)}</th>
+                  <th className="p-3">{display("Odeljenje", script)}</th>
+                  <th className="p-3">{display("Knjiga", script)}</th>
+                  <th className="p-3">{display("Rok", script)}</th>
+                  <th className="p-3"><span className="sr-only">{display("Razduži", script)}</span></th>
+                </tr>
               </thead>
               <tbody className="divide-y">
-                {lateRows.map(({ loan, book, user: u }) => (
+                {lateRows.map(({ loan, book, copyBarcode, user: u }) => (
                   <tr key={loan.id}>
                     <td className="p-3">{u.firstName} {u.lastName}</td>
                     <td className="p-3">{u.department ?? "—"}</td>
-                    <td className="p-3">{display(book.title, script)}</td>
-                    <td className="p-3 text-red-600">{formatDate(loan.dueAt)}</td>
+                    <td className="p-3">
+                      <Link href={`/katalog/${book.id}`} className="text-school-700 hover:underline dark:text-school-300">
+                        {display(book.title, script)}
+                      </Link>
+                    </td>
+                    <td className="p-3 text-red-700 dark:text-red-300">{formatDate(loan.dueAt)}</td>
+                    <td className="p-3"><ReturnByBarcodeButton barcode={copyBarcode} script={script} /></td>
                   </tr>
                 ))}
               </tbody>

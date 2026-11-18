@@ -20,7 +20,7 @@ export function BottomNav({ script }: { script: Script }) {
   return (
     <nav
       className="fixed inset-x-0 bottom-0 z-40 flex border-t bg-white pb-[env(safe-area-inset-bottom)] dark:bg-slate-950 md:hidden"
-      aria-label="Donja navigacija"
+      aria-label={display("Donja navigacija", script)}
     >
       {items.map((item) => {
         const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);

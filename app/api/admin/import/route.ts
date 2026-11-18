@@ -1,18 +1,33 @@
-/** POST /api/admin/import – uvoz knjiga iz CSV/XLSX (preview + potvrda).
- *  GET  /api/admin/import – izvoz kataloga u CSV (zaštićen od formula injection). */
-import { asc } from "drizzle-orm";
+/** POST /api/admin/import – analiza/mapiranje/pregled/uvoz knjiga (CSV/XLSX).
+ *  GET  /api/admin/import – izvoz kataloga u CSV ili istorija uvoza. */
+import { asc, desc, eq } from "drizzle-orm";
+import { z } from "zod";
 import { db } from "@/db";
-import { books, auditLogs } from "@/db/schema";
+import { books, auditLogs, importBatches, operationSnapshots } from "@/db/schema";
 import { requireUserWithPermission } from "@/lib/auth";
 import { hasRecentStepUp } from "@/lib/step-up";
 import { apiError, stepUpResponse } from "@/lib/api";
-import { previewImport } from "@/services/import";
+import { analyzeImport, previewImport, bookValuesFromRow, BOOK_IMPORT_FIELDS, type ColumnMapping } from "@/services/import";
 import { searchKey } from "@/lib/translit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
+const mappingSchema = z.record(z.string(), z.enum(BOOK_IMPORT_FIELDS)).optional();
+
+function parseMapping(raw: string | null): ColumnMapping | undefined {
+  if (!raw) return undefined;
+  const obj = JSON.parse(raw) as unknown;
+  const parsed = mappingSchema.parse(obj);
+  return parsed;
+}
+
+function csvEscape(value: string | number | null | undefined): string {
+  let text = value == null ? "" : String(value);
+  if (/^[\s]*[=+\-@\t\r]/.test(text)) text = `'${text}`;
+  return `"${text.replace(/"/g, '""')}"`;
+}
 
 export async function POST(req: Request) {
   try {
@@ -26,75 +41,139 @@ export async function POST(req: Request) {
     if (file.size > MAX_FILE_BYTES) {
       return Response.json({ error: "Fajl je prevelik (maksimalno 5 MB)." }, { status: 400 });
     }
+    const buffer = Buffer.from(await file.arrayBuffer());
+
+    if (mode === "analyze") {
+      const analysis = await analyzeImport(buffer, file.name);
+      return Response.json(analysis);
+    }
+
     if (mode === "commit") {
       const blocked = stepUpResponse(await hasRecentStepUp(user));
       if (blocked) return blocked;
     }
 
-    const buffer = Buffer.from(await file.arrayBuffer());
-    const preview = await previewImport(buffer, file.name);
+    const mapping = parseMapping(form.get("mapping") as string | null);
+    const mappingRecord: Record<string, string> | null = mapping
+      ? Object.fromEntries(Object.entries(mapping).filter(([, v]) => Boolean(v))) as Record<string, string>
+      : null;
+    const preview = await previewImport(buffer, file.name, mapping);
+
     if (mode !== "commit") {
       return Response.json(preview);
     }
 
+    const onConflict = String(form.get("onConflict") ?? "skip") === "update" ? "update" : "skip";
+    type Item = { kind: "inserted"; bookId: string } | { kind: "updated"; bookId: string; before: Record<string, unknown> };
+    const items: Item[] = [];
     let inserted = 0;
-    for (const row of preview.valid) {
-      await db
-        .insert(books)
-        .values({
-          title: row.title,
-          authors: JSON.stringify(
-            row.authors
-              .split(/[,;]|\s+i\s+/i)
-              .map((a) => a.trim())
-              .filter(Boolean),
-          ),
-          publisher: row.publisher || null,
-          publishYear: row.publishYear ?? null,
-          isbn: row.isbn || null,
-          udk: row.udk || null,
-          category: row.category || null,
-          pages: row.pages ?? null,
-          description: row.description || null,
-          language: row.language || "srpski",
-          tags: "[]",
-          searchText: searchKey([row.title, row.authors, row.publisher ?? ""].join(" ")),
-        })
-        .onConflictDoNothing({ target: books.isbn })
-        .returning({ id: books.id })
-        .then((res) => {
-          if (res.length > 0) inserted++;
-        });
-    }
-    await db.insert(auditLogs).values({
-      actorId: user.id,
-      action: "books.imported",
-      entityType: "books",
-      newValue: { total: preview.total, inserted, errors: preview.errors.length } as never,
+    let updated = 0;
+
+    await db.transaction(async (tx) => {
+      for (const row of preview.valid) {
+        const values = bookValuesFromRow(row);
+        if (onConflict === "update" && values.isbn) {
+          const [existing] = await tx.select().from(books).where(eq(books.isbn, values.isbn)).limit(1);
+          if (existing) {
+            items.push({
+              kind: "updated",
+              bookId: existing.id,
+              before: {
+                title: existing.title, authors: existing.authors, publisher: existing.publisher,
+                publishYear: existing.publishYear, isbn: existing.isbn, udk: existing.udk,
+                category: existing.category, pages: existing.pages, description: existing.description,
+                language: existing.language, searchText: existing.searchText, tags: existing.tags,
+              },
+            });
+            await tx.update(books).set({
+              title: values.title,
+              authors: values.authors,
+              publisher: values.publisher,
+              publishYear: values.publishYear,
+              isbn: values.isbn,
+              udk: values.udk,
+              category: values.category,
+              pages: values.pages,
+              description: values.description,
+              language: values.language,
+              searchText: values.searchText,
+              updatedAt: new Date(),
+            }).where(eq(books.id, existing.id));
+            updated++;
+            continue;
+          }
+        }
+
+        const [ins] = await tx
+          .insert(books)
+          .values({ ...values, updatedAt: new Date() })
+          .onConflictDoNothing({ target: books.isbn })
+          .returning({ id: books.id });
+        if (ins) {
+          inserted++;
+          items.push({ kind: "inserted", bookId: ins.id });
+        }
+      }
+
+      const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
+      const [snap] = await tx.insert(operationSnapshots).values({
+        operation: "books_import",
+        payload: { fileName: file.name, onConflict, mapping: mappingRecord, items },
+        createdBy: user.id,
+        expiresAt,
+      }).returning({ id: operationSnapshots.id });
+
+      await tx.insert(importBatches).values({
+        fileName: file.name.slice(0, 255),
+        onConflict,
+        totalRows: preview.total,
+        insertedCount: inserted,
+        updatedCount: updated,
+        skippedCount: preview.valid.length - inserted - updated,
+        errorCount: preview.errors.length,
+        mapping: mappingRecord,
+        snapshotId: snap?.id ?? null,
+        createdBy: user.id,
+        expiresAt,
+      });
+
+      await tx.insert(auditLogs).values({
+        actorId: user.id,
+        action: "books.imported",
+        entityType: "books",
+        newValue: { total: preview.total, inserted, updated, skipped: preview.valid.length - inserted - updated, errors: preview.errors.length } as never,
+      });
     });
-    return Response.json({ ok: true, inserted, skipped: preview.valid.length - inserted, errors: preview.errors });
+
+    return Response.json({
+      ok: true,
+      inserted,
+      updated,
+      skipped: preview.valid.length - inserted - updated,
+      errors: preview.errors,
+    });
   } catch (error) {
     return apiError(error);
   }
 }
 
-function escapeCsv(value: string | number | null | undefined): string {
-  let text = value == null ? "" : String(value);
-  // Zaštita od CSV formula injection pri izvozu.
-  if (/^[\s]*[=+\-@\t\r]/.test(text)) text = `'${text}`;
-  return `"${text.replace(/"/g, '""')}"`;
-}
-
 export async function GET(req: Request) {
   try {
-    await requireUserWithPermission("users:import");
+    const user = await requireUserWithPermission("users:import");
     const url = new URL(req.url);
-    if (url.searchParams.get("format") !== "csv") {
-      return Response.json({ error: "Podržan je samo CSV izvoz." }, { status: 400 });
+
+    if (url.searchParams.get("history") === "1") {
+      const rows = await db.select().from(importBatches).orderBy(desc(importBatches.createdAt)).limit(50);
+      return Response.json({ batches: rows });
     }
+
+    if (url.searchParams.get("format") !== "csv") {
+      return Response.json({ error: "Podržan je samo CSV izvoz ili history=1." }, { status: 400 });
+    }
+
     const rows = await db.select().from(books).orderBy(asc(books.title));
     const header = ["naslov", "autori", "izdavac", "godina", "isbn", "udk", "kategorija", "stranice", "opis", "jezik"];
-    const lines = [header.map(escapeCsv).join(",")];
+    const lines = [header.map(csvEscape).join(",")];
     for (const b of rows) {
       let authors = "";
       try {
@@ -103,10 +182,8 @@ export async function GET(req: Request) {
         authors = b.authors;
       }
       lines.push(
-        [
-          b.title, authors, b.publisher, b.publishYear, b.isbn, b.udk,
-          b.category, b.pages, b.description, b.language,
-        ].map(escapeCsv).join(","),
+        [b.title, authors, b.publisher, b.publishYear, b.isbn, b.udk, b.category, b.pages, b.description, b.language]
+          .map(csvEscape).join(","),
       );
     }
     return new Response("\uFEFF" + lines.join("\r\n"), {

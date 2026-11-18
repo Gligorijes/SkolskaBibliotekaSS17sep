@@ -33,7 +33,7 @@ export default async function AboutPage() {
         <h2 className="text-xl font-bold">{display("Kontakt", script)}</h2>
         <address className="mt-3 not-italic text-sm leading-relaxed">
           {display("Srednja škola „17. septembar“", script)}<br />
-          Vuka Karadžića 19, 14224 Lajkovac<br />
+          {display("Vuka Karadžića 19, 14224 Lajkovac", script)}<br />
           <a href="tel:+381143431145" className="text-school-700 hover:underline dark:text-school-300">+381 (14) 3431-145</a><br />
           <a href="mailto:skolalajkovac@gmail.com" className="text-school-700 hover:underline dark:text-school-300">skolalajkovac@gmail.com</a><br />
           <a href="https://tehnika.edu.rs/" target="_blank" rel="noopener noreferrer" className="text-school-700 hover:underline dark:text-school-300">tehnika.edu.rs ↗</a>

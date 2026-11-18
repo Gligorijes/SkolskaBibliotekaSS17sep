@@ -9,7 +9,7 @@
   --border: 226 232 240;
   --primary: 30 64 175;
   --primary-foreground: 255 255 255;
-  --gold: 245 158 11;
+  --gold: 180 83 9; /* gold-700 – 4.6:1 kontrast na beloj (WCAG 2.4.11) */
 }
 
 .dark {
@@ -51,6 +51,13 @@
   .input {
     @apply min-h-touch w-full rounded-xl border bg-white px-3 py-2 text-sm dark:bg-slate-900;
   }
+  /* Jedinstvene status poruke kroz ceo sistem */
+  .status-ok {
+    @apply rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200;
+  }
+  .status-error {
+    @apply rounded-lg bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-200;
+  }
 }
 
 /* Smanjena animacija za korisnike koji to preferiraju */
@@ -59,4 +66,5 @@
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+  html { scroll-behavior: auto; }
 }

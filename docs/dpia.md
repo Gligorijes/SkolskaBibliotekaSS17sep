@@ -4,6 +4,10 @@
 **Datum:** 2026-11-18  
 **Status:** nacrt za internu proveru pre produkcionog uvođenja
 
+> **Pre produkcije popuniti:** ime/funkciju/potpis odgovornog lica (odeljak 5),
+> imenovanog DPO-a ako postoji, i potvrditi izabranog hosting/SMTP provajdera
+> (prenos van RS/EU). Do tada su ta polja namerno označena kao placeholder.
+
 ## 1. Opis obrade
 
 Sistem obrađuje podatke o članovima biblioteke (učenici, nastavnici, osoblje) radi vođenja kataloga, pozajmica, rezervacija, podsetnika i izveštavanja. Pristup je zaštićen nalozima, ulogama i (za privilegovane korisnike) dvofaktorskom autentikacijom. Evidencija osetljivih radnji vodi se u audit logu.

@@ -3,7 +3,7 @@ import Image from "next/image";
 import type { Book } from "@/db/schema";
 import { display, type Script } from "@/lib/translit";
 
-export function BookCard({ book, script, available }: { book: Book; script: Script; available?: boolean }) {
+export function BookCard({ book, script, availableCount }: { book: Book; script: Script; availableCount?: number }) {
   const authors: string[] = JSON.parse(book.authors || "[]");
   return (
     <Link
@@ -27,11 +27,13 @@ export function BookCard({ book, script, available }: { book: Book; script: Scri
         <p className="mt-1 text-xs text-slate-500">
           {book.publishYear ?? "—"} · {display(book.category ?? "", script)}
         </p>
-        {available !== undefined && (
+        {availableCount !== undefined && (
           <span className={`mt-2 inline-block rounded-full px-2 py-0.5 text-[11px] font-medium ${
-            available ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200" : "bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200"
+            availableCount > 0 ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200" : "bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200"
           }`}>
-            {display(available ? "Dostupno" : "Nedostupno", script)}
+            {availableCount > 0
+              ? `${display("Dostupno", script)} (${availableCount})`
+              : display("Nema slobodnih primeraka", script)}
           </span>
         )}
       </div>

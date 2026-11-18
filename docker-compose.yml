@@ -1,3 +1,10 @@
+# Produkcijski stack: PostgreSQL + Next.js + Caddy (HTTPS) + cron + backup.
+#
+# Pokretanje (obavezno proslediti isti env fajl za interpolaciju i za kontejnere):
+#   docker compose --env-file .env.local up -d --build
+#
+# Vidi docs/deploy.md za DNS, hosting varijante i proveru.
+
 services:
   db:
     image: postgres:17-alpine
@@ -5,15 +12,33 @@ services:
     environment:
       POSTGRES_DB: biblioteka
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Postavite POSTGRES_PASSWORD u .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Postavite POSTGRES_PASSWORD}
+      MIGRATIONS_PASSWORD: ${MIGRATIONS_PASSWORD:?Postavite MIGRATIONS_PASSWORD}
+      APP_PASSWORD: ${APP_PASSWORD:?Postavite APP_PASSWORD}
     volumes:
       - pgdata:/var/lib/postgresql/data
-      - ./scripts/postgres-init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+      - ./scripts/postgres-init.sh:/docker-entrypoint-initdb.d/01-init.sh:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d biblioteka"]
       interval: 10s
       timeout: 5s
       retries: 5
+
+  # Jednokratno: primenjuje migracije i dodeljuje prava aplikacionoj roli.
+  migrate:
+    build:
+      context: .
+      target: migrator
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - .env.local
+    environment:
+      NODE_ENV: production
+      DATABASE_URL_MIGRATIONS: postgres://sb_migrate:${MIGRATIONS_PASSWORD}@db:5432/biblioteka
+      APP_DB_ROLE: sb_app
 
   app:
     build: .
@@ -21,34 +46,85 @@ services:
     depends_on:
       db:
         condition: service_healthy
-    ports:
-      - "3000:3000"
+      migrate:
+        condition: service_completed_successfully
+    # Port se ne objavljuje javno – saobraćaj ide kroz Caddy.
+    expose:
+      - "3000"
     env_file:
       - .env.local
     environment:
       NODE_ENV: production
       DATABASE_URL: postgres://sb_app:${APP_PASSWORD}@db:5432/biblioteka
-      DATABASE_URL_MIGRATIONS: postgres://sb_migrate:${MIGRATIONS_PASSWORD}@db:5432/biblioteka
-      APP_URL: ${APP_URL:-http://localhost:3000}
+      APP_URL: ${APP_URL:?Postavite APP_URL (npr. https://biblioteka.skola.edu.rs)}
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:3000/manifest.webmanifest').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 30s
+      timeout: 5s
+      retries: 5
 
-  # Zakazani poslovi: pokreće se jednom dnevno; API rutа radi i podsetnike.
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - app
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:?Postavite APP_DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL:?Postavite ACME_EMAIL}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+  # Podsetnici/istek rezervacija svakih 15 min; retencija jednom dnevno.
   cron:
     image: curlimages/curl:8.11.1
     restart: unless-stopped
     depends_on:
       - app
+    environment:
+      CRON_SECRET: ${CRON_SECRET:?Postavite CRON_SECRET}
+      APP_URL: http://app:3000
+      TZ: Europe/Belgrade
     entrypoint:
       - /bin/sh
       - -c
       - |
         while true; do
           curl -fsS -H "Authorization: Bearer $$CRON_SECRET" "$$APP_URL/api/cron" || true
-          curl -fsS -H "Authorization: Bearer $$CRON_SECRET" "$$APP_URL/api/cron?retentionDays=1825" || true
-          sleep 86400
+          if [ "$$(date +%H)" = "03" ]; then
+            curl -fsS -H "Authorization: Bearer $$CRON_SECRET" "$$APP_URL/api/cron?retentionDays=1825" || true
+            sleep 3600
+          else
+            sleep 900
+          fi
         done
+
+  # Dnevni pg_dump sa rotacijom (30 dnevnih + 12 mesečnih kopija).
+  backup:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
     environment:
-      CRON_SECRET: ${CRON_SECRET}
-      APP_URL: http://app:3000
+      PGHOST: db
+      PGUSER: sb_migrate
+      PGPASSWORD: ${MIGRATIONS_PASSWORD}
+      PGDATABASE: biblioteka
+      BACKUP_DIR: /backups
+      BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-30}
+      BACKUP_MONTHLY_KEEP: ${BACKUP_MONTHLY_KEEP:-12}
+      TZ: Europe/Belgrade
+    volumes:
+      - ./backups:/backups
+      - ./deploy/backup.sh:/usr/local/bin/backup.sh:ro
+    entrypoint: ["/bin/sh", "/usr/local/bin/backup.sh", "loop"]
 
 volumes:
   pgdata:
+  caddy_data:
+  caddy_config:

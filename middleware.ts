@@ -8,7 +8,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 const PROTECTED_PREFIXES = [
   "/dashboard",
-  "/katalog",
+  // Katalog je javni – stranice same proveravaju korisnika za rezervaciju.
   "/moje-pozajmice",
   "/rezervacije",
   "/profil",
@@ -67,5 +67,5 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|icons/).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|icons/|sw\\.js).*)"],
 };

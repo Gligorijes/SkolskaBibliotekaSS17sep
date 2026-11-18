@@ -66,7 +66,7 @@ export function BookForm({ script }: { script: Script }) {
       }));
       setMessage(display("Podaci su popunjeni. Proverite ih pre snimanja.", script));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Greška.");
+      setError(e instanceof Error ? display(e.message, script) : display("Greška.", script));
     } finally {
       setBusy(false);
     }
@@ -110,29 +110,29 @@ export function BookForm({ script }: { script: Script }) {
       <div className="rounded-xl border bg-slate-50 p-3 dark:bg-slate-800">
         <Label htmlFor="isbn-lookup">{display("Brzo popunjavanje po ISBN-u", script)}</Label>
         <div className="flex gap-2">
-          <Input id="isbn-lookup" value={isbn} onChange={(e) => setIsbn(e.target.value)} placeholder="978-..." />
+          <Input id="isbn-lookup" value={isbn} maxLength={32} onChange={(e) => setIsbn(e.target.value)} placeholder="978-..." />
           <Button type="button" variant="outline" onClick={lookup} disabled={busy || !isbn}>
-            {display("Popuni", script)}
+            {busy ? display("Tražim...", script) : display("Popuni", script)}
           </Button>
         </div>
       </div>
-      {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950 dark:text-red-200">{display(error, script)}</p>}
-      {message && <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700 dark:bg-emerald-950 dark:text-emerald-200">{message}</p>}
+      {error && <p role="alert" className="status-error">{display(error, script)}</p>}
+      {message && <p role="status" className="status-ok">{message}</p>}
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="sm:col-span-2">
           <Label htmlFor="title">{display("Naslov", script)}</Label>
-          <Input id="title" required value={form.title} onChange={(e) => set("title", e.target.value)} />
+          <Input id="title" required maxLength={400} value={form.title} onChange={(e) => set("title", e.target.value)} />
         </div>
         <div className="sm:col-span-2">
           <Label htmlFor="authors">{display("Autori (razdvojeni zarezom)", script)}</Label>
           <Input id="authors" required value={form.authors} onChange={(e) => set("authors", e.target.value)} />
         </div>
-        <div><Label htmlFor="publisher">{display("Izdavač", script)}</Label><Input id="publisher" value={form.publisher} onChange={(e) => set("publisher", e.target.value)} /></div>
-        <div><Label htmlFor="year">{display("Godina", script)}</Label><Input id="year" type="number" value={form.publishYear} onChange={(e) => set("publishYear", e.target.value)} /></div>
-        <div><Label htmlFor="isbn-field">{display("ISBN", script)}</Label><Input id="isbn-field" value={form.isbn} onChange={(e) => set("isbn", e.target.value)} /></div>
-        <div><Label htmlFor="udk">{display("Signatura / UDK", script)}</Label><Input id="udk" value={form.udk} onChange={(e) => set("udk", e.target.value)} /></div>
-        <div><Label htmlFor="category">{display("Kategorija", script)}</Label><Input id="category" value={form.category} onChange={(e) => set("category", e.target.value)} /></div>
-        <div><Label htmlFor="pages">{display("Broj stranica", script)}</Label><Input id="pages" type="number" value={form.pages} onChange={(e) => set("pages", e.target.value)} /></div>
+        <div><Label htmlFor="publisher">{display("Izdavač", script)}</Label><Input id="publisher" maxLength={200} value={form.publisher} onChange={(e) => set("publisher", e.target.value)} /></div>
+        <div><Label htmlFor="year">{display("Godina", script)}</Label><Input id="year" type="number" min={1000} max={2200} value={form.publishYear} onChange={(e) => set("publishYear", e.target.value)} /></div>
+        <div><Label htmlFor="isbn-field">{display("ISBN", script)}</Label><Input id="isbn-field" maxLength={32} value={form.isbn} onChange={(e) => set("isbn", e.target.value)} /></div>
+        <div><Label htmlFor="udk">{display("Signatura / UDK", script)}</Label><Input id="udk" maxLength={64} value={form.udk} onChange={(e) => set("udk", e.target.value)} /></div>
+        <div><Label htmlFor="category">{display("Kategorija", script)}</Label><Input id="category" maxLength={120} value={form.category} onChange={(e) => set("category", e.target.value)} /></div>
+        <div><Label htmlFor="pages">{display("Broj stranica", script)}</Label><Input id="pages" type="number" min={1} max={10000} value={form.pages} onChange={(e) => set("pages", e.target.value)} /></div>
         <div><Label htmlFor="copies">{display("Broj primeraka", script)}</Label><Input id="copies" type="number" min={1} max={50} value={copies} onChange={(e) => setCopies(e.target.value)} /></div>
         <div className="sm:col-span-2">
           <Label htmlFor="description">{display("Opis", script)}</Label>

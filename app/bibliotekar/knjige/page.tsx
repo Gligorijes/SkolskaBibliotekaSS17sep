@@ -11,7 +11,17 @@ export default async function KnjigePage() {
   const script: Script = store.get("sb_script")?.value === "cyrillic" ? "cyrillic" : "latin";
   const user = await getCurrentUser();
   if (!user || (user.role !== "librarian" && user.role !== "admin")) {
-    return <p className="card p-6">{display("Pristup je dozvoljen samo bibliotekaru i administratoru.", script)}</p>;
+    return (
+      <section className="card p-6">
+        <h1 className="text-xl font-bold">{display("Pristup je dozvoljen samo bibliotekaru i administratoru.", script)}</h1>
+        <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">
+          {display("Vratite se na", script)}{" "}
+          <Link href="/" className="text-school-700 underline dark:text-school-300">{display("početnu stranicu", script)}</Link>
+          {" "}{display("ili se", script)}{" "}
+          <Link href="/prijava" className="text-school-700 underline dark:text-school-300">{display("prijavite drugim nalogom", script)}</Link>.
+        </p>
+      </section>
+    );
   }
 
   return (

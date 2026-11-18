@@ -7,29 +7,39 @@ import { display, type Script } from "@/lib/translit";
 
 export function QuickReturn({ script }: { script: Script }) {
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
+  const [loading, setLoading] = useState(false);
   const router = useRouter();
 
   async function handle(barcode: string) {
-    const res = await fetch("/api/loans/return", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ barcode }),
-    });
-    const data = await res.json();
-    setResult({
-      ok: res.ok,
-      text: res.ok
-        ? `${data.title} – ${data.borrower} ${data.overdue ? "(" + display("kašnjenje", script) + ")" : ""}`
-        : data.error ?? display("Greška.", script),
-    });
-    if (res.ok) router.refresh();
+    if (loading) return; // zaštita od duplog skena
+    setLoading(true);
+    try {
+      const res = await fetch("/api/loans/return", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ barcode }),
+      });
+      const data = await res.json();
+      setResult({
+        ok: res.ok,
+        text: res.ok
+          ? `${data.title} – ${data.borrower} ${data.overdue ? "(" + display("kašnjenje", script) + ")" : ""}`
+          : display(data.error ?? "Greška.", script),
+      });
+      if (res.ok) router.refresh();
+    } catch {
+      setResult({ ok: false, text: display("Greška pri razduživanju.", script) });
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
     <div className="space-y-3">
-      <Scanner script={script} label="Barkod primerka za razduženje" onScan={handle} />
+      <Scanner script={script} label="Barkod primerka za razduženje" onScan={handle} disabled={loading} />
+      {loading && <p role="status" className="text-sm text-slate-500">{display("Vraćam...", script)}</p>}
       {result && (
-        <p role="status" className={`rounded-lg p-3 text-sm ${result.ok ? "bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200" : "bg-red-50 text-red-800 dark:bg-red-950 dark:text-red-200"}`}>
+        <p role={result.ok ? "status" : "alert"} className={result.ok ? "status-ok" : "status-error"}>
           {result.text}
         </p>
       )}

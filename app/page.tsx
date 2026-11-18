@@ -13,13 +13,13 @@ import { BookCard } from "@/components/book-card";
 export const dynamic = "force-dynamic";
 
 async function availability(bookIds: string[]) {
-  if (!bookIds.length) return new Map<string, boolean>();
+  if (!bookIds.length) return new Map<string, number>();
   const rows = await db
     .select({ bookId: bookCopies.bookId, total: count() })
     .from(bookCopies)
     .where(and(inArray(bookCopies.bookId, bookIds), eq(bookCopies.status, "available")))
     .groupBy(bookCopies.bookId);
-  return new Map(rows.map((r) => [r.bookId, r.total > 0]));
+  return new Map(rows.map((r) => [r.bookId, r.total]));
 }
 
 export default async function HomePage() {
@@ -143,7 +143,7 @@ export default async function HomePage() {
           <h2 id="lektira" className="mb-3 text-xl font-bold">{t("requiredReading", script)}</h2>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {reading.map((r) => (
-              <BookCard key={r.book.id} book={r.book} script={script} available={available.get(r.book.id)} />
+              <BookCard key={r.book.id} book={r.book} script={script} availableCount={available.get(r.book.id) ?? 0} />
             ))}
           </div>
         </section>
@@ -156,7 +156,7 @@ export default async function HomePage() {
         ) : (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {latest.map((book) => (
-              <BookCard key={book.id} book={book} script={script} available={available.get(book.id)} />
+              <BookCard key={book.id} book={book} script={script} availableCount={available.get(book.id) ?? 0} />
             ))}
           </div>
         )}

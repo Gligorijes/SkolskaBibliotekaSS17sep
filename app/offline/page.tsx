@@ -1,0 +1,23 @@
+import Link from "next/link";
+import { cookies } from "next/headers";
+import { display, type Script } from "@/lib/translit";
+
+export const metadata = { title: "Nema konekcije" };
+
+export default async function OfflinePage() {
+  const store = await cookies();
+  const script: Script = store.get("sb_script")?.value === "cyrillic" ? "cyrillic" : "latin";
+
+  return (
+    <div className="mx-auto max-w-md py-12 text-center">
+      <div className="mb-4 text-5xl" aria-hidden>📡</div>
+      <h1 className="text-2xl font-bold">{display("Nema konekcije", script)}</h1>
+      <p className="mt-3 text-slate-600 dark:text-slate-300">
+        {display("Trenutno ste bez internet konekcije. Poslednje posećene stranice kataloga mogu biti dostupne offline.", script)}
+      </p>
+      <Link href="/katalog" className="btn mt-6 bg-school-700 text-white">
+        {display("Pokušaj ponovo", script)}
+      </Link>
+    </div>
+  );
+}

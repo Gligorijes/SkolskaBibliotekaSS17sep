@@ -15,10 +15,12 @@ export function Scanner({
   script,
   label,
   onScan,
+  disabled = false,
 }: {
   script: Script;
   label: string;
   onScan: (value: string) => void;
+  disabled?: boolean;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const controlsRef = useRef<IScannerControls | null>(null);
@@ -60,7 +62,7 @@ export function Scanner({
 
   return (
     <div className="card space-y-3 p-4">
-      <Label>{display(label, script)}</Label>
+      <Label htmlFor="scanner-manual">{display(label, script)}</Label>
       <div className={`relative ${active ? "" : "hidden"}`}>
         <video ref={videoRef} className="w-full rounded-lg bg-black" playsInline muted aria-label="Prikaz kamere" />
         <div className="pointer-events-none absolute inset-0 rounded-lg border-2 border-gold-400" />
@@ -69,7 +71,7 @@ export function Scanner({
         {active ? (
           <Button variant="outline" onClick={stop}>{display("Zaustavi kameru", script)}</Button>
         ) : (
-          <Button variant="gold" onClick={start}>{display("Pokreni kameru", script)}</Button>
+          <Button variant="gold" onClick={start} disabled={disabled}>{display("Pokreni kameru", script)}</Button>
         )}
       </div>
       <form
@@ -81,13 +83,15 @@ export function Scanner({
         className="flex gap-2"
       >
         <Input
+          id="scanner-manual"
           value={manual}
+          disabled={disabled}
           onChange={(e) => setManual(e.target.value)}
           placeholder={display("Ili unesi/unesi barkod (USB čitač)", script)}
           aria-label={display("Ručni unos koda", script)}
           autoComplete="off"
         />
-        <Button type="submit">{display("Potvrdi", script)}</Button>
+        <Button type="submit" disabled={disabled}>{display("Potvrdi", script)}</Button>
       </form>
       {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
     </div>

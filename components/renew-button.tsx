@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "./ui/button";
 import { display, type Script } from "@/lib/translit";
+import { formatDate } from "@/lib/dates";
 
 export function RenewButton({ loanId, script }: { loanId: string; script: Script }) {
   const [loading, setLoading] = useState(false);
@@ -18,7 +19,7 @@ export function RenewButton({ loanId, script }: { loanId: string; script: Script
       const res = await fetch(`/api/loans/${loanId}/renew`, { method: "POST" });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Greška.");
-      setMessage(`${display("Novi rok", script)}: ${new Date(data.dueAt).toLocaleDateString("sr-RS")}`);
+      setMessage(`${display("Novi rok", script)}: ${formatDate(data.dueAt)}`);
       router.refresh();
     } catch (e) {
       setError(true);
@@ -33,7 +34,7 @@ export function RenewButton({ loanId, script }: { loanId: string; script: Script
       <Button variant="outline" size="sm" onClick={renew} disabled={loading}>
         {loading ? "..." : display("Produži", script)}
       </Button>
-      {message && <span role="status" className={`text-xs ${error ? "text-red-600" : "text-emerald-600"}`}>{message}</span>}
+      {message && <span role={error ? "alert" : "status"} className={`text-xs ${error ? "text-red-700 dark:text-red-300" : "text-emerald-700 dark:text-emerald-300"}`}>{message}</span>}
     </div>
   );
 }

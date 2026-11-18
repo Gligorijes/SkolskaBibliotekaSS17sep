@@ -17,11 +17,14 @@ export function DataRequestForm({ script }: { script: Script }) {
   const [type, setType] = useState<string>("access");
   const [detail, setDetail] = useState("");
   const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
+    setError("");
+    setMessage("");
     try {
       const res = await fetch("/api/data-requests", {
         method: "POST",
@@ -32,7 +35,7 @@ export function DataRequestForm({ script }: { script: Script }) {
       if (!res.ok) throw new Error(data.error ?? "Greška.");
       setMessage(display("Zahtev je primljen. Odgovorićemo u roku od 30 dana.", script));
     } catch (e) {
-      setMessage(e instanceof Error ? display(e.message, script) : display("Greška.", script));
+      setError(e instanceof Error ? display(e.message, script) : display("Greška.", script));
     } finally {
       setLoading(false);
     }
@@ -46,8 +49,11 @@ export function DataRequestForm({ script }: { script: Script }) {
       </select>
       <Label htmlFor="detail">{display("Obrazloženje (opciono)", script)}</Label>
       <textarea id="detail" className="input min-h-28" maxLength={2000} value={detail} onChange={(e) => setDetail(e.target.value)} />
-      <Button type="submit" disabled={loading}>{display("Podnesi zahtev", script)}</Button>
-      {message && <p role="status" className="text-sm text-emerald-600">{message}</p>}
+      <Button type="submit" disabled={loading}>
+        {loading ? display("Šaljem...", script) : display("Podnesi zahtev", script)}
+      </Button>
+      {error && <p role="alert" className="status-error">{error}</p>}
+      {message && <p role="status" className="status-ok">{message}</p>}
     </form>
   );
 }

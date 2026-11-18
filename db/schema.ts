@@ -488,6 +488,33 @@ export const operationSnapshots = pgTable("operation_snapshots", {
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 });
 
+/** Evidencija batch-a uvoza knjiga (istorija + undo kroz operation_snapshots). */
+export const importBatches = pgTable(
+  "import_batches",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    fileName: varchar("file_name", { length: 255 }).notNull(),
+    onConflict: varchar("on_conflict", { length: 16 }).notNull().default("skip"), // "skip" | "update"
+    totalRows: integer("total_rows").notNull().default(0),
+    insertedCount: integer("inserted_count").notNull().default(0),
+    updatedCount: integer("updated_count").notNull().default(0),
+    skippedCount: integer("skipped_count").notNull().default(0),
+    errorCount: integer("error_count").notNull().default(0),
+    mapping: jsonb("mapping").$type<Record<string, string> | null>(),
+    snapshotId: uuid("snapshot_id").references(() => operationSnapshots.id, { onDelete: "set null" }),
+    createdBy: uuid("created_by").references(() => users.id),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    undoneAt: timestamp("undone_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => ({
+    createdIdx: index("import_batches_created_idx").on(t.createdAt),
+    createdByIdx: index("import_batches_created_by_idx").on(t.createdBy),
+  }),
+);
+
+export type ImportBatch = typeof importBatches.$inferSelect;
+
 /** Zapis o pregledu tuđeg profila od strane osoblja (ZZPL zaštita od zloupotrebe). */
 export const profileAccessLogs = pgTable(
   "profile_access_logs",

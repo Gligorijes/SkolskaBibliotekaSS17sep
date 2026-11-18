@@ -1,4 +1,4 @@
-# Višefazni build – produkcijsi standalone Next.js server.
+# Višefazni build – produkcijski standalone Next.js server.
 FROM node:22-bookworm-slim AS deps
 WORKDIR /app
 RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends python3 make g++ ca-certificates \
@@ -12,6 +12,14 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN npm run build
+
+# Jednokratni kontejner za migracije (ima tsx i drizzle-kit iz dev zavisnosti).
+# Ne zavisi od produkcijskog build-a, pa je znatno brži.
+FROM deps AS migrator
+WORKDIR /app
+COPY . .
+ENV NODE_ENV=production
+CMD ["npm", "run", "db:migrate"]
 
 FROM node:22-bookworm-slim AS runner
 WORKDIR /app

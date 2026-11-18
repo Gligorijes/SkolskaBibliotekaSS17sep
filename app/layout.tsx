@@ -4,6 +4,8 @@ import "./globals.css";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { BottomNav } from "@/components/bottom-nav";
+import { PwaRegister } from "@/components/pwa-register";
+import { display } from "@/lib/translit";
 
 export const metadata: Metadata = {
   title: {
@@ -29,15 +31,16 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const theme = store.get("sb_theme")?.value === "dark" ? "dark" : "light";
 
   return (
-    <html lang="sr" className={theme === "dark" ? "dark" : undefined} suppressHydrationWarning>
+    <html lang={script === "cyrillic" ? "sr-Cyrl" : "sr-Latn"} className={theme === "dark" ? "dark" : undefined} suppressHydrationWarning>
       <body className="min-h-screen pb-20 md:pb-0">
         <a href="#glavni-sadrzaj" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-2">
-          Preskoči na sadržaj
+          {display("Preskoči na sadržaj", script)}
         </a>
         <SiteHeader script={script} theme={theme} />
-        <main id="glavni-sadrzaj" className="mx-auto max-w-7xl px-4 py-6">{children}</main>
+        <main id="glavni-sadrzaj" tabIndex={-1} className="mx-auto max-w-7xl px-4 py-6">{children}</main>
         <SiteFooter script={script} />
         <BottomNav script={script} />
+        <PwaRegister />
       </body>
     </html>
   );

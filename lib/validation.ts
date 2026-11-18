@@ -4,11 +4,9 @@
 import { z } from "zod";
 import { passwordSchema } from "./password";
 
-export const loginSchema = z.object({
-  email: z.string().email("Unesi ispravnu email adresu.").max(320),
-  password: z.string().min(1, "Unesi lozinku."),
-  totp: z.string().regex(/^\d{6}$|^[A-Z0-9]{8}$/).optional(),
-});
+// Prijavna šema živi u zasebnom modulu da je klijentski bundle ne bi
+// uvukao zajedno sa argon2/node:fs preko `./password`.
+export { loginSchema } from "./login-schema";
 
 export const forgotPasswordSchema = z.object({
   email: z.string().email("Unesi ispravnu email adresu.").max(320),

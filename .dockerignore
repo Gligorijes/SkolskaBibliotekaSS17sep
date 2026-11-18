@@ -1,0 +1,30 @@
+# Zavisnosti i build artefakti
+node_modules
+.next
+out
+*.tsbuildinfo
+
+# Tajne i lokalna konfiguracija – nikada u image
+.env
+.env.*
+!.env.example
+
+# Git i lokalni alati
+.git
+.gitignore
+.vscode
+.idea
+
+# Testovi, izveštaji i logovi
+tests
+test-results
+playwright-report
+coverage
+*.log
+build.log
+audit.json
+
+# Lokalne kopije baze
+backups
+*.dump
+*.sql.gz

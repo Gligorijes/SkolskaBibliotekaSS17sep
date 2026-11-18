@@ -79,7 +79,7 @@ npm.cmd run dev
 
 Aplikacija: http://localhost:3000
 
-Provera: `npm.cmd run typecheck`, `npm.cmd test`, `npm.cmd run build`.
+Provera: `npm.cmd run typecheck`, `npm.cmd test`, `npm.cmd run test:e2e` (uz pokrenut server), `npm.cmd run build`.
 
 ### Testni nalozi (seed)
 
@@ -91,18 +91,24 @@ Lozinka za sve: `Biblioteka2026!`
 
 ## Produkcija i Docker
 
+Kompletan stack: PostgreSQL + Next.js + Caddy (HTTPS) + cron + automatski backup.
+
 ```powershell
-docker compose up -d --build
-docker compose exec app node --env-file=/dev/null --import tsx db/migrate.ts
+copy .env.example .env.local
+# Popuniti tajne i Docker promenljive:
+# POSTGRES_PASSWORD, APP_PASSWORD, MIGRATIONS_PASSWORD, APP_DOMAIN, ACME_EMAIL, APP_URL, CRON_SECRET.
+docker compose --env-file .env.local up -d --build
 ```
 
-Aplikacija se pokreće kao standalone server. Ispred nje obavezno postaviti reverse proxy sa TLS-om (npr. Caddy/Nginx) i prosleđivati `X-Forwarded-For`.
+Migracije se primenjuju automatski kroz jednokratni `migrate` servis (dodeljuje i prava aplikacionoj roli). Aplikacija nije javno izložena na portu 3000 – saobraćaj ide kroz Caddy, koji izdaje Let's Encrypt sertifikat.
+
+Detalji (DNS zapisi, varijante hostinga, cron, backup i probni restore): `docs/deploy.md`.
 
 ### Zakazani poslovi (cron)
 
 Endpoint `/api/cron` pokreće podsetnike, istek rezervacija, obradu/red čišćenje mejlova i retenciju tokena/sesija. Zahteva zaglavlje `Authorization: Bearer <CRON_SECRET>`.
 
-Primer (crontab ili Task Scheduler): svakih 15 minuta i dnevno sa `?retentionDays=1825` za anonimizaciju arhiviranih naloga.
+`cron` servis u `docker-compose.yml` poziva ga svakih 15 minuta, a retenciju (`?retentionDays=1825`) jednom dnevno. Bez Docker-a koristiti crontab/Task Scheduler (primer u `docs/deploy.md`).
 
 ## Uputstvo za bibliotekara (sažetak)
 

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 import { display, type Script } from "@/lib/translit";
+import { statusLabel } from "@/lib/i18n";
 import { formatDateTime } from "@/lib/dates";
 
 interface Incident {
@@ -131,7 +132,7 @@ export function IncidentsManager({ script }: { script: Script }) {
           <div key={i.id} className="space-y-2 p-4 text-sm">
             <div className="flex flex-wrap justify-between gap-2">
               <span className="font-semibold">{formatDateTime(i.reportedAt)}</span>
-              <span className="text-xs rounded bg-slate-200 px-2 py-1 dark:bg-slate-700">{i.status}</span>
+              <span className="text-xs rounded bg-slate-200 px-2 py-1 dark:bg-slate-700">{statusLabel(i.status, script)}</span>
             </div>
             <p>{i.description}</p>
             <p className="text-xs text-slate-500">

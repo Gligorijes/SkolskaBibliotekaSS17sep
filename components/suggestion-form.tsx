@@ -38,12 +38,18 @@ export function SuggestionForm({ script }: { script: Script }) {
 
   return (
     <form onSubmit={submit} className="card space-y-4 p-5">
-      <div><Label htmlFor="s-title">{display("Naslov knjige", script)}</Label><Input id="s-title" required value={form.title} onChange={set("title")} /></div>
-      <div><Label htmlFor="s-author">{display("Autor", script)}</Label><Input id="s-author" value={form.author} onChange={set("author")} /></div>
-      <div><Label htmlFor="s-isbn">ISBN</Label><Input id="s-isbn" value={form.isbn} onChange={set("isbn")} /></div>
-      <div><Label htmlFor="s-note">{display("Zašto želite ovu knjigu?", script)}</Label><textarea id="s-note" className="input min-h-24" value={form.note} onChange={set("note")} /></div>
-      <Button type="submit" disabled={loading}>{display("Pošalji predlog", script)}</Button>
-      {message && <p role="status" className={`text-sm ${error ? "text-red-600" : "text-emerald-600"}`}>{message}</p>}
+      <div><Label htmlFor="s-title">{display("Naslov knjige", script)}</Label><Input id="s-title" required maxLength={400} value={form.title} onChange={set("title")} /></div>
+      <div><Label htmlFor="s-author">{display("Autor", script)}</Label><Input id="s-author" maxLength={200} value={form.author} onChange={set("author")} /></div>
+      <div><Label htmlFor="s-isbn">ISBN</Label><Input id="s-isbn" maxLength={32} value={form.isbn} onChange={set("isbn")} /></div>
+      <div>
+        <Label htmlFor="s-note">{display("Zašto želite ovu knjigu?", script)}</Label>
+        <textarea id="s-note" className="input min-h-24" maxLength={2000} aria-describedby="s-note-count" value={form.note} onChange={set("note")} />
+        <p id="s-note-count" className="mt-1 text-right text-xs text-slate-500">{form.note.length}/2000</p>
+      </div>
+      <Button type="submit" disabled={loading}>
+        {loading ? display("Šaljem...", script) : display("Pošalji predlog", script)}
+      </Button>
+      {message && <p role={error ? "alert" : "status"} className={error ? "status-error" : "status-ok"}>{message}</p>}
     </form>
   );
 }

@@ -17,13 +17,17 @@ const googleErrors: Record<string, string> = {
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; next?: string }>;
 }) {
   const store = await cookies();
   const script: Script = store.get("sb_script")?.value === "cyrillic" ? "cyrillic" : "latin";
   const env = getEnv();
   const params = await searchParams;
   const error = params.error ? googleErrors[params.error] : undefined;
+  // Dozvoli samo relativne putanje unutar sajta (ne //evil.com niti http://).
+  const next = params.next?.startsWith("/") && !params.next.startsWith("//") && !params.next.includes("\\")
+    ? params.next
+    : undefined;
 
   return (
     <div className="mx-auto max-w-md py-8">
@@ -33,7 +37,7 @@ export default async function LoginPage({
           {display(error, script)}
         </p>
       )}
-      <LoginForm script={script} googleEnabled={Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET)} />
+      <LoginForm script={script} next={next} googleEnabled={Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET)} />
       <p className="mt-4 text-center text-xs text-slate-500">
         {display("Pri prvoj prijavi na ručno kreiran nalog obavezna je promena lozinke.", script)}
       </p>

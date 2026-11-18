@@ -108,7 +108,7 @@ export function TwoFactorPanel({ script, enabled }: { script: Script; enabled: b
         <>
           <div className="flex flex-col items-center gap-3 sm:flex-row sm:items-start">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={setup.qrDataUrl} alt="QR kod za podešavanje TOTP-a" className="h-40 w-40 rounded-xl" />
+            <img src={setup.qrDataUrl} alt="" className="h-40 w-40 rounded-xl" />
             <div className="min-w-0 text-xs">
               <p className="font-medium">{display("Skenirajte QR kod u aplikaciji za autentikaciju.", script)}</p>
               <code className="mt-2 block break-all rounded-lg bg-slate-100 p-2 dark:bg-slate-800">{setup.otpauthUrl}</code>

@@ -1,10 +1,24 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { StepUpPrompt } from "@/components/step-up-prompt";
 import { useStepUpRequest } from "@/lib/use-step-up";
 import { display, type Script } from "@/lib/translit";
+
+type BookField = "title" | "authors" | "publisher" | "publishYear" | "isbn" | "udk" | "category" | "pages" | "description" | "language";
+
+const FIELD_LABELS: Record<BookField, string> = {
+  title: "Naslov", authors: "Autori", publisher: "Izdavač", publishYear: "Godina",
+  isbn: "ISBN", udk: "UDK/Signatura", category: "Kategorija", pages: "Broj strana",
+  description: "Opis", language: "Jezik",
+};
+
+interface Analysis {
+  headers: Array<{ key: string; label: string }>;
+  suggestedMapping: Record<string, BookField>;
+  sampleRows: Array<Record<string, string>>;
+}
 
 interface Preview {
   total: number;
@@ -13,21 +27,93 @@ interface Preview {
   sanitizedCount: number;
 }
 
+interface Batch {
+  id: string;
+  fileName: string;
+  onConflict: string;
+  totalRows: number;
+  insertedCount: number;
+  updatedCount: number;
+  skippedCount: number;
+  errorCount: number;
+  expiresAt: string;
+  undoneAt: string | null;
+  createdAt: string;
+}
+
 export function ImportPanel({ script }: { script: Script }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
+  const [analysis, setAnalysis] = useState<Analysis | null>(null);
+  const [mapping, setMapping] = useState<Record<string, BookField>>({});
   const [preview, setPreview] = useState<Preview | null>(null);
+  const [onConflict, setOnConflict] = useState<"skip" | "update">("skip");
+  const [result, setResult] = useState<string>("");
+  const [history, setHistory] = useState<Batch[]>([]);
   const [loading, setLoading] = useState(false);
   const { request, challenge, confirm, cancel, busy, error, setError } = useStepUpRequest();
 
-  async function doPreview() {
-    if (!file) return;
+  const loadHistory = useCallback(async () => {
+    try {
+      const res = await fetch("/api/admin/import?history=1");
+      if (res.ok) {
+        const data = (await res.json()) as { batches: Batch[] };
+        setHistory(data.batches);
+      }
+    } catch { /* istorija je neobavezna */ }
+  }, []);
+
+  useEffect(() => { void loadHistory(); }, [loadHistory]);
+
+  function resetFile() {
+    setFile(null);
+    setAnalysis(null);
+    setMapping({});
+    setPreview(null);
+    setResult("");
+    if (inputRef.current) inputRef.current.value = "";
+  }
+
+  function buildForm(mode: string): FormData | null {
+    if (!file) return null;
+    const form = new FormData();
+    form.set("file", file);
+    form.set("mode", mode);
+    const clean: Record<string, BookField> = {};
+    for (const [k, v] of Object.entries(mapping)) if (v) clean[k] = v;
+    form.set("mapping", JSON.stringify(clean));
+    form.set("onConflict", onConflict);
+    return form;
+  }
+
+  async function analyze() {
+    const form = buildForm("analyze");
+    if (!form) return;
     setLoading(true);
     setError("");
+    setPreview(null);
+    setResult("");
     try {
-      const form = new FormData();
-      form.set("file", file);
-      form.set("mode", "preview");
+      const res = await fetch("/api/admin/import", { method: "POST", body: form });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Greška.");
+      const a = data as Analysis;
+      setAnalysis(a);
+      setMapping(a.suggestedMapping ?? {});
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Greška.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function doPreview() {
+    const form = buildForm("preview");
+    if (!form) return;
+    setLoading(true);
+    setError("");
+    setResult("");
+    try {
       const res = await fetch("/api/admin/import", { method: "POST", body: form });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Greška.");
@@ -40,61 +126,109 @@ export function ImportPanel({ script }: { script: Script }) {
   }
 
   function commit() {
-    if (!file) return;
+    const form = buildForm("commit");
+    if (!form) return;
     setError("");
-    const form = new FormData();
-    form.set("file", file);
-    form.set("mode", "commit");
     void request(
       () => fetch("/api/admin/import", { method: "POST", body: form }),
-      () => {
+      (data) => {
+        setResult(display(`Uvezeno: ${data.inserted} novih, ažurirano: ${data.updated}, preskočeno: ${data.skipped}.`, script));
         setPreview(null);
-        setFile(null);
-        if (inputRef.current) inputRef.current.value = "";
+        resetFile();
+        void loadHistory();
       },
     );
   }
+
+  function undo(id: string) {
+    setError("");
+    void request(
+      () => fetch(`/api/admin/import/${id}/undo`, { method: "POST" }),
+      () => {
+        setResult(display("Uvoz je poništen.", script));
+        void loadHistory();
+      },
+    );
+  }
+
+  const mappedTargets = Object.values(mapping).filter(Boolean);
+  const mappingValid = mappedTargets.includes("title") && mappedTargets.includes("authors");
 
   return (
     <div className="space-y-5">
       {challenge && (
         <StepUpPrompt script={script} busy={busy} error={error} onConfirm={confirm} onCancel={cancel} />
       )}
-      {!challenge && error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950 dark:text-red-200">{display(error, script)}</p>}
+      {!challenge && error && <p role="alert" className="status-error">{display(error, script)}</p>}
+      {result && <p role="status" className="status-ok">{result}</p>}
 
       <section className="card p-5">
         <h2 className="text-lg font-bold">{display("Uvoz knjiga", script)}</h2>
         <p className="mt-1 text-sm text-slate-500">
-          {display("Podržani formati: CSV i XLSX. Zaglavlje može biti na srpskom ili engleskom. Pre upisa se prikazuje pregled.", script)}
+          {display("Podržani formati: CSV i XLSX. Zaglavlja se mogu ručno mapirati pre uvoza.", script)}
         </p>
         <div className="mt-4">
-          <label htmlFor="import-file" className="mb-1 block text-sm font-medium">
-            {display("Izaberite fajl", script)}
-          </label>
+          <label htmlFor="import-file" className="mb-1 block text-sm font-medium">{display("Izaberite fajl", script)}</label>
           <input
             ref={inputRef}
             id="import-file"
             type="file"
             accept=".csv,.xlsx,.xlsm,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             className="input w-full"
-            onChange={(e) => {
-              setFile(e.target.files?.[0] ?? null);
-              setPreview(null);
-            }}
+            onChange={(e) => { setFile(e.target.files?.[0] ?? null); setAnalysis(null); setMapping({}); setPreview(null); setResult(""); }}
           />
         </div>
         <div className="mt-4 flex flex-wrap gap-2">
-          <Button onClick={doPreview} disabled={!file || loading}>
-            {loading ? display("Čitam fajl...", script) : display("Prikaži pregled", script)}
+          <Button onClick={analyze} disabled={!file || loading || busy}>
+            {loading ? display("Čitam fajl...", script) : display("Učitaj kolone", script)}
           </Button>
-          <a
-            href="/api/admin/import?format=csv"
-            className="inline-flex min-h-touch items-center rounded-xl border px-4 py-2 text-sm hover:bg-slate-100 dark:hover:bg-slate-800"
-          >
+          {analysis && (
+            <Button variant="outline" onClick={doPreview} disabled={!mappingValid || loading || busy}>
+              {loading ? display("Proveravam...", script) : display("Prikaži pregled", script)}
+            </Button>
+          )}
+          <a href="/api/admin/import?format=csv" className="btn border">
             {display("Preuzmi katalog (CSV)", script)}
           </a>
         </div>
       </section>
+
+      {analysis && (
+        <section className="card p-5">
+          <h2 className="text-lg font-bold">{display("Mapiranje kolona", script)}</h2>
+          <p className="mt-1 text-xs text-slate-500">
+            {display("Obavezno je mapirati naslov i autore. Ostala polja su opciona.", script)}
+          </p>
+          <div className="mt-3 space-y-2">
+            {analysis.headers.map((h) => (
+              <div key={h.key} className="grid gap-2 sm:grid-cols-[1fr_1fr] sm:items-center">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium">{h.label}</p>
+                  <p className="truncate text-xs text-slate-500">
+                    {analysis.sampleRows.map((r) => r[h.key]).filter(Boolean).slice(0, 2).join(" · ") || "—"}
+                  </p>
+                </div>
+                <select
+                  className="input"
+                  value={mapping[h.key] ?? ""}
+                  aria-label={display(`Mapiraj kolonu ${h.label}`, script)}
+                  onChange={(e) => setMapping((m) => ({ ...m, [h.key]: e.target.value as BookField }))}
+                >
+                  <option value="">{display("— Ignoriši —", script)}</option>
+                  {(Object.keys(FIELD_LABELS) as BookField[]).map((val) => (
+                    <option key={val} value={val}>{display(FIELD_LABELS[val], script)}</option>
+                  ))}
+                </select>
+              </div>
+            ))}
+          </div>
+          {!mappingValid && (
+            <p role="alert" className="status-error mt-3">
+              {display("Mapirajte bar naslov i autore da biste nastavili.", script)}
+            </p>
+          )}
+        </section>
+      )}
 
       {preview && (
         <section className="card p-5">
@@ -133,12 +267,73 @@ export function ImportPanel({ script }: { script: Script }) {
               </div>
             ))}
           </div>
+
+          <fieldset className="mt-4">
+            <legend className="mb-2 text-sm font-medium">{display("Ako ISBN već postoji", script)}</legend>
+            <div className="flex flex-wrap gap-4 text-sm">
+              <label className="flex items-center gap-2">
+                <input type="radio" name="onConflict" value="skip" checked={onConflict === "skip"}
+                  onChange={() => setOnConflict("skip")} />
+                {display("Preskoči", script)}
+              </label>
+              <label className="flex items-center gap-2">
+                <input type="radio" name="onConflict" value="update" checked={onConflict === "update"}
+                  onChange={() => setOnConflict("update")} />
+                {display("Ažuriraj podatke", script)}
+              </label>
+            </div>
+          </fieldset>
+
           <Button className="mt-4" variant="gold" onClick={commit} disabled={busy || preview.valid.length === 0}>
             {busy ? display("Čekam potvrdu...", script) : display(`Uvezi ${preview.valid.length} knjiga`, script)}
           </Button>
           <p className="mt-2 text-xs text-slate-500">
-            {display("Za upis je obavezna ponovna potvrda identiteta.", script)}
+            {display("Za upis je obavezna ponovna potvrda identiteta. Uvoz se može poništiti u roku od 24h.", script)}
           </p>
+        </section>
+      )}
+
+      {history.length > 0 && (
+        <section className="card p-5">
+          <h2 className="text-lg font-bold">{display("Istorija uvoza", script)}</h2>
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="text-left text-xs text-slate-500">
+                <tr>
+                  <th className="p-2">{display("Fajl", script)}</th>
+                  <th className="p-2">{display("Datum", script)}</th>
+                  <th className="p-2">{display("Novih", script)}</th>
+                  <th className="p-2">{display("Ažurirano", script)}</th>
+                  <th className="p-2">{display("Status", script)}</th>
+                  <th className="p-2"><span className="sr-only">{display("Akcija", script)}</span></th>
+                </tr>
+              </thead>
+              <tbody className="divide-y">
+                {history.map((b) => {
+                  const expired = new Date(b.expiresAt) < new Date();
+                  return (
+                    <tr key={b.id}>
+                      <td className="max-w-40 truncate p-2" title={b.fileName}>{b.fileName}</td>
+                      <td className="p-2 text-xs">{new Date(b.createdAt).toLocaleString("sr-RS")}</td>
+                      <td className="p-2">{b.insertedCount}</td>
+                      <td className="p-2">{b.updatedCount}</td>
+                      <td className="p-2 text-xs">
+                        {b.undoneAt ? display("Poništen", script) : expired ? display("Istekao", script) : display("Aktivan", script)}
+                      </td>
+                      <td className="p-2 text-right">
+                        {!b.undoneAt && !expired && (
+                          <button type="button" onClick={() => undo(b.id)} disabled={busy}
+                            className="text-xs text-red-700 underline hover:no-underline dark:text-red-300">
+                            {display("Poništi", script)}
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </section>
       )}
     </div>

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { display, type Script } from "@/lib/translit";
+import { statusLabel } from "@/lib/i18n";
 import { formatDate, formatDateTime } from "@/lib/dates";
 
 interface RequestRow {
@@ -70,7 +71,7 @@ export function DataRequestsManager({ script }: { script: Script }) {
           <div key={r.id} className="space-y-2 p-4 text-sm">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-semibold">{display(typeLabels[r.type] ?? r.type, script)}</span>
-              <span className="text-xs rounded bg-slate-200 px-2 py-1 dark:bg-slate-700">{r.status}</span>
+              <span className="text-xs rounded bg-slate-200 px-2 py-1 dark:bg-slate-700">{statusLabel(r.status, script)}</span>
             </div>
             <p className="text-xs text-slate-600 dark:text-slate-300">
               {user.firstName} {user.lastName} ({user.email}) · {formatDateTime(r.createdAt)}

@@ -12,12 +12,12 @@ export function SiteFooter({ script }: { script: Script }) {
             {display("Srednja škola „17. septembar“", script)}
           </h2>
           <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
-            Vuka Karadžića 19<br />14224 Lajkovac
+            {display("Vuka Karadžića 19", script)}<br />{display("14224 Lajkovac", script)}
           </p>
           <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
-            <a href="tel:+381143431145" className="hover:underline">+381 (14) 3431-145</a>
+            <a href="tel:+381143431145" className="hover:underline" aria-label={display("Pozovi školu telefonom", script)}>+381 (14) 3431-145</a>
             <br />
-            <a href="mailto:skolalajkovac@gmail.com" className="hover:underline">skolalajkovac@gmail.com</a>
+            <a href="mailto:skolalajkovac@gmail.com" className="hover:underline" aria-label={display("Pošalji email školi", script)}>skolalajkovac@gmail.com</a>
           </p>
         </div>
         <div>
@@ -33,7 +33,6 @@ export function SiteFooter({ script }: { script: Script }) {
           <ul className="mt-2 space-y-1 text-sm">
             <li><a href="https://instagram.com/srednjaskolalajkovac" target="_blank" rel="noopener noreferrer" className="hover:underline">Instagram @srednjaskolalajkovac</a></li>
             <li><a href="https://facebook.com/ss17septembar" target="_blank" rel="noopener noreferrer" className="hover:underline">Facebook ss17septembar</a></li>
-            <li><a href="https://twitter.com/ss17septembar" target="_blank" rel="noopener noreferrer" className="hover:underline">Twitter ss17septembar</a></li>
           </ul>
         </div>
         <div>

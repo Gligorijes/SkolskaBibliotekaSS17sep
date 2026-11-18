@@ -58,3 +58,25 @@ export type TranslationKey = keyof typeof dictionary;
 export function t(key: TranslationKey, script: Script = "latin"): string {
   return display(dictionary[key], script);
 }
+
+/** Ljudski čitljivi prevodi statusa iz baze (received, in_progress, ...). */
+const statusDictionary: Record<string, string> = {
+  received: "Primljen",
+  in_progress: "U obradi",
+  resolved: "Rešen",
+  rejected: "Odbijen",
+  open: "Otvoren",
+  closed: "Zatvoren",
+  pending: "Na čekanju",
+  available: "Dostupan",
+  loaned: "Pozajmljen",
+  reserved: "Rezervisan",
+  waiting: "Čeka",
+  fulfilled: "Ispunjen",
+  cancelled: "Otkazan",
+  expired: "Istekao",
+};
+
+export function statusLabel(status: string, script: Script = "latin"): string {
+  return display(statusDictionary[status] ?? status, script);
+}

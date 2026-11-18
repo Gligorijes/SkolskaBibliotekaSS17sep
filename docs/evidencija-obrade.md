@@ -2,6 +2,10 @@
 
 Nacrt evidencije za sistem „Školska biblioteka – Srednja škola 17. septembar, Lajkovac“. Pre uvođenja u redovnu upotrebu dokument treba da pregleda i potvrdi rukovalac/ovlašćeno lice škole.
 
+> **Pre produkcije popuniti:** lice za zaštitu podataka (DPO) ili kontakt
+> odgovornog lica, odgovorno lice za evidenciju i procenu prenosa van RS/EU
+> (odeljak o prenosu). Do tada su ta polja označena kao placeholder.
+
 ## 1. Rukovalac
 
 - **Naziv:** Srednja škola „17. septembar“, Lajkovac

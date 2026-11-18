@@ -1,0 +1,45 @@
+# Caddy reverse proxy sa automatskim HTTPS sertifikatom (Let's Encrypt).
+# Pokreće se iz docker-compose servisa `caddy`.
+#
+# Potrebno u .env.local:
+#   APP_DOMAIN=biblioteka.tvoja-skola.edu.rs
+#   ACME_EMAIL=administrator@tvoja-skola.edu.rs
+#
+# DNS: A zapis APP_DOMAIN -> javna IPv4 adresa servera,
+#      AAAA zapis -> javna IPv6 adresa (ako postoji).
+# Portovi 80 i 443 moraju biti dostupni sa interneta.
+
+{
+	email {$ACME_EMAIL}
+	# Za testiranje bez javnog DNS-a koristite `tls internal` ispod i uklonite email.
+}
+
+{$APP_DOMAIN} {
+	encode zstd gzip
+
+	# Bezbednosna zaglavlja (aplikacija ih takođe postavlja; proxy ih učvršćuje).
+	header {
+		Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	# Service worker i manifest ne smeju biti agresivno keširani na proxy-ju.
+	@sw path /sw.js /manifest.webmanifest
+	header @sw Cache-Control "no-cache"
+
+	reverse_proxy app:3000
+
+	log {
+		output stdout
+		format console
+	}
+}
+
+# Primer za lokalno/test okruženje bez javnog DNS-a (zakomentarisati gornji blok):
+# :443 {
+# 	tls internal
+# 	reverse_proxy app:3000
+# }

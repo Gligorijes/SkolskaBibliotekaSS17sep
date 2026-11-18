@@ -7,6 +7,9 @@ import { searchKey, display, type Script } from "@/lib/translit";
 import { t } from "@/lib/i18n";
 import { SearchBar } from "@/components/search-bar";
 import { BookCard } from "@/components/book-card";
+import { CatalogToolbar } from "@/components/catalog-toolbar";
+import { EmptyState } from "@/components/empty-state";
+import { getCurrentUser } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +20,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
   const sp = await searchParams;
   const store = await cookies();
   const script: Script = store.get("sb_script")?.value === "cyrillic" ? "cyrillic" : "latin";
+  const user = await getCurrentUser();
   const q = one(sp.q);
   const category = one(sp.category);
   const author = one(sp.author);
@@ -24,6 +28,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
   const available = one(sp.available);
   const reading = one(sp.reading);
   const sort = one(sp.sort) || "recent";
+  const view = one(sp.view) === "list" ? "list" : "grid";
   const page = Math.max(1, Number(one(sp.page)) || 1);
   const limit = 20;
 
@@ -54,15 +59,21 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
   const order = sort === "title" ? asc(books.title) : sort === "year" ? desc(books.publishYear) : desc(books.createdAt);
   const rows = await db.select().from(books).where(where).orderBy(order).limit(limit).offset((page - 1) * limit);
 
-  const avail = await (async () => {
-    if (!rows.length) return new Map<string, number>();
-    const res = await db
-      .select({ bookId: bookCopies.bookId, n: count() })
-      .from(bookCopies)
-      .where(and(inArray(bookCopies.bookId, rows.map((b) => b.id)), eq(bookCopies.status, "available")))
-      .groupBy(bookCopies.bookId);
-    return new Map(res.map((r) => [r.bookId, r.n]));
-  })();
+  const ids = rows.map((b) => b.id);
+  const counts = ids.length
+    ? await db
+        .select({ bookId: bookCopies.bookId, status: bookCopies.status, n: count() })
+        .from(bookCopies)
+        .where(inArray(bookCopies.bookId, ids))
+        .groupBy(bookCopies.bookId, bookCopies.status)
+    : [];
+
+  const avail = new Map<string, number>();
+  const totals = new Map<string, number>();
+  for (const row of counts) {
+    totals.set(row.bookId, (totals.get(row.bookId) ?? 0) + Number(row.n));
+    if (row.status === "available") avail.set(row.bookId, Number(row.n));
+  }
 
   const categories = await db
     .selectDistinct({ category: books.category })
@@ -81,79 +92,62 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
           {display("Pretražite po naslovu, autoru ili ISBN-u i filtrirajte po dostupnosti.", script)}
         </p>
       </div>
-      <SearchBar script={script} defaultValue={q} preserve={{ category, available, reading, sort, author, language }} />
 
-      <form method="get" className="card animate-fade-up grid gap-4 p-4 shadow-soft [animation-delay:60ms] sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6" aria-label={display("Filteri", script)}>
-        {q && <input type="hidden" name="q" value={q} />}
-        <label className="text-sm">
-          <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-navy-500 dark:text-navy-400">{display("Kategorija", script)}</span>
-          <select name="category" className="input" defaultValue={category}>
-            <option value="">{display("Sve kategorije", script)}</option>
-            {categories.map((c) => c.category && (
-              <option key={c.category} value={c.category}>{display(c.category, script)}</option>
-            ))}
-          </select>
-        </label>
-        <label className="text-sm">
-          <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-navy-500 dark:text-navy-400">{display("Autor", script)}</span>
-          <input name="author" className="input" defaultValue={author} placeholder={display("Ime autora", script)} />
-        </label>
-        <label className="text-sm">
-          <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-navy-500 dark:text-navy-400">{display("Jezik", script)}</span>
-          <select name="language" className="input" defaultValue={language}>
-            <option value="">{display("Svi jezici", script)}</option>
-            <option value="srpski">Srpski</option>
-            <option value="engleski">Engleski</option>
-            <option value="nemački">Nemački</option>
-            <option value="francuski">Francuski</option>
-          </select>
-        </label>
-        <label className="text-sm">
-          <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-navy-500 dark:text-navy-400">{display("Dostupnost", script)}</span>
-          <select name="available" className="input" defaultValue={available}>
-            <option value="">{display("Sve", script)}</option>
-            <option value="true">{display("Samo dostupne", script)}</option>
-          </select>
-        </label>
-        <label className="text-sm">
-          <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-navy-500 dark:text-navy-400">{display("Lektira", script)}</span>
-          <select name="reading" className="input" defaultValue={reading}>
-            <option value="">{display("Sve", script)}</option>
-            <option value="true">{display("Samo lektira", script)}</option>
-          </select>
-        </label>
-        <label className="text-sm">
-          <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-navy-500 dark:text-navy-400">{display("Sortiranje", script)}</span>
-          <select name="sort" className="input" defaultValue={sort}>
-            <option value="recent">{display("Najnovije", script)}</option>
-            <option value="title">{display("Naslov A-Ž", script)}</option>
-            <option value="year">{display("Godina izdanja", script)}</option>
-          </select>
-        </label>
-        <div className="flex items-end gap-2 sm:col-span-2 xl:col-span-6">
-          <button type="submit" className="btn btn-primary flex-1">
-            {display("Primeni filtere", script)}
-          </button>
-          {(q || category || author || language || available || reading || one(sp.sort)) && (
-            <Link href="/katalog" className="btn btn-outline px-4" aria-label={display("Obriši sve filtere", script)}>
-              {display("Obriši filtere", script)}
-            </Link>
-          )}
-        </div>
-      </form>
+      <SearchBar
+        script={script}
+        defaultValue={q}
+        preserve={{
+          category,
+          available,
+          reading,
+          sort: sort === "recent" ? "" : sort,
+          author,
+          language,
+          view: view === "grid" ? "" : view,
+        }}
+      />
 
-      <div aria-live="polite" aria-atomic="true">
-        <p className="text-sm text-navy-500 dark:text-navy-400">
-          {display("Pronađeno", script)}: <span className="font-semibold text-navy-800 dark:text-navy-100">{total}</span>
-        </p>
-      </div>
+      <CatalogToolbar
+        script={script}
+        params={{ q, category, author, language, available, reading, sort, view }}
+        categories={categories.map((c) => c.category).filter((c): c is string => Boolean(c))}
+        total={total}
+      />
 
       {rows.length === 0 ? (
-        <p className="card p-10 text-center text-navy-500 dark:text-navy-400">{t("noResults", script)}</p>
-      ) : (
-        <div className="stagger grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <EmptyState
+          script={script}
+          title={t("noResults", script)}
+          description={display("Probaj kraći upit, drugu kategoriju ili obriši filtere.", script)}
+          actionHref="/katalog"
+          actionLabel={display("Obriši sve filtere", script)}
+        />
+      ) : view === "list" ? (
+        <div className="stagger grid gap-3">
           {rows.map((book) => (
-            <BookCard key={book.id} book={book} script={script} availableCount={avail.get(book.id) ?? 0} />
+            <BookCard
+              key={book.id}
+              book={book}
+              script={script}
+              variant="list"
+              availableCount={avail.get(book.id) ?? 0}
+              totalCount={totals.get(book.id) ?? 0}
+              canReserve={Boolean(user)}
+            />
+          ))}
+        </div>
+      ) : (
+        <div className="stagger grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 lg:grid-cols-4">
+          {rows.map((book, index) => (
+            <BookCard
+              key={book.id}
+              book={book}
+              script={script}
+              availableCount={avail.get(book.id) ?? 0}
+              totalCount={totals.get(book.id) ?? 0}
+              canReserve={Boolean(user)}
+              priority={index < 4}
+            />
           ))}
         </div>
       )}

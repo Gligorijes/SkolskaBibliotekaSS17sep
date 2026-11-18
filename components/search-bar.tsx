@@ -12,6 +12,7 @@ export type SearchPreserve = {
   sort?: string;
   author?: string;
   language?: string;
+  view?: string;
 };
 
 export function SearchBar({
@@ -39,13 +40,19 @@ export function SearchBar({
 
   return (
     <form
+      action="/katalog"
+      method="get"
       onSubmit={submit}
       role="search"
       className="group flex w-full items-center gap-1.5 rounded-2xl border border-white/60 bg-white/95 p-1.5 shadow-soft backdrop-blur transition duration-300 focus-within:border-brand-300 focus-within:ring-4 focus-within:ring-brand-500/15 dark:border-navy-700 dark:bg-navy-900/90"
     >
+      {Object.entries(preserve ?? {}).map(([key, value]) =>
+        value ? <input key={key} type="hidden" name={key} value={value} /> : null,
+      )}
       <Search className="ml-2 shrink-0 text-navy-400 transition duration-300 group-focus-within:scale-110 group-focus-within:text-brand-500" size={20} aria-hidden />
       <input
         type="search"
+        name="q"
         value={q}
         onChange={(e) => setQ(e.target.value)}
         placeholder={display("Naslov, autor, ISBN...", script)}

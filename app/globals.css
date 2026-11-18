@@ -127,6 +127,40 @@
   .glass {
     @apply border-white/60 bg-white/80 backdrop-blur-xl dark:border-navy-700/60 dark:bg-navy-950/80;
   }
+  /* Čipovi filtera (katalog) */
+  .chip {
+    @apply inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-navy-200 bg-white px-3 text-xs font-semibold text-navy-600 transition hover:border-brand-300 hover:text-brand-700 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-300 dark:hover:border-brand-500/50 dark:hover:text-brand-300;
+  }
+  .chip-active {
+    @apply border-transparent bg-navy-900 text-white shadow-soft hover:border-transparent hover:text-white dark:bg-navy-100 dark:text-navy-900 dark:hover:text-navy-900;
+  }
+  /* Skeletoni pri učitavanju */
+  .skeleton {
+    @apply relative overflow-hidden rounded-xl bg-navy-100/80 dark:bg-navy-800/70;
+  }
+  .skeleton::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.5), transparent);
+    transform: translateX(-100%);
+    animation: skeleton-sweep 1.6s ease-in-out infinite;
+  }
+}
+
+/* Skriven skrolbar za horizontalne trake čipova */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@keyframes skeleton-sweep {
+  to {
+    transform: translateX(100%);
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -291,6 +325,9 @@
     animation: none !important;
   }
   .btn-primary::after {
+    display: none;
+  }
+  .skeleton::after {
     display: none;
   }
 }

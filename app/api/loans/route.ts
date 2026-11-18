@@ -2,7 +2,7 @@
  * POST /api/loans – izdavanje skeniranjem (članska kartica + barkod).
  * GET  /api/loans – sopstvene pozajmice (učenik) / sve (bibliotekar).
  */
-import { and, desc, eq, isNull, or, sql, count } from "drizzle-orm";
+import { and, desc, eq, isNull, sql, count } from "drizzle-orm";
 import { db } from "@/db";
 import { loans, bookCopies, books, users } from "@/db/schema";
 import { requireAuth } from "@/lib/auth";

@@ -64,10 +64,12 @@ export function BookCover({
       <Image
         src={book.coverUrl}
         alt=""
-        fill
+        width={400}
+        height={600}
         sizes={imageSizes}
         priority={priority}
-        className={cn("object-cover", className)}
+        // Bez `fill`: Next bi ubacio inline `position/inset`, koje CSP blokira.
+        className={cn("absolute inset-0 h-full w-full object-cover", className)}
       />
     );
   }

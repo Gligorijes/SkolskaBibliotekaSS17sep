@@ -56,6 +56,7 @@ export default async function HomePage() {
     .from(loans)
     .innerJoin(bookCopies, eq(loans.copyId, bookCopies.id))
     .innerJoin(books, eq(bookCopies.bookId, books.id))
+    .where(isNull(books.discardedAt))
     .groupBy(books.id)
     .orderBy(desc(sql`count(*)`))
     .limit(5);
@@ -178,6 +179,26 @@ export default async function HomePage() {
             <p className="mt-5 text-xs text-navy-400">
               {display("Srednja škola „17. septembar“, Vuka Karadžića 19, Lajkovac", script)}
             </p>
+
+            {heroBooks.length > 0 && (
+              <div aria-hidden className="mt-7 flex items-end gap-3 lg:hidden">
+                {heroBooks.map((book, index) => (
+                  <div
+                    key={book.id}
+                    className={cn(
+                      "w-[72px] shrink-0 overflow-hidden rounded-lg shadow-lift ring-1 ring-white/15",
+                      index === 1 && "w-[86px] -translate-y-2",
+                      index === 0 && "-rotate-3",
+                      index === 2 && "rotate-3",
+                    )}
+                  >
+                    <div className="aspect-[2/3]">
+                      <BookCover book={book} script={script} size="sm" sizes="86px" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           {heroBooks.length > 0 && (

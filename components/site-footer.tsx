@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import { display, type Script } from "@/lib/translit";
 
@@ -16,11 +15,13 @@ export function SiteFooter({ script }: { script: Script }) {
         <div>
           <div className="flex items-center gap-2.5">
             <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white/95 ring-1 ring-white/10">
-              <Image
-                src="https://tehnika.edu.rs/wp-content/uploads/2025/11/cropped-cropped-cropped-WhatsApp-Image-2025-10-05-at-03.52.01_d862de99-1-1.png"
+              {/* eslint-disable-next-line @next/next/no-img-element -- CSP blokira inline stilove koje next/image ubacuje */}
+              <img
+                src="/skola-logo.png"
                 alt=""
                 width={36}
                 height={36}
+                aria-hidden
                 className="h-8 w-8 object-contain"
               />
             </span>

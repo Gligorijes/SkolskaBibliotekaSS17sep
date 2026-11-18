@@ -1,16 +1,13 @@
 import Link from "next/link";
 import { BookX } from "lucide-react";
-import { display, type Script } from "@/lib/translit";
 
 /** Prazno stanje sa jasnom sledećom akcijom. */
 export function EmptyState({
-  script,
   title,
   description,
   actionHref,
   actionLabel,
 }: {
-  script: Script;
   title: string;
   description?: string;
   actionHref?: string;

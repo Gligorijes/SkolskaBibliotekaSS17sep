@@ -2,9 +2,9 @@
  * POST /api/reservations – rezervacija zauzetog naslova (red čekanja).
  * GET  /api/reservations – sopstvene/sve rezervacije.
  */
-import { and, desc, eq, count, or, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, count, or } from "drizzle-orm";
 import { db } from "@/db";
-import { reservations, books, bookCopies, users, auditLogs } from "@/db/schema";
+import { reservations, books, users, auditLogs } from "@/db/schema";
 import { requireAuth } from "@/lib/auth";
 import { reservationSchema } from "@/lib/validation";
 import { can } from "@/lib/rbac";

@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { Search, X } from "lucide-react";
 import { display, type Script } from "@/lib/translit";
 
@@ -15,6 +14,15 @@ export type SearchPreserve = {
   view?: string;
 };
 
+/**
+ * Pretraga kataloga kao prava GET forma.
+ *
+ * Namerno bez `onSubmit` + `router.push`: u Next 15.5 klijentska navigacija
+ * pokrenuta iz `submit` događaja zna da se ne komituje (URL ostane nepromenjen),
+ * a native GET podnošenje je i robusnije — radi i bez JavaScripta i uvek
+ * pošalje tačno ono što je u polju, bez trke sa React state-om.
+ * Aktivni filteri se prenose kroz skrivena polja (`preserve`).
+ */
 export function SearchBar({
   script,
   defaultValue = "",
@@ -25,24 +33,11 @@ export function SearchBar({
   preserve?: SearchPreserve;
 }) {
   const [q, setQ] = useState(defaultValue);
-  const router = useRouter();
-
-  function submit(e: React.FormEvent) {
-    e.preventDefault();
-    const params = new URLSearchParams();
-    for (const [key, value] of Object.entries(preserve ?? {})) {
-      if (value) params.set(key, value);
-    }
-    if (q.trim()) params.set("q", q.trim());
-    const query = params.toString();
-    router.push(query ? `/katalog?${query}` : "/katalog");
-  }
 
   return (
     <form
       action="/katalog"
       method="get"
-      onSubmit={submit}
       role="search"
       className="group flex w-full items-center gap-1.5 rounded-2xl border border-white/60 bg-white/95 p-1.5 shadow-soft backdrop-blur transition duration-300 focus-within:border-brand-300 focus-within:ring-4 focus-within:ring-brand-500/15 dark:border-navy-700 dark:bg-navy-900/90"
     >

@@ -116,7 +116,6 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
 
       {rows.length === 0 ? (
         <EmptyState
-          script={script}
           title={t("noResults", script)}
           description={display("Probaj kraći upit, drugu kategoriju ili obriši filtere.", script)}
           actionHref="/katalog"

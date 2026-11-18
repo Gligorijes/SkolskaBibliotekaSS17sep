@@ -2,8 +2,10 @@
 
 ## Kratkoročno
 
+- ~~**E2E automatizacija:** uključiti Playwright testove u CI~~ — **urađeno:** `.github/workflows/ci.yml` pokreće typecheck, lint, unit testove, migracije/seed, build i E2E na Postgresu.
+- ~~**ESLint:** `npm run lint` nije imao konfiguraciju~~ — **urađeno:** `eslint.config.mjs` (ESLint 9 flat config) i `eslint .` u skriptama; lint je čist.
 - **Rešavanje ranjivosti zavisnosti:** migrirati Vitest/Vite toolchain na kompatibilne verzije, ažurirati ESLint/Next lint ekosistem i uvesti CI politiku za `npm audit`.
-- **E2E automatizacija:** uključiti Playwright testove u CI (sa seed bazom i fiksnim test podacima) i proširiti pokriće (pozajmica/razduženje, rezervacije, admin tokovi).
+- **Proširenje E2E pokrića:** pozajmica/razduženje, rezervacije, admin tokovi i 2FA (trenutno javni katalog + prijava/profil).
 - **Cron raspored:** precizniji raspored (npr. svakih 15 minuta za podsetnike/isteke, dnevno za retenciju) kroz sistemski cron ili poseban scheduler kontejner.
 - **Produkcioni hardening:** provera TLS konfiguracije, `DB_SSL`, security headera na proxy nivou, rotacija tajni i ograničenje mrežnog pristupa `/api/cron` i bazi.
 

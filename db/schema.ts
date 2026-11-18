@@ -21,7 +21,6 @@ import {
   jsonb,
   uniqueIndex,
   index,
-  real,
 } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
 

@@ -1,5 +1,5 @@
 /** GET /api/admin/audit – pregled neizmenjivog audit loga (administrator). */
-import { and, count, desc, eq, gte, ilike, lte, sql, type SQL } from "drizzle-orm";
+import { and, count, desc, eq, gte, ilike, lte, type SQL } from "drizzle-orm";
 import { db } from "@/db";
 import { auditLogs, users } from "@/db/schema";
 import { requireUserWithPermission } from "@/lib/auth";

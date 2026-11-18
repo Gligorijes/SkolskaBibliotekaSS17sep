@@ -79,7 +79,21 @@ npm.cmd run dev
 
 Aplikacija: http://localhost:3000
 
-Provera: `npm.cmd run typecheck`, `npm.cmd test`, `npm.cmd run test:e2e` (uz pokrenut server), `npm.cmd run build`.
+Provera: `npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd test`, `npm.cmd run test:e2e` (uz pokrenut server), `npm.cmd run build`.
+
+### 5. Automatska provera (CI)
+
+`.github/workflows/ci.yml` na svaki push na `main` i na pull request pokreće: `typecheck`, `lint`, unit testove, migracije i seed na privremenoj PostgreSQL bazi, `build` i Playwright E2E. Ako E2E padne, izveštaj se čuva kao artefakt (`playwright-report`).
+
+Isti spisak se može pustiti lokalno:
+
+```powershell
+npm.cmd run typecheck
+npm.cmd run lint
+npm.cmd test
+npm.cmd run build
+npm.cmd run test:e2e
+```
 
 ### Testiranje sa telefona na istoj mreži (LAN)
 

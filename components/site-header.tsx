@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import { getCurrentUser } from "@/lib/auth";
 import { t } from "@/lib/i18n";
@@ -29,11 +28,13 @@ export async function SiteHeader({
           aria-label={t("library", script)}
         >
           <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white ring-1 ring-navy-100 transition duration-500 group-hover:-rotate-3 group-hover:ring-brand-300 dark:bg-navy-900 dark:ring-navy-700">
-            <Image
-              src="https://tehnika.edu.rs/wp-content/uploads/2025/11/cropped-cropped-cropped-WhatsApp-Image-2025-10-05-at-03.52.01_d862de99-1-1.png"
-              alt="Logo škole"
+            {/* eslint-disable-next-line @next/next/no-img-element -- CSP blokira inline stilove koje next/image ubacuje */}
+            <img
+              src="/skola-logo.png"
+              alt=""
               width={40}
               height={40}
+              aria-hidden
               className="h-9 w-9 rounded-lg object-contain transition duration-500 group-hover:scale-110"
             />
           </span>

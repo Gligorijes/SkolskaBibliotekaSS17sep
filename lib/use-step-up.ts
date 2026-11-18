@@ -18,7 +18,7 @@ export function useStepUpRequest() {
       setBusy(true);
       setError("");
       try {
-        let res = await fn();
+        const res = await fn();
         if (res.status === 403) {
           const body = await res.clone().json().catch(() => null);
           if (body?.stepUpRequired) {

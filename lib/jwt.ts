@@ -4,7 +4,7 @@
  * - kratkotrajni access token (15 min)
  * - podrška za rotaciju ključeva preko `kid` (vidi README)
  */
-import { SignJWT, jwtVerify, importPKCS8, importSPKI, type JWTPayload, type KeyLike } from "jose";
+import { SignJWT, jwtVerify, importPKCS8, importSPKI, type JWTPayload } from "jose";
 import { getEnv } from "./env";
 import type { Role } from "@/db/schema";
 
@@ -23,17 +23,12 @@ export type AccessTokenInput = Pick<
   "sub" | "role" | "email" | "memberNumber" | "mustChangePassword" | "twoFactorEnabled" | "sessionId"
 >;
 
-let privateKey: KeyLike | null = null;
-let publicKey: KeyLike | null = null;
-
 async function keys() {
   const env = getEnv();
   // bez keširanja za testove sa različitim ključevima
-  const priv = await importPKCS8(env.JWT_PRIVATE_KEY, "EdDSA");
-  const pub = await importSPKI(env.JWT_PUBLIC_KEY, "EdDSA");
-  privateKey = priv;
-  publicKey = pub;
-  return { privateKey: priv, publicKey: pub };
+  const privateKey = await importPKCS8(env.JWT_PRIVATE_KEY, "EdDSA");
+  const publicKey = await importSPKI(env.JWT_PUBLIC_KEY, "EdDSA");
+  return { privateKey, publicKey };
 }
 
 function pemToBase64url(pem: string): string {

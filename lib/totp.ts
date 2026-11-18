@@ -6,7 +6,7 @@ import { authenticator } from "otplib";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { twoFactorBackupCodes, type User } from "@/db/schema";
-import { decryptField, sha256 } from "./crypto";
+import { decryptField } from "./crypto";
 import { verifyPassword } from "./password";
 
 authenticator.options = { window: 1, digits: 6 };

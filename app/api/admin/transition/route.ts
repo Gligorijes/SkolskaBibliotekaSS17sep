@@ -3,7 +3,7 @@ import { requireUserWithPermission } from "@/lib/auth";
 import { hasRecentStepUp } from "@/lib/step-up";
 import { executeTransition } from "@/services/year-transition";
 import { apiError, stepUpResponse } from "@/lib/api";
-import { eq, desc } from "drizzle-orm";
+import { desc } from "drizzle-orm";
 import { db } from "@/db";
 import { operationSnapshots } from "@/db/schema";
 

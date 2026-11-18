@@ -60,7 +60,6 @@ export default async function BookDetail({ params }: { params: Promise<{ id: str
   if (!book) {
     return (
       <EmptyState
-        script={script}
         title={display("Knjiga nije pronađena.", script)}
         description={display("Možda je otpisana ili je link pogrešan.", script)}
         actionHref="/katalog"
@@ -75,14 +74,25 @@ export default async function BookDetail({ params }: { params: Promise<{ id: str
   const availableCount = copies.filter((c) => c.status === "available").length;
   const hasAvailable = availableCount > 0;
 
-  const similar = book.category
+  // Prvo ista oblast; ako je nema dovoljno, isti jezik — da sekcija nikad ne bude prazna.
+  const notDiscarded = and(isNull(books.discardedAt), ne(books.id, id));
+  let similar = book.category
     ? await db
         .select()
         .from(books)
-        .where(and(eq(books.category, book.category), isNull(books.discardedAt), ne(books.id, id)))
+        .where(and(notDiscarded, eq(books.category, book.category)))
         .orderBy(desc(books.createdAt))
         .limit(4)
     : [];
+  const sameCategory = similar.length > 0;
+  if (!sameCategory) {
+    similar = await db
+      .select()
+      .from(books)
+      .where(book.language ? and(notDiscarded, eq(books.language, book.language)) : notDiscarded)
+      .orderBy(desc(books.createdAt))
+      .limit(4);
+  }
   const similarCounts = await countsFor(similar.map((b) => b.id));
 
   const cta = user ? (
@@ -238,7 +248,9 @@ export default async function BookDetail({ params }: { params: Promise<{ id: str
       {similar.length > 0 && (
         <section aria-labelledby="slicne" className="reveal">
           <div className="mb-4">
-            <p className="eyebrow">{display("Iz iste oblasti", script)}</p>
+            <p className="eyebrow">
+              {sameCategory ? display("Iz iste oblasti", script) : display("Možda vas zanima", script)}
+            </p>
             <h2 id="slicne" className="section-title mt-1">{display("Slične knjige", script)}</h2>
           </div>
           <div className="stagger grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 lg:grid-cols-4">

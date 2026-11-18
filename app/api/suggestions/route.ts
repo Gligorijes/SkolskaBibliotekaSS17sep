@@ -1,5 +1,5 @@
 /** GET/POST /api/suggestions – predlozi za nabavku knjiga. */
-import { desc, eq, count } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { purchaseSuggestions } from "@/db/schema";
 import { requireAuth } from "@/lib/auth";

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Button } from "./ui/button";
-import { Input, Label } from "./ui/input";
+import { Label } from "./ui/input";
 import { display, type Script } from "@/lib/translit";
 
 const types = [

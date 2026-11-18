@@ -8,7 +8,6 @@ import { requireUserWithPermission } from "@/lib/auth";
 import { hasRecentStepUp } from "@/lib/step-up";
 import { apiError, stepUpResponse } from "@/lib/api";
 import { analyzeImport, previewImport, bookValuesFromRow, BOOK_IMPORT_FIELDS, type ColumnMapping } from "@/services/import";
-import { searchKey } from "@/lib/translit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -159,7 +158,7 @@ export async function POST(req: Request) {
 
 export async function GET(req: Request) {
   try {
-    const user = await requireUserWithPermission("users:import");
+    await requireUserWithPermission("users:import");
     const url = new URL(req.url);
 
     if (url.searchParams.get("history") === "1") {

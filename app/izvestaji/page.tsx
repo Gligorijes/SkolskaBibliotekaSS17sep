@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { and, count, desc, eq, gte, isNull, lt, sql } from "drizzle-orm";
+import { and, count, desc, eq, isNull, lt, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { books, bookCopies, loans, users, reservations } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";

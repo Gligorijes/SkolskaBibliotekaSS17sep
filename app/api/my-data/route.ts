@@ -1,7 +1,7 @@
 /** GET /api/my-data – svi podaci koje sistem čuva o prijavljenom korisniku (ZZPL čl. 15). */
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
-import { users, loans, reservations, purchaseSuggestions, bookCopies, books, auditLogs } from "@/db/schema";
+import { loans, reservations, purchaseSuggestions, bookCopies, books, auditLogs } from "@/db/schema";
 import { requireAuth } from "@/lib/auth";
 
 export const runtime = "nodejs";

@@ -1,0 +1,93 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Provera (typecheck, lint, testovi, build, E2E)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: biblioteka
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgres://sb_app:promeni_me_app@127.0.0.1:5432/biblioteka
+      DATABASE_URL_MIGRATIONS: postgres://sb_migrate:promeni_me_migracije@127.0.0.1:5432/biblioteka
+      DB_SSL: "false"
+      APP_URL: http://localhost:3000
+      CRON_SECRET: ci-cron-secret-nije-za-produkciju
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instaliraj zavisnosti
+        run: npm ci
+
+      - name: Pripremi bazu (role i prava)
+        run: >-
+          PGPASSWORD=postgres psql
+          -h 127.0.0.1 -U postgres -d biblioteka
+          -v ON_ERROR_STOP=1
+          -f scripts/postgres-init.sql
+
+      - name: Generiši lokalne tajne (JWT, enkripcija)
+        run: node scripts/generate-env.mjs
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Unit testovi
+        run: npm test
+
+      - name: Migracije
+        run: npm run db:migrate
+
+      - name: Seed test podataka
+        run: npm run db:seed
+
+      - name: Build
+        run: npm run build
+
+      - name: Instaliraj Playwright browser
+        run: npx playwright install --with-deps chromium
+
+      - name: E2E testovi
+        run: npm run test:e2e
+
+      - name: Sačuvaj Playwright izveštaj
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7

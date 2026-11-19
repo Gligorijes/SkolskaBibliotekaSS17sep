@@ -19,7 +19,7 @@ export async function SiteHeader({
     <header className="header-elevate sticky top-0 z-40 border-b border-navy-200/80 bg-white/95 backdrop-blur dark:border-navy-800 dark:bg-navy-950/95">
       {/* Tanka brend linija na vrhu */}
       <div aria-hidden className="h-1 w-full bg-brand-600" />
-      <div className="mx-auto flex max-w-7xl items-center gap-4 px-4 py-3">
+      <div className="mx-auto flex max-w-7xl items-center gap-2 px-3 py-2.5 sm:gap-3 sm:px-4">
         <Link
           href="/"
           className="group flex min-w-0 items-center gap-2.5 rounded-xl focus-visible:outline-none"
@@ -37,18 +37,19 @@ export async function SiteHeader({
             />
           </span>
           <span className="min-w-0">
-            <span className="block truncate font-display text-sm font-bold leading-tight text-navy-900 dark:text-navy-50">
+            <span className="hidden truncate font-display text-sm font-bold leading-tight text-navy-900 sm:block dark:text-navy-50">
               {t("schoolName", script)}
             </span>
-            <span className="mt-0.5 block text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-700 dark:text-brand-300">
+            <span className="block truncate font-display text-[13px] font-bold leading-tight text-navy-900 sm:hidden dark:text-navy-50">
+              {t("library", script)}
+            </span>
+            <span className="mt-0.5 hidden truncate text-[10px] font-semibold uppercase tracking-[0.12em] text-brand-700 sm:block sm:text-[11px] sm:tracking-[0.14em] dark:text-brand-300">
               {t("library", script)}
             </span>
           </span>
         </Link>
 
-        <DesktopNav script={script} role={user?.role} />
-
-        <div className="ml-auto flex items-center gap-1.5 md:ml-2">
+        <div className="ml-auto flex items-center gap-1 sm:gap-1.5">
           {(user?.role === "librarian" || user?.role === "admin") && (
             <div className="flex items-center gap-1.5">
               <Link
@@ -88,6 +89,13 @@ export async function SiteHeader({
               {t("login", script)}
             </Link>
           )}
+        </div>
+      </div>
+
+      {/* Navigacija u sopstvenom redu na desktopu — stavke ostaju u jednom redu bez prelamanja. */}
+      <div className="hidden border-t border-navy-100/80 md:block dark:border-navy-800/80">
+        <div className="mx-auto max-w-7xl px-2">
+          <DesktopNav script={script} role={user?.role} />
         </div>
       </div>
     </header>

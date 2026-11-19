@@ -15,7 +15,8 @@ test("ulaz ka upravljanju fondom je vidljiv posle prijave", async ({ browser }) 
       const link = page.getByRole("link", { name: "Upravljanje fondom" }).first();
       await expect(link).toBeVisible();
       await link.click();
-      await expect(page.getByRole("heading", { level: 1, name: /Upravljanje fondom/ })).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1, name: "Knjige" })).toBeVisible();
+      await expect(page.getByText("Upravljanje fondom", { exact: true })).toBeVisible();
       await expect(page.getByRole("button", { name: "Dodaj knjigu" })).toBeVisible();
     } finally {
       await context.close();
@@ -34,7 +35,8 @@ test("ručno upravljanje fondom: unos, izmena i dodavanje primerka", async ({ pa
   let id: string | undefined;
   try {
     await page.goto("/bibliotekar/knjige");
-    await expect(page.getByRole("heading", { level: 1, name: /Upravljanje fondom/ })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Knjige" })).toBeVisible();
+    await expect(page.getByText("Upravljanje fondom", { exact: true })).toBeVisible();
 
     const obrazac = page.locator("form.card").first();
     await obrazac.getByLabel("Naslov").fill(naslov);

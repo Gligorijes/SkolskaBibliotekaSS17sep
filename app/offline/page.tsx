@@ -12,7 +12,7 @@ export default async function OfflinePage() {
     <div className="mx-auto max-w-md py-12 text-center">
       <div className="mb-4 text-5xl" aria-hidden>📡</div>
       <h1 className="text-2xl font-bold">{display("Nema konekcije", script)}</h1>
-      <p className="mt-3 text-slate-600 dark:text-slate-300">
+      <p className="mt-3 text-navy-600 dark:text-navy-300">
         {display("Trenutno ste bez internet konekcije. Poslednje posećene stranice kataloga mogu biti dostupne offline.", script)}
       </p>
       <Link href="/katalog" className="btn mt-6 bg-school-700 text-white">
@@ -21,3 +21,4 @@ export default async function OfflinePage() {
     </div>
   );
 }
+

@@ -62,7 +62,7 @@ export function RetentionPanel({ script }: { script: Script }) {
 
       <section className="card p-5 text-sm">
         <h2 className="text-lg font-bold">{display("Politika čuvanja", script)}</h2>
-        <ul className="mt-3 list-inside list-disc space-y-1 text-slate-600 dark:text-slate-300">
+        <ul className="mt-3 list-inside list-disc space-y-1 text-navy-600 dark:text-navy-300">
           <li>{display("Istorija pozajmica: 5 godina, zatim anonimizacija identiteta.", script)}</li>
           <li>{display("Audit log: 5 godina (nepromenljiv).", script)}</li>
           <li>{display("Sesije i tokeni: do isteka (30 dana / 1 sat).", script)}</li>
@@ -82,8 +82,8 @@ export function RetentionPanel({ script }: { script: Script }) {
             [display("Stare sesije", script), status.oldSessions],
           ].map(([label, value]) => (
             <div key={String(label)} className="card p-4">
-              <p className="text-2xl font-bold text-school-700 dark:text-school-300">{value}</p>
-              <p className="text-xs text-slate-500">{label}</p>
+              <p className="text-2xl font-bold text-brand-700 dark:text-brand-300">{value}</p>
+              <p className="text-xs text-navy-500 dark:text-navy-400">{label}</p>
             </div>
           ))}
         </section>
@@ -91,7 +91,7 @@ export function RetentionPanel({ script }: { script: Script }) {
 
       <section className="card p-5">
         <h2 className="text-lg font-bold">{display("Pokreni retenciju", script)}</h2>
-        <p className="mt-1 text-sm text-slate-500">
+        <p className="mt-1 text-sm text-navy-500 dark:text-navy-400">
           {display("Operacija je nepovratna i zahteva ponovnu potvrdu identiteta.", script)}
         </p>
         <Button className="mt-4" variant="danger" onClick={run} disabled={busy}>

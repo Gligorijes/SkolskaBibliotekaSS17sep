@@ -8,10 +8,11 @@ export default async function RequestsPage() {
   return (
     <div className="mx-auto max-w-2xl space-y-5">
       <h1 className="text-2xl font-bold">{display("Zahtev za ostvarivanje prava", script)}</h1>
-      <p className="text-sm text-slate-600 dark:text-slate-300">
+      <p className="text-sm text-navy-600 dark:text-navy-300">
         {display("Pravo na pristup, ispravku, brisanje, ograničenje obrade i prigovor. Odgovor se daje u roku od 30 dana.", script)}
       </p>
       <DataRequestForm script={script} />
     </div>
   );
 }
+

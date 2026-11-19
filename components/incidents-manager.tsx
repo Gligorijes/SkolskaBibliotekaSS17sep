@@ -127,8 +127,8 @@ export function IncidentsManager({ script }: { script: Script }) {
 
       <section className="card divide-y overflow-hidden">
         <h2 className="p-5 text-lg font-bold">{display("Registar incidenata", script)}</h2>
-        {loading && <p className="p-5 text-sm text-slate-500">{display("Učitava se...", script)}</p>}
-        {!loading && items.length === 0 && <p className="p-5 text-sm text-slate-500">{display("Nema incidenata.", script)}</p>}
+        {loading && <p className="p-5 text-sm text-navy-500 dark:text-navy-400">{display("Učitava se...", script)}</p>}
+        {!loading && items.length === 0 && <p className="p-5 text-sm text-navy-500 dark:text-navy-400">{display("Nema incidenata.", script)}</p>}
         {items.map((i) => (
           <div key={i.id} className="space-y-2 p-4 text-sm">
             <div className="flex flex-wrap justify-between gap-2">
@@ -136,10 +136,10 @@ export function IncidentsManager({ script }: { script: Script }) {
               <span className="text-xs rounded bg-slate-200 px-2 py-1 dark:bg-slate-700">{statusLabel(i.status, script)}</span>
             </div>
             <p>{i.description}</p>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-navy-500 dark:text-navy-400">
               {display("Kategorije", script)}: {i.dataCategories} · {display("Pogođenih", script)}: {i.affectedCount}
             </p>
-            {i.measures && <p className="text-xs text-slate-500">{display("Mere", script)}: {i.measures}</p>}
+            {i.measures && <p className="text-xs text-navy-500 dark:text-navy-400">{display("Mere", script)}: {i.measures}</p>}
             <div className="flex flex-wrap gap-2">
               {i.status !== "resolved" && i.status !== "closed" && (
                 <Button variant="outline" size="sm" onClick={() => updateStatus(i.id, "in_progress")}>

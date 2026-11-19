@@ -25,7 +25,7 @@ export function StepUpPrompt({
   return (
     <div className="rounded-2xl border-2 border-gold-400 bg-gold-50 p-4 dark:bg-amber-950/40">
       <h3 className="font-bold">{display("Ponovna potvrda identiteta", script)}</h3>
-      <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+      <p className="mt-1 text-sm text-navy-600 dark:text-navy-300">
         {display("Unesite lozinku ili jednokratni kod iz aplikacije. Potvrda važi 5 minuta.", script)}
       </p>
       <form

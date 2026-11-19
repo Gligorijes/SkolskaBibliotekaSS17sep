@@ -11,7 +11,7 @@ export default async function PrivacyPage() {
   return (
     <article className="mx-auto max-w-3xl space-y-6 text-sm leading-relaxed">
       <h1 className="text-3xl font-bold">{d("Politika privatnosti i obaveštenje o obradi podataka")}</h1>
-      <p className="text-slate-500">{d("Poslednje ažuriranje: 2026. godina. Dokument je nacrt koji škola treba da pregleda sa licem za zaštitu podataka.")}</p>
+      <p className="text-navy-500 dark:text-navy-400">{d("Poslednje ažuriranje: 2026. godina. Dokument je nacrt koji škola treba da pregleda sa licem za zaštitu podataka.")}</p>
 
       <section className="card p-5">
         <h2 className="mb-2 text-lg font-bold">{d("1. Ko je rukovalac")}</h2>
@@ -52,3 +52,4 @@ export default async function PrivacyPage() {
     </article>
   );
 }
+

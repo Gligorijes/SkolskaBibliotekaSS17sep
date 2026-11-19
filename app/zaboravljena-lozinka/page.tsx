@@ -9,13 +9,14 @@ export default async function ForgotPage() {
   return (
     <div className="mx-auto max-w-md py-8">
       <h1 className="mb-2 text-2xl font-bold">{display("Zaboravljena lozinka", script)}</h1>
-      <p className="mb-5 text-sm text-slate-500">
+      <p className="mb-5 text-sm text-navy-500 dark:text-navy-400">
         {display("Poslaćemo link za promenu lozinke na vaš školski email. Link važi 1 sat.", script)}
       </p>
       <ForgotPasswordForm script={script} />
-      <Link href="/prijava" className="mt-4 inline-block text-sm text-school-700 hover:underline dark:text-school-300">
+      <Link href="/prijava" className="mt-4 inline-block text-sm text-brand-700 hover:underline dark:text-brand-300">
         ← {display("Nazad na prijavu", script)}
       </Link>
     </div>
   );
 }
+

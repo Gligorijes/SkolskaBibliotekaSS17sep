@@ -45,9 +45,9 @@ export default async function AboutPage() {
         <address className="mt-3 not-italic text-sm leading-relaxed">
           {display("Srednja škola „17. septembar“", script)}<br />
           {display("Vuka Karadžića 19, 14224 Lajkovac", script)}<br />
-          <a href="tel:+381143431145" className="text-school-700 hover:underline dark:text-school-300">+381 (14) 3431-145</a><br />
-          <a href="mailto:skolalajkovac@gmail.com" className="text-school-700 hover:underline dark:text-school-300">skolalajkovac@gmail.com</a><br />
-          <a href="https://tehnika.edu.rs/" target="_blank" rel="noopener noreferrer" className="text-school-700 hover:underline dark:text-school-300">tehnika.edu.rs ↗</a>
+          <a href="tel:+381143431145" className="text-brand-700 hover:underline dark:text-brand-300">+381 (14) 3431-145</a><br />
+          <a href="mailto:skolalajkovac@gmail.com" className="text-brand-700 hover:underline dark:text-brand-300">skolalajkovac@gmail.com</a><br />
+          <a href="https://tehnika.edu.rs/" target="_blank" rel="noopener noreferrer" className="text-brand-700 hover:underline dark:text-brand-300">tehnika.edu.rs ↗</a>
         </address>
         <div className="mt-4 flex flex-wrap gap-3 text-sm">
           <a href="https://instagram.com/srednjaskolalajkovac" target="_blank" rel="noopener noreferrer" className="hover:underline">Instagram</a>
@@ -98,3 +98,4 @@ export default async function AboutPage() {
     </div>
   );
 }
+

@@ -100,7 +100,7 @@ export function TwoFactorPanel({ script, enabled }: { script: Script; enabled: b
   return (
     <section className="card space-y-4 p-5">
       <h2 className="text-lg font-bold">{display("Dvofaktorska autentikacija", script)}</h2>
-      <p className="text-sm text-slate-500">
+      <p className="text-sm text-navy-500 dark:text-navy-400">
         {display("Obavezna za administratore i bibliotekare. Preporučena svim korisnicima.", script)}
       </p>
       {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950 dark:text-red-200">{display(error, script)}</p>}

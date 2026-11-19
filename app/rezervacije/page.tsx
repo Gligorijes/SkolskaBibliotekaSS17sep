@@ -49,7 +49,7 @@ export default async function ReservationsPage() {
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-3">
-                <span className="rounded-full bg-school-50 px-2.5 py-1 text-xs text-school-800 dark:bg-slate-800 dark:text-school-200">
+                <span className="rounded-full bg-brand-50 px-2.5 py-1 text-xs text-brand-700 dark:bg-navy-800 dark:text-brand-300">
                   {display(statusLabels[reservation.status] ?? reservation.status, script)}
                 </span>
                 {(reservation.status === "waiting" || reservation.status === "ready") && (
@@ -63,3 +63,4 @@ export default async function ReservationsPage() {
     </div>
   );
 }
+

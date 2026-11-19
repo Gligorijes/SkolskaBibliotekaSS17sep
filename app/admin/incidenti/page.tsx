@@ -17,11 +17,11 @@ export default async function IncidentiPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">{display("Registar incidenata", script)}</h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-sm text-navy-500 dark:text-navy-400">
             {display("Evidencija povreda podataka o ličnosti prema članovima 33. i 34. ZZPL-a.", script)}
           </p>
         </div>
-        <Link href="/admin" className="text-sm text-school-700 underline dark:text-school-300">
+        <Link href="/admin" className="text-sm link-brand">
           ← {display("Nazad na administraciju", script)}
         </Link>
       </div>
@@ -29,3 +29,5 @@ export default async function IncidentiPage() {
     </div>
   );
 }
+
+

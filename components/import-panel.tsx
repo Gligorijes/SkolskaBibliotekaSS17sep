@@ -165,7 +165,7 @@ export function ImportPanel({ script }: { script: Script }) {
 
       <section className="card p-5">
         <h2 className="text-lg font-bold">{display("Uvoz knjiga", script)}</h2>
-        <p className="mt-1 text-sm text-slate-500">
+        <p className="mt-1 text-sm text-navy-500 dark:text-navy-400">
           {display("Podržani formati: CSV i XLSX. Zaglavlja se mogu ručno mapirati pre uvoza.", script)}
         </p>
         <div className="mt-4">
@@ -197,7 +197,7 @@ export function ImportPanel({ script }: { script: Script }) {
       {analysis && (
         <section className="card p-5">
           <h2 className="text-lg font-bold">{display("Mapiranje kolona", script)}</h2>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-xs text-navy-500 dark:text-navy-400">
             {display("Obavezno je mapirati naslov i autore. Ostala polja su opciona.", script)}
           </p>
           <div className="mt-3 space-y-2">
@@ -205,7 +205,7 @@ export function ImportPanel({ script }: { script: Script }) {
               <div key={h.key} className="grid gap-2 sm:grid-cols-[1fr_1fr] sm:items-center">
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium">{h.label}</p>
-                  <p className="truncate text-xs text-slate-500">
+                  <p className="truncate text-xs text-navy-500 dark:text-navy-400">
                     {analysis.sampleRows.map((r) => r[h.key]).filter(Boolean).slice(0, 2).join(" · ") || "—"}
                   </p>
                 </div>
@@ -237,15 +237,15 @@ export function ImportPanel({ script }: { script: Script }) {
           <div className="mt-3 grid grid-cols-3 gap-3 text-sm">
             <div className="rounded-xl bg-school-50 p-3 dark:bg-slate-800">
               <p className="text-xl font-bold">{preview.total}</p>
-              <p className="text-xs text-slate-500">{display("Redova ukupno", script)}</p>
+              <p className="text-xs text-navy-500 dark:text-navy-400">{display("Redova ukupno", script)}</p>
             </div>
             <div className="rounded-xl bg-emerald-50 p-3 dark:bg-emerald-950/40">
               <p className="text-xl font-bold">{preview.valid.length}</p>
-              <p className="text-xs text-slate-500">{display("Važećih", script)}</p>
+              <p className="text-xs text-navy-500 dark:text-navy-400">{display("Važećih", script)}</p>
             </div>
             <div className="rounded-xl bg-red-50 p-3 dark:bg-red-950/40">
               <p className="text-xl font-bold">{preview.errors.length}</p>
-              <p className="text-xs text-slate-500">{display("Grešaka", script)}</p>
+              <p className="text-xs text-navy-500 dark:text-navy-400">{display("Grešaka", script)}</p>
             </div>
           </div>
           {preview.sanitizedCount > 0 && (
@@ -264,7 +264,7 @@ export function ImportPanel({ script }: { script: Script }) {
             {preview.valid.slice(0, 20).map((r, i) => (
               <div key={i} className="flex flex-wrap justify-between gap-2 py-2">
                 <span>{r.title}</span>
-                <span className="text-xs text-slate-500">{r.authors}{r.isbn ? ` · ${r.isbn}` : ""}</span>
+                <span className="text-xs text-navy-500 dark:text-navy-400">{r.authors}{r.isbn ? ` · ${r.isbn}` : ""}</span>
               </div>
             ))}
           </div>
@@ -288,7 +288,7 @@ export function ImportPanel({ script }: { script: Script }) {
           <Button className="mt-4" variant="gold" onClick={commit} disabled={busy || preview.valid.length === 0}>
             {busy ? display("Čekam potvrdu...", script) : display(`Uvezi ${preview.valid.length} knjiga`, script)}
           </Button>
-          <p className="mt-2 text-xs text-slate-500">
+          <p className="mt-2 text-xs text-navy-500 dark:text-navy-400">
             {display("Za upis je obavezna ponovna potvrda identiteta. Uvoz se može poništiti u roku od 24h.", script)}
           </p>
         </section>
@@ -299,7 +299,7 @@ export function ImportPanel({ script }: { script: Script }) {
           <h2 className="text-lg font-bold">{display("Istorija uvoza", script)}</h2>
           <div className="mt-3 overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="text-left text-xs text-slate-500">
+              <thead className="text-left text-xs text-navy-500 dark:text-navy-400">
                 <tr>
                   <th className="p-2">{display("Fajl", script)}</th>
                   <th className="p-2">{display("Datum", script)}</th>

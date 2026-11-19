@@ -47,9 +47,9 @@ export function QuickLoan({ script }: { script: Script }) {
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2 text-sm font-medium">
         <Step n={1} active={!member} done={!!member} label={display("Članska kartica", script)} />
-        <span aria-hidden className="text-slate-300">→</span>
+        <span aria-hidden className="text-navy-300">→</span>
         <Step n={2} active={!!member && !barcode} done={!!barcode} label={display("Barkod knjige", script)} />
-        <span aria-hidden className="text-slate-300">→</span>
+        <span aria-hidden className="text-navy-300">→</span>
         <Step n={3} active={!!member && !!barcode} done={false} label={display("Potvrda", script)} />
       </div>
 
@@ -74,7 +74,7 @@ function Step({ n, active, done, label }: { n: number; active: boolean; done: bo
     <span
       aria-current={active ? "step" : undefined}
       aria-label={`${n}. ${label} – ${done ? "završeno" : active ? "trenutno" : "predstojeći"}`}
-      className={`flex items-center gap-1 rounded-full px-2 py-1 text-xs ${active ? "bg-school-700 text-white" : done ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200" : "bg-slate-100 text-slate-500 dark:bg-slate-800"}`}>
+      className={`flex items-center gap-1 rounded-full px-2 py-1 text-xs ${active ? "bg-school-700 text-white" : done ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200" : "bg-slate-100 text-navy-500 dark:text-navy-400 dark:bg-slate-800"}`}>
       {done ? "✓" : n}. <span aria-hidden>{label}</span>
     </span>
   );

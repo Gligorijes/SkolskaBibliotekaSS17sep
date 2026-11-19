@@ -19,7 +19,7 @@ export async function SiteHeader({
     <header className="header-elevate sticky top-0 z-40 border-b border-navy-200/80 bg-white/95 backdrop-blur dark:border-navy-800 dark:bg-navy-950/95">
       {/* Tanka brend linija na vrhu */}
       <div aria-hidden className="h-1 w-full bg-brand-600" />
-      <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-2.5">
+      <div className="mx-auto flex max-w-7xl items-center gap-4 px-4 py-3">
         <Link
           href="/"
           className="group flex min-w-0 items-center gap-2.5 rounded-xl focus-visible:outline-none"

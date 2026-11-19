@@ -54,7 +54,7 @@ export default async function ProfilePage() {
 
   return (
     <div className="stagger mx-auto max-w-3xl space-y-6">
-      <h1 className="font-display text-3xl font-bold tracking-tight">{display("Moj profil", script)}</h1>
+      <h1 className="page-title">{display("Moj profil", script)}</h1>
 
       <section className="card p-5">
         <dl className="grid gap-4 sm:grid-cols-2">
@@ -67,7 +67,7 @@ export default async function ProfilePage() {
             [display("Uloga", script), uloga],
           ].map(([label, value]) => (
             <div key={label}>
-              <dt className="text-xs text-slate-500">{label}</dt>
+              <dt className="text-xs text-navy-500 dark:text-navy-400">{label}</dt>
               <dd className="font-medium">{value}</dd>
             </div>
           ))}
@@ -81,7 +81,7 @@ export default async function ProfilePage() {
               <IdCard size={19} className="text-brand-500" aria-hidden />
               {display("Članska kartica", script)}
             </h2>
-            <p className="mt-0.5 text-sm text-slate-500 dark:text-navy-400">
+            <p className="mt-0.5 text-sm text-navy-500 dark:text-navy-400">
               {display("Prikažite QR kod bibliotekaru pri pozajmici.", script)}
             </p>
           </div>
@@ -172,7 +172,7 @@ export default async function ProfilePage() {
           <Link href="/moji-podaci"><Button variant="outline" size="sm">{display("Moji podaci", script)}</Button></Link>
           <Link href="/zahtevi"><Button variant="outline" size="sm">{display("Zahtevi za podatke", script)}</Button></Link>
         </div>
-        <p className="mt-4 text-sm text-slate-500">
+        <p className="mt-4 text-sm text-navy-500 dark:text-navy-400">
           {display("Aktivnih uređaja", script)}: {activeSessions.length}
         </p>
         <form action="/api/auth/sessions/logout-all" method="post">
@@ -182,3 +182,4 @@ export default async function ProfilePage() {
     </div>
   );
 }
+

@@ -98,21 +98,21 @@ export function YearTransition({ script }: { script: Script }) {
             <h2 className="text-lg font-bold">
               {display("Prelazak", script)}: {preview.fromYear} → {preview.toYear}
             </h2>
-            <p className="mt-1 text-sm text-slate-500">
+            <p className="mt-1 text-sm text-navy-500 dark:text-navy-400">
               {display("Ovo je pregled. Promene se vrše samo nakon potvrde uz ponovnu prijavu.", script)}
             </p>
             <div className="mt-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
               <div className="rounded-xl bg-school-50 p-3 dark:bg-slate-800">
                 <p className="text-xl font-bold">{preview.promoted.length}</p>
-                <p className="text-xs text-slate-500">{display("Prelaze u viši razred", script)}</p>
+                <p className="text-xs text-navy-500 dark:text-navy-400">{display("Prelaze u viši razred", script)}</p>
               </div>
               <div className="rounded-xl bg-gold-50 p-3 dark:bg-amber-950/50">
                 <p className="text-xl font-bold">{preview.graduating.length}</p>
-                <p className="text-xs text-slate-500">{display("Završavaju školovanje", script)}</p>
+                <p className="text-xs text-navy-500 dark:text-navy-400">{display("Završavaju školovanje", script)}</p>
               </div>
               <div className="rounded-xl bg-red-50 p-3 dark:bg-red-950/50">
                 <p className="text-xl font-bold">{preview.warnings.length}</p>
-                <p className="text-xs text-slate-500">{display("Upozorenja", script)}</p>
+                <p className="text-xs text-navy-500 dark:text-navy-400">{display("Upozorenja", script)}</p>
               </div>
             </div>
             <Button className="mt-4" variant="gold" onClick={execute} disabled={busy}>
@@ -123,11 +123,11 @@ export function YearTransition({ script }: { script: Script }) {
           <section className="card p-5">
             <h2 className="text-lg font-bold">{display("Učenici koje prelaze", script)}</h2>
             <div className="mt-3 max-h-72 overflow-y-auto divide-y text-sm">
-              {preview.promoted.length === 0 && <p className="py-3 text-slate-500">{display("Nema učenika za prelazak.", script)}</p>}
+              {preview.promoted.length === 0 && <p className="py-3 text-navy-500 dark:text-navy-400">{display("Nema učenika za prelazak.", script)}</p>}
               {preview.promoted.map((p) => (
                 <div key={p.id} className="flex justify-between gap-3 py-2">
                   <span>{p.name}</span>
-                  <span className="text-slate-500">{p.from} → {p.to}</span>
+                  <span className="text-navy-500 dark:text-navy-400">{p.from} → {p.to}</span>
                 </div>
               ))}
             </div>
@@ -135,7 +135,7 @@ export function YearTransition({ script }: { script: Script }) {
 
           <section className="card p-5">
             <h2 className="text-lg font-bold">{display("Maturanti", script)}</h2>
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="mt-1 text-xs text-navy-500 dark:text-navy-400">
               {display("Arhiviraju se samo ako su vratili sve knjige.", script)}
             </p>
             <div className="mt-3 max-h-72 overflow-y-auto divide-y text-sm">
@@ -168,14 +168,14 @@ export function YearTransition({ script }: { script: Script }) {
       <section className="card p-5">
         <h2 className="text-lg font-bold">{display("Istorija prelazaka (undo 24h)", script)}</h2>
         <div className="mt-3 divide-y text-sm">
-          {snapshots.length === 0 && <p className="py-3 text-slate-500">{display("Nema zabeleženih prelazaka.", script)}</p>}
+          {snapshots.length === 0 && <p className="py-3 text-navy-500 dark:text-navy-400">{display("Nema zabeleženih prelazaka.", script)}</p>}
           {snapshots.map((s) => {
             const expired = new Date(s.expiresAt) < new Date();
             const canUndo = !s.undoneAt && !expired;
             return (
               <div key={s.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
                 <span>{s.operation.replace("year_transition:", "")}</span>
-                <span className="text-xs text-slate-500">
+                <span className="text-xs text-navy-500 dark:text-navy-400">
                   {new Date(s.createdAt).toLocaleString("sr-RS")}
                 </span>
                 <Button

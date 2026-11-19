@@ -13,7 +13,7 @@ const MONTHS: Record<string, string> = {
 export function LoansChart({ data, script }: { data: Array<{ mesec: string; broj: number }>; script: Script }) {
   const rows = data.map((r) => ({ ...r, mesec: display(MONTHS[r.mesec] ?? r.mesec, script) }));
   if (!rows.length) {
-    return <p className="py-8 text-center text-sm text-slate-500">{display("Nema podataka.", script)}</p>;
+    return <p className="py-8 text-center text-sm text-navy-500 dark:text-navy-400">{display("Nema podataka.", script)}</p>;
   }
   return (
     <>

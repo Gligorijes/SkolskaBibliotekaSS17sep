@@ -83,8 +83,8 @@ export default async function IzvestajiPage() {
           [display("Rezervacije u redu", script), waitingReservations],
         ].map(([label, value]) => (
           <div key={String(label)} className="card p-4">
-            <p className="text-2xl font-bold text-school-700 dark:text-school-300">{value}</p>
-            <p className="text-xs text-slate-500">{label}</p>
+            <p className="text-2xl font-bold text-brand-700 dark:text-brand-300">{value}</p>
+            <p className="text-xs text-navy-500 dark:text-navy-400">{label}</p>
           </div>
         ))}
       </section>
@@ -111,7 +111,7 @@ export default async function IzvestajiPage() {
               return (
                 <div key={i} className="flex flex-wrap justify-between gap-2 py-2">
                   <span>{display(b.title, script)}</span>
-                  <span className="text-xs text-slate-500">{authors} · {b.total}×</span>
+                  <span className="text-xs text-navy-500 dark:text-navy-400">{authors} · {b.total}×</span>
                 </div>
               );
             })}
@@ -121,7 +121,7 @@ export default async function IzvestajiPage() {
         <section className="card p-5">
           <h2 className="text-lg font-bold">{display("Kašnjenja po odeljenjima", script)}</h2>
           <div className="mt-3 divide-y text-sm">
-            {overdueByDept.length === 0 && <p className="py-2 text-slate-500">{display("Nema kašnjenja.", script)}</p>}
+            {overdueByDept.length === 0 && <p className="py-2 text-navy-500 dark:text-navy-400">{display("Nema kašnjenja.", script)}</p>}
             {overdueByDept.map((r) => (
               <div key={r.department ?? "n/a"} className="flex justify-between py-2">
                 <span>{r.department ?? display("Bez odeljenja", script)}</span>
@@ -133,12 +133,13 @@ export default async function IzvestajiPage() {
 
         <section className="card p-5 text-sm">
           <h2 className="text-lg font-bold">{display("Napomena", script)}</h2>
-          <p className="mt-2 text-slate-600 dark:text-slate-300">
+          <p className="mt-2 text-navy-600 dark:text-navy-300">
             {display("Izveštaji ne sadrže osetljive podatke o ličnosti. Datumi su prikazani po zone Europe/Belgrade.", script)}
           </p>
-          <p className="mt-1 text-xs text-slate-500">{display("Ažurirano", script)}: {formatDate(new Date())}</p>
+          <p className="mt-1 text-xs text-navy-500 dark:text-navy-400">{display("Ažurirano", script)}: {formatDate(new Date())}</p>
         </section>
       </div>
     </div>
   );
 }
+

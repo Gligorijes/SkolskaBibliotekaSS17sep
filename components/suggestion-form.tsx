@@ -44,7 +44,7 @@ export function SuggestionForm({ script }: { script: Script }) {
       <div>
         <Label htmlFor="s-note">{display("Zašto želite ovu knjigu?", script)}</Label>
         <textarea id="s-note" className="input min-h-24" maxLength={2000} aria-describedby="s-note-count" value={form.note} onChange={set("note")} />
-        <p id="s-note-count" className="mt-1 text-right text-xs text-slate-500">{form.note.length}/2000</p>
+        <p id="s-note-count" className="mt-1 text-right text-xs text-navy-500 dark:text-navy-400">{form.note.length}/2000</p>
       </div>
       <Button type="submit" disabled={loading}>
         {loading ? display("Šaljem...", script) : display("Pošalji predlog", script)}

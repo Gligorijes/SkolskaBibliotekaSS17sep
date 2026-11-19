@@ -20,7 +20,7 @@ export default async function TwoFactorPage() {
     <div className="mx-auto max-w-2xl space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">{display("Bezbednost naloga", script)}</h1>
-        <Link href="/profil" className="text-sm text-school-700 underline dark:text-school-300">
+        <Link href="/profil" className="text-sm link-brand">
           ← {display("Nazad na profil", script)}
         </Link>
       </div>
@@ -28,3 +28,4 @@ export default async function TwoFactorPage() {
     </div>
   );
 }
+

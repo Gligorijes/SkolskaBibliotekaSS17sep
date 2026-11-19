@@ -79,7 +79,7 @@ export function SettingsPanel({ script }: { script: Script }) {
 
       <section className="card p-5">
         <h2 className="text-lg font-bold">{display("Pravila pozajmica", script)}</h2>
-        <p className="mt-1 text-sm text-slate-500">
+        <p className="mt-1 text-sm text-navy-500 dark:text-navy-400">
           {display("Izmena zahteva ponovnu potvrdu identiteta i upisuje se u audit log.", script)}
         </p>
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -131,7 +131,7 @@ export function SettingsPanel({ script }: { script: Script }) {
 
       <section className="card p-5">
         <h2 className="text-lg font-bold">{display("Dozvoljeni domeni za Google prijavu", script)}</h2>
-        <p className="mt-1 text-sm text-slate-500">
+        <p className="mt-1 text-sm text-navy-500 dark:text-navy-400">
           {display("Razdvojite domene zarezom. Samo postojeći nalozi sa ovih domena mogu da se prijave.", script)}
         </p>
         <div className="mt-4">
@@ -163,10 +163,10 @@ export function SettingsPanel({ script }: { script: Script }) {
           {items.filter((i) => i.key !== "loan_rules" && i.key !== "allowed_google_domains").map((i) => (
             <div key={i.key} className="flex flex-wrap justify-between gap-2 py-2">
               <code className="text-xs">{i.key}</code>
-              <span className="text-xs text-slate-500">{JSON.stringify(i.value)}</span>
+              <span className="text-xs text-navy-500 dark:text-navy-400">{JSON.stringify(i.value)}</span>
             </div>
           ))}
-          {items.length === 0 && <p className="py-3 text-slate-500">{display("Nema podešavanja.", script)}</p>}
+          {items.length === 0 && <p className="py-3 text-navy-500 dark:text-navy-400">{display("Nema podešavanja.", script)}</p>}
         </div>
       </section>
     </div>

@@ -37,7 +37,7 @@ export function QuickReturn({ script }: { script: Script }) {
   return (
     <div className="space-y-3">
       <Scanner script={script} label="Barkod primerka za razduženje" onScan={handle} disabled={loading} />
-      {loading && <p role="status" className="text-sm text-slate-500">{display("Vraćam...", script)}</p>}
+      {loading && <p role="status" className="text-sm text-navy-500 dark:text-navy-400">{display("Vraćam...", script)}</p>}
       {result && (
         <p role={result.ok ? "status" : "alert"} className={result.ok ? "status-ok" : "status-error"}>
           {result.text}

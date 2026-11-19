@@ -84,20 +84,20 @@ export function AuditViewer({ script }: { script: Script }) {
       {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950 dark:text-red-200">{display(error, script)}</p>}
 
       <div className="card divide-y overflow-hidden">
-        {loading && <p className="p-5 text-sm text-slate-500">{display("Učitava se...", script)}</p>}
-        {!loading && rows.length === 0 && <p className="p-5 text-sm text-slate-500">{display("Nema zapisa.", script)}</p>}
+        {loading && <p className="p-5 text-sm text-navy-500 dark:text-navy-400">{display("Učitava se...", script)}</p>}
+        {!loading && rows.length === 0 && <p className="p-5 text-sm text-navy-500 dark:text-navy-400">{display("Nema zapisa.", script)}</p>}
         {rows.map((r) => (
           <div key={r.id} className="p-4 text-sm">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-mono text-xs font-semibold text-school-700 dark:text-school-300">{r.action}</span>
-              <span className="text-xs text-slate-500">{formatDateTime(r.createdAt)}</span>
+              <span className="font-mono text-xs font-semibold text-brand-700 dark:text-brand-300">{r.action}</span>
+              <span className="text-xs text-navy-500 dark:text-navy-400">{formatDateTime(r.createdAt)}</span>
             </div>
-            <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
+            <p className="mt-1 text-xs text-navy-600 dark:text-navy-300">
               {r.actor ? `${r.actor.firstName} ${r.actor.lastName} (${r.actor.email})` : display("Sistem", script)}
               {r.entityType && ` · ${r.entityType}${r.entityId ? `: ${r.entityId}` : ""}`}
             </p>
             <button
-              className="mt-2 text-xs text-school-700 underline dark:text-school-300"
+              className="mt-2 text-xs link-brand"
               onClick={() => setExpanded(expanded === r.id ? null : r.id)}
             >
               {expanded === r.id ? display("Sakrij detalje", script) : display("Prikaži detalje", script)}
@@ -112,7 +112,7 @@ export function AuditViewer({ script }: { script: Script }) {
       </div>
 
       <div className="flex items-center justify-between text-sm">
-        <span className="text-slate-500">{display("Ukupno", script)}: {total}</span>
+        <span className="text-navy-500 dark:text-navy-400">{display("Ukupno", script)}: {total}</span>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
             {display("Prethodna", script)}

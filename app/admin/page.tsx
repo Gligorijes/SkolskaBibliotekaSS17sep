@@ -31,7 +31,7 @@ export default async function AdminPage() {
     return (
       <section className="card p-6">
         <h1 className="page-title">{display("Administracija je dostupna samo administratorima.", script)}</h1>
-        <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">
+        <p className="mt-3 text-sm text-navy-600 dark:text-navy-300">
           {display("Vratite se na", script)}{" "}
           <Link href="/" className="link-brand">{display("početnu stranicu", script)}</Link>
           {" "}{display("ili se", script)}{" "}
@@ -95,3 +95,5 @@ export default async function AdminPage() {
     </div>
   );
 }
+
+

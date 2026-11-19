@@ -87,7 +87,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
     <div className="space-y-6">
       <div className="stagger">
         <p className="eyebrow">{display("Fond biblioteke", script)}</p>
-        <h1 className="mt-1 font-display text-3xl font-bold tracking-tight">{t("catalog", script)}</h1>
+        <h1 className="page-title mt-1">{t("catalog", script)}</h1>
         <p className="mt-2 max-w-2xl text-sm text-navy-500 dark:text-navy-400">
           {display("Pretražite po naslovu, autoru ili ISBN-u i filtrirajte po dostupnosti.", script)}
         </p>
@@ -187,3 +187,4 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
     </div>
   );
 }
+

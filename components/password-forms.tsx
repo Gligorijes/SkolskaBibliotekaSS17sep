@@ -82,7 +82,7 @@ export function ResetPasswordForm({ script, token }: { script: Script; token: st
       <Label htmlFor="password">{display("Nova lozinka", script)}</Label>
       <Input id="password" type="password" autoComplete="new-password" required value={password}
         aria-describedby="password-hint" onChange={(e) => setPassword(e.target.value)} />
-      <p id="password-hint" className="text-xs text-slate-500">{display("Minimum 10 znakova, bar jedno slovo i jedan broj.", script)}</p>
+      <p id="password-hint" className="text-xs text-navy-500 dark:text-navy-400">{display("Minimum 10 znakova, bar jedno slovo i jedan broj.", script)}</p>
       <Label htmlFor="confirm">{display("Potvrdi lozinku", script)}</Label>
       <Input id="confirm" type="password" autoComplete="new-password" required value={confirm}
         aria-invalid={!!error} aria-describedby={error ? "confirm-error" : undefined}
@@ -136,7 +136,7 @@ export function ChangePasswordForm({ script }: { script: Script }) {
       <Label htmlFor="new">{display("Nova lozinka", script)}</Label>
       <Input id="new" type="password" autoComplete="new-password" required value={next}
         aria-describedby="new-hint" onChange={(e) => setNext(e.target.value)} />
-      <p id="new-hint" className="text-xs text-slate-500">{display("Minimum 10 znakova, bar jedno slovo i jedan broj.", script)}</p>
+      <p id="new-hint" className="text-xs text-navy-500 dark:text-navy-400">{display("Minimum 10 znakova, bar jedno slovo i jedan broj.", script)}</p>
       <Label htmlFor="confirm">{display("Potvrdi novu lozinku", script)}</Label>
       <Input id="confirm" type="password" autoComplete="new-password" required value={confirm}
         aria-invalid={!!error} aria-describedby={error ? "confirm-error" : undefined}

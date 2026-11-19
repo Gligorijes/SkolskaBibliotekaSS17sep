@@ -10,10 +10,11 @@ export default async function SuggestionPage() {
   return (
     <div className="mx-auto max-w-2xl space-y-5">
       <h1 className="text-2xl font-bold">{display("Predlog za nabavku knjige", script)}</h1>
-      <p className="text-sm text-slate-600 dark:text-slate-300">
+      <p className="text-sm text-navy-600 dark:text-navy-300">
         {display("Predložite knjigu koju biste želeli u biblioteci. Bibliotekar će razmotriti predlog.", script)}
       </p>
       <SuggestionForm script={script} />
     </div>
   );
 }
+

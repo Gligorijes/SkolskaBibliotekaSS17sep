@@ -14,6 +14,17 @@ const hours: Record<string, string> = {
   nedelja: "Zatvoreno",
 };
 
+/**
+ * Obrazovni profili koje škola upisuje.
+ * Svaki profil je zasebna stavka (i mehatronika), kao na sajtu škole.
+ */
+const educationalProfiles = [
+  { name: "Elektrotehničar računara", field: "Elektrotehnika", years: 4 },
+  { name: "Tehničar mehatronike", field: "Elektrotehnika", years: 4 },
+  { name: "Ekonomski tehničar", field: "Ekonomija", years: 4 },
+  { name: "Bravar-zavarivač", field: "Mašinstvo i obrada metala", years: 3 },
+] as const;
+
 export default async function AboutPage() {
   const store = await cookies();
   const script: Script = store.get("sb_script")?.value === "cyrillic" ? "cyrillic" : "latin";
@@ -71,14 +82,15 @@ export default async function AboutPage() {
       <section className="reveal">
         <h2 className="mb-3 font-display text-xl font-bold">{display("Obrazovni profili", script)}</h2>
         <div className="stagger grid gap-3 sm:grid-cols-2">
-          {[
-            ["Elektrotehnika", "Elektrotehničar računara (4 godine), Tehničar mehatronike (4 godine)"],
-            ["Ekonomija", "Ekonomski tehničar (4 godine)"],
-            ["Mašinstvo i obrada metala", "Bravar-zavarivač (3 godine)"],
-          ].map(([field, text]) => (
-            <div key={field} className="card card-hover p-4">
-              <h3 className="font-display font-bold">{display(field, script)}</h3>
-              <p className="mt-1 text-sm text-navy-600 dark:text-navy-300">{display(text, script)}</p>
+          {educationalProfiles.map((profile) => (
+            <div key={profile.name} className="card card-hover p-4">
+              <div className="flex items-start justify-between gap-3">
+                <h3 className="font-display font-bold">{display(profile.name, script)}</h3>
+                <span className="shrink-0 rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-semibold text-brand-700 dark:bg-brand-500/15 dark:text-brand-300">
+                  {profile.years} {display("godine", script)}
+                </span>
+              </div>
+              <p className="mt-1 text-sm text-navy-600 dark:text-navy-300">{display(profile.field, script)}</p>
             </div>
           ))}
         </div>

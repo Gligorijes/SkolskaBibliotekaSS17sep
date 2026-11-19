@@ -75,6 +75,14 @@ export const createUserSchema = z.object({
   forcePasswordChange: z.boolean().default(true),
 });
 
+// Šeme za promenu ličnih podataka žive u zasebnom modulu jer `validation.ts`
+// uvozi argon2 (preko `password.ts`), koji ne sme u klijentski bundle.
+export {
+  profileChangeRequestSchema,
+  profileRequestDecisionSchema,
+  profileChangesSchema,
+} from "./profile-change-schema";
+
 export const suggestionSchema = z.object({
   title: z.string().min(1).max(400),
   author: z.string().max(300).optional().nullable(),

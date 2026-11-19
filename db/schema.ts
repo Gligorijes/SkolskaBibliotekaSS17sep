@@ -74,6 +74,13 @@ export const dataRequestStatusEnum = pgEnum("data_request_status", [
   "rejected",
 ]);
 
+/** Zahtev za izmenu ličnih podataka – izmena stupa na snagu tek po odobrenju. */
+export const profileRequestStatusEnum = pgEnum("profile_request_status", [
+  "pending",
+  "approved",
+  "rejected",
+]);
+
 /* -------------------------------------------------------------------------- */
 /* Obrazovni profili i školske godine                                         */
 /* -------------------------------------------------------------------------- */
@@ -429,6 +436,33 @@ export const dataRequests = pgTable(
   (t) => ({ userIdx: index("data_requests_user_idx").on(t.userId) }),
 );
 
+/**
+ * Evidencija zahteva za izmenu podataka na profilu (ime, prezime, razred,
+ * odeljenje). Podaci se menjaju isključivo u `decideProfileChangeRequest`,
+ * nakon što bibliotekar ili administrator odobri zahtev.
+ */
+export const profileChangeRequests = pgTable(
+  "profile_change_requests",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id),
+    status: profileRequestStatusEnum("status").notNull().default("pending"),
+    /** Samo polja koja se zaista menjaju: { firstName?, lastName?, grade?, department? }. */
+    changes: jsonb("changes").notNull(),
+    note: text("note"),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    decidedBy: uuid("decided_by").references(() => users.id),
+    decisionNote: text("decision_note"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => ({
+    userIdx: index("profile_requests_user_idx").on(t.userId, t.status),
+    statusIdx: index("profile_requests_status_idx").on(t.status),
+  }),
+);
+
 export const incidents = pgTable("incidents", {
   id: uuid("id").defaultRandom().primaryKey(),
   reportedAt: timestamp("reported_at", { withTimezone: true }).defaultNow().notNull(),
@@ -582,4 +616,5 @@ export type Book = typeof books.$inferSelect;
 export type BookCopy = typeof bookCopies.$inferSelect;
 export type Loan = typeof loans.$inferSelect;
 export type Reservation = typeof reservations.$inferSelect;
+export type ProfileChangeRequest = typeof profileChangeRequests.$inferSelect;
 export type CopyStatus = BookCopy["status"];

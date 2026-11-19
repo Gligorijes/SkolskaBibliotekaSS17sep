@@ -7,8 +7,7 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default:
-          "btn-primary bg-gradient-to-br from-brand-600 to-brand-700 text-white shadow-glow hover:from-brand-700 hover:to-brand-800",
+        default: "btn-primary",
         gold: "bg-gold-300 text-navy-950 hover:bg-gold-400",
         outline:
           "border border-navy-200 bg-white text-navy-800 hover:border-brand-300 hover:bg-brand-50 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-100 dark:hover:bg-navy-800",

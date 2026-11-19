@@ -62,6 +62,7 @@ export function t(key: TranslationKey, script: Script = "latin"): string {
 /** Ljudski čitljivi prevodi statusa iz baze (received, in_progress, ...). */
 const statusDictionary: Record<string, string> = {
   received: "Primljen",
+  approved: "Odobren",
   in_progress: "U obradi",
   resolved: "Rešen",
   rejected: "Odbijen",

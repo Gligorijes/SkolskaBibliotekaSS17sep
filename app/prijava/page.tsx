@@ -40,8 +40,7 @@ export default async function LoginPage({
     <div className="mx-auto max-w-5xl py-6 sm:py-10">
       <div className="animate-scale-in overflow-hidden rounded-4xl border border-navy-100 bg-white shadow-lift dark:border-navy-800 dark:bg-navy-900 lg:grid lg:grid-cols-[1.05fr_1fr]">
         <aside className="relative overflow-hidden bg-navy-950 p-7 text-white sm:p-10">
-          <div aria-hidden className="animate-float pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-brand-500/30 blur-3xl" />
-          <div aria-hidden className="animate-float-slow pointer-events-none absolute -bottom-24 -left-10 h-56 w-56 rounded-full bg-gold-300/15 blur-3xl" />
+          <div aria-hidden className="brand-grid pointer-events-none absolute inset-0 opacity-[0.06]" />
 
           <div className="stagger relative">
             <div className="flex items-center gap-2.5">

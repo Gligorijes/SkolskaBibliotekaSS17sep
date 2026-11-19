@@ -38,10 +38,10 @@
   }
   body {
     background-color: rgb(var(--background));
-    /* Suptilni brend akcenti u pozadini – coral i zlatna. */
+    /* Jedva primetna, statička tekstura – bez pokretnih blurova. */
     background-image:
-      radial-gradient(55rem 38rem at 108% -12%, rgba(244, 93, 70, 0.07), transparent 62%),
-      radial-gradient(46rem 34rem at -12% -4%, rgba(253, 186, 58, 0.08), transparent 58%);
+      radial-gradient(70rem 40rem at 100% -20%, rgba(244, 93, 70, 0.035), transparent 60%),
+      radial-gradient(60rem 34rem at -20% -10%, rgba(253, 186, 58, 0.04), transparent 60%);
     background-attachment: fixed;
     color: rgb(var(--foreground));
     font-family: var(--font-dm-sans), system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -51,8 +51,8 @@
   }
   .dark body {
     background-image:
-      radial-gradient(55rem 38rem at 108% -12%, rgba(244, 93, 70, 0.14), transparent 62%),
-      radial-gradient(46rem 34rem at -12% -4%, rgba(253, 186, 58, 0.09), transparent 58%);
+      radial-gradient(70rem 40rem at 100% -20%, rgba(244, 93, 70, 0.07), transparent 60%),
+      radial-gradient(60rem 34rem at -20% -10%, rgba(253, 186, 58, 0.045), transparent 60%);
   }
   h1, h2, h3, h4 {
     font-family: var(--font-arimo), var(--font-dm-sans), system-ui, sans-serif;
@@ -70,16 +70,25 @@
 
 @layer components {
   .card {
-    @apply rounded-2xl border bg-white shadow-soft dark:bg-navy-900;
+    @apply rounded-2xl border border-navy-100/90 bg-white shadow-card dark:border-navy-800 dark:bg-navy-900;
   }
   .card-hover {
-    @apply transition duration-300 hover:-translate-y-0.5 hover:shadow-lift;
+    @apply transition duration-200 ease-out hover:border-brand-200 hover:shadow-lift dark:hover:border-brand-500/30;
+  }
+  .surface {
+    @apply rounded-xl border border-navy-100 bg-navy-50/60 dark:border-navy-800 dark:bg-navy-950/40;
+  }
+  .rule {
+    @apply h-px w-full bg-navy-100 dark:bg-navy-800;
+  }
+  .field-hint {
+    @apply mt-1 text-xs leading-relaxed text-navy-500 dark:text-navy-400;
   }
   .btn {
-    @apply inline-flex min-h-touch items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition duration-200 disabled:pointer-events-none disabled:opacity-50;
+    @apply inline-flex min-h-touch items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition duration-200 ease-out disabled:pointer-events-none disabled:opacity-50;
   }
   .btn-primary {
-    @apply bg-gradient-to-br from-brand-600 to-brand-700 text-white shadow-glow hover:from-brand-700 hover:to-brand-800 active:scale-[0.99];
+    @apply bg-brand-600 text-white shadow-soft hover:bg-brand-700 active:scale-[0.99] dark:bg-brand-500 dark:hover:bg-brand-400;
   }
   .btn-gold {
     @apply bg-gold-300 text-navy-950 hover:bg-gold-400 active:scale-[0.99];
@@ -89,6 +98,13 @@
   }
   .btn-ghost {
     @apply text-navy-700 hover:bg-navy-100 dark:text-navy-200 dark:hover:bg-navy-800;
+  }
+  /* Statička, suptilna mreža za tamne površine (bez pokreta i blur-a). */
+  .brand-grid {
+    background-image:
+      linear-gradient(to right, rgba(255, 255, 255, 0.6) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.6) 1px, transparent 1px);
+    background-size: 44px 44px;
   }
   .input {
     @apply min-h-touch w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm shadow-sm outline-none transition placeholder:text-navy-400 focus:border-brand-400 focus:ring-4 focus:ring-brand-500/15 dark:bg-navy-900;
@@ -118,8 +134,14 @@
   .eyebrow {
     @apply text-[11px] font-semibold uppercase tracking-[0.18em] text-brand-700 dark:text-brand-300;
   }
+  .page-title {
+    @apply font-display text-2xl font-bold tracking-tight text-navy-900 dark:text-navy-50 sm:text-3xl;
+  }
   .section-title {
-    @apply font-display text-xl font-bold tracking-tight sm:text-2xl;
+    @apply font-display text-lg font-bold tracking-tight text-navy-900 dark:text-navy-50 sm:text-xl;
+  }
+  .section-intro {
+    @apply mt-1 max-w-2xl text-sm leading-relaxed text-navy-500 dark:text-navy-400;
   }
   .link-brand {
     @apply font-medium text-brand-700 underline-offset-4 hover:text-brand-800 hover:underline dark:text-brand-300 dark:hover:text-brand-200;
@@ -202,22 +224,15 @@
   animation: page-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
-/* Kaskadni ulazak dece (kartice, čipovi, stavke) */
-.stagger > * {
-  animation: reveal-up 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+@keyframes content-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
-.stagger > *:nth-child(1) { animation-delay: 0.03s; }
-.stagger > *:nth-child(2) { animation-delay: 0.09s; }
-.stagger > *:nth-child(3) { animation-delay: 0.15s; }
-.stagger > *:nth-child(4) { animation-delay: 0.21s; }
-.stagger > *:nth-child(5) { animation-delay: 0.27s; }
-.stagger > *:nth-child(6) { animation-delay: 0.33s; }
-.stagger > *:nth-child(7) { animation-delay: 0.39s; }
-.stagger > *:nth-child(8) { animation-delay: 0.45s; }
-.stagger > *:nth-child(9) { animation-delay: 0.51s; }
-.stagger > *:nth-child(10) { animation-delay: 0.57s; }
-.stagger > *:nth-child(11) { animation-delay: 0.63s; }
-.stagger > *:nth-child(12) { animation-delay: 0.69s; }
+
+/* Kratak, ujednačen ulazak sadržaja – bez kaskadnih kašnjenja. */
+.stagger > * {
+  animation: content-in 0.3s ease-out backwards;
+}
 
 /* Scroll-reveal – progresivno poboljšanje preko scroll timeline-a */
 @supports (animation-timeline: view()) {
@@ -239,50 +254,6 @@
       animation-range: 0 140px;
     }
   }
-}
-
-/* „Sheen" koji pređe preko primarnog dugmeta */
-.btn-primary {
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
-}
-.btn-primary::after {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  top: -40%;
-  bottom: -40%;
-  left: 0;
-  width: 45%;
-  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.38), transparent);
-  transform: translateX(-130%) skewX(-16deg);
-  transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
-  pointer-events: none;
-}
-@media (hover: hover) {
-  .btn-primary:hover::after {
-    transform: translateX(230%) skewX(-16deg);
-  }
-}
-
-/* Blagi 3D nagib korica knjige */
-.tilt {
-  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.6s ease;
-  transform-style: preserve-3d;
-}
-@media (hover: hover) {
-  .group:hover .tilt {
-    transform: perspective(720px) rotateY(-5deg) rotateX(3deg) scale(1.02);
-  }
-}
-
-/* Zlatni gradijent koji „diše" */
-.text-shimmer {
-  background-size: 220% auto;
-  -webkit-background-clip: text;
-  background-clip: text;
-  animation: shimmer 7s linear infinite;
 }
 
 /* Diskretni brend skrolbar */
@@ -319,13 +290,6 @@
   }
   .header-elevate {
     animation: none !important;
-  }
-  .btn-primary::after,
-  .text-shimmer {
-    animation: none !important;
-  }
-  .btn-primary::after {
-    display: none;
   }
   .skeleton::after {
     display: none;

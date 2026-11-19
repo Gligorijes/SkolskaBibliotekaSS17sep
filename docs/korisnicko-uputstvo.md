@@ -13,13 +13,14 @@ Ovo uputstvo pokriva svakodnevne radnje bibliotekara u sistemu „Školska bibli
 - Lozinka mora imati najmanje 10 znakova i sadržati slovo i broj; česte lozinke nisu dozvoljene.
 - Odjava sa svih uređaja dostupna je na profilu. Sesija ističe automatski posle perioda neaktivnosti/isteka tokena.
 - **Članska kartica** je na **Profil** (`/profil`): prikazuje ime, članski broj, razred/odeljenje, ulogu i QR kod na beloj podlozi. Dugme **„Štampaj karticu (PDF)“** otvara brendiranu PDF karticu za štampu (`/api/member-card/pdf`).
+- **Promena ličnih podataka** se traži na **Profil → „Promena ličnih podataka“**. Mogu se tražiti izmene imena, prezimena, razreda i odeljenja; email, članski broj i uloga su zaključani (menja ih škola). Podaci se menjaju **tek po odobrenju bibliotekara** – vidi odeljak 10.
 
 ## 2. Panel bibliotekara
 
 Panel (`/bibliotekar`) prikazuje:
-- današnje pozajmice i razduženja, broj aktivnih pozajmica, kašnjenja, rezervacije i predloge nabavke
+- današnje pozajmice i razduženja, broj aktivnih pozajmica, kašnjenja, rezervacije, predloge nabavke i broj zahteva za izmenu podataka koji čekaju odobrenje
 - **Brze akcije** za izdavanje i razduženje
-- prečice ka kašnjenjima, korisnicima, izveštajima i unosu nove knjige.
+- prečice ka kašnjenjima, korisnicima, izveštajima, unosu nove knjige i **zahtevima za izmenu podataka** (`/bibliotekar/zahtevi`).
 
 ## 3. Izdavanje knjige (tok skeniranjem u 3 koraka)
 
@@ -80,13 +81,33 @@ Napomena: isti čitač može raditi kao tastatura (USB HID) – fokusirajte polj
 - Pregled korisnika na `/bibliotekar/korisnici` (prema ovlašćenjima). Pretraga i uvid u tuđe podatke se evidentiraju u audit logu.
 - Ručno kreirani nalozi moraju promeniti lozinku pri prvoj prijavi. Pristup sistemu imaju samo postojeći nalozi (Google prijava ne kreira nalog).
 
-## 10. Jezik, prikaz i pristupačnost
+## 10. Zahtevi za izmenu ličnih podataka
+
+**Za učenike i nastavnike (podnosioce):**
+
+1. Na `/profil` otvorite **„Promena ličnih podataka“**.
+2. Izmenite ime, prezime, razred i/ili odeljenje i po želji dodajte obrazloženje (npr. greška pri upisu).
+3. Kliknite **„Pošalji zahtev za izmenu“**. Dok zahtev čeka, vaši podaci ostaju nepromenjeni.
+4. Pod **„Moji zahtevi“** pratite status: **„Na čekanju“**, **„Odobren“** ili **„Odbijen“**. Samo jedan zahtev može biti aktivan istovremeno.
+5. Ako je zahtev odbijen, podaci se ne menjaju; obrazloženje bibliotekara se prikazuje uz zahtev.
+
+**Za bibliotekara (ili administratora):**
+
+1. Otvorite **`/bibliotekar/zahtevi`** (ulaz je i u panelu bibliotekara, odnosno administratorskoj pločici).
+2. U odeljku **„Za odobrenje“** vidi se podnosilac, članski broj i pregled: stara vrednost → predložena vrednost za svako polje, uz obrazloženje.
+3. Kliknite **„Odobri izmenu“** ili **„Odbij zahtev“**; možete dodati napomenu uz odluku.
+4. Sistem traži **ponovnu potvrdu identiteta** (lozinka ili TOTP kod). Potvrda važi 5 minuta.
+5. Tek po odobrenju podaci se menjaju u bazi; učenik ih vidi na profilu i članskoj kartici. Sopstveni zahtev ne možete sami da odobrite.
+6. Svaka odluka se upisuje u audit log (`profile_change.approved` / `profile_change.rejected`) sa starim i novim vrednostima i hešovanom IP adresom.
+
+## 11. Jezik, prikaz i pristupačnost
 
 - Prekidač **ćirilica/latinica** je u zaglavlju; izbor se pamti.
 - Datumi su u formatu `DD.MM.YYYY.`, vremenska zona `Europe/Belgrade`.
 - Interfejs je prilagođen telefonu (360px+), sa donjom navigacijom i dugmadima pogodnim za dodir (min 44px). Skeniranje radi i kamerom i USB čitačem.
+- Dizajn koristi ujednačene, mirne površine (`.card`, `.surface`), statičku teksturu i kratke tranzicije – bez animiranih blur orbova, shimmer teksta i 3D efekata.
 
-## 11. Podrška i problemi
+## 12. Podrška i problemi
 
 - Greške pri prijavi/2FA: proveriti vreme na uređaju i tačnost koda; po potrebi koristiti rezervni kod.
 - Ne stižu mejlovi: proveriti SMTP podešavanja i cron; u developmentu se mejlovi loguju umesto slanja.

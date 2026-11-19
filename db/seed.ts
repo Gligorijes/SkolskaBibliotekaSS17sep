@@ -34,7 +34,7 @@ async function main() {
   // Redosled: deca prvo.
   await client`TRUNCATE TABLE
     profile_access_logs, operation_snapshots, email_queue, email_templates,
-    incidents, data_requests, audit_logs, purchase_suggestions, reservations,
+    incidents, data_requests, profile_change_requests, audit_logs, purchase_suggestions, reservations,
     loans, required_readings, book_tags, book_copies, books, login_attempts,
     password_reset_tokens, sessions, two_factor_backup_codes, users,
     school_years, educational_profiles, settings RESTART IDENTITY CASCADE`;

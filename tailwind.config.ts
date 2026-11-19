@@ -72,6 +72,7 @@ const config: Config = {
         "4xl": "2rem",
       },
       boxShadow: {
+        card: "0 1px 2px rgba(24,23,30,0.04), 0 14px 30px -22px rgba(24,23,30,0.28)",
         soft: "0 1px 2px rgba(24,23,30,0.04), 0 10px 30px -18px rgba(24,23,30,0.28)",
         lift: "0 24px 48px -24px rgba(24,23,30,0.38)",
         glow: "0 14px 34px -16px rgba(244,93,70,0.55)",
@@ -88,14 +89,6 @@ const config: Config = {
         "scale-in": {
           "0%": { opacity: "0", transform: "scale(0.96)" },
           "100%": { opacity: "1", transform: "scale(1)" },
-        },
-        float: {
-          "0%, 100%": { transform: "translate3d(0, 0, 0) scale(1)" },
-          "50%": { transform: "translate3d(0, -10px, 0) scale(1.03)" },
-        },
-        shimmer: {
-          "0%": { backgroundPosition: "200% 50%" },
-          "100%": { backgroundPosition: "-200% 50%" },
         },
         pop: {
           "0%": { opacity: "0", transform: "scale(0.7)" },
@@ -116,9 +109,6 @@ const config: Config = {
         "fade-up": "fade-up 0.55s cubic-bezier(0.22, 1, 0.36, 1) both",
         "fade-in": "fade-in 0.4s ease-out both",
         "scale-in": "scale-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both",
-        float: "float 8s ease-in-out infinite",
-        "float-slow": "float 12s ease-in-out infinite",
-        shimmer: "shimmer 6s linear infinite",
         pop: "pop 0.4s cubic-bezier(0.22, 1, 0.36, 1) both",
         "slide-in-right": "slide-in-right 0.5s cubic-bezier(0.22, 1, 0.36, 1) both",
         "pulse-ring": "pulse-ring 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite",

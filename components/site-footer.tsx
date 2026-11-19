@@ -5,12 +5,8 @@ const SCHOOL_SITE = "https://tehnika.edu.rs/";
 
 export function SiteFooter({ script }: { script: Script }) {
   return (
-    <footer className="relative mt-16 overflow-hidden bg-navy-950 text-navy-200">
-      <div aria-hidden className="h-1 w-full bg-gradient-to-r from-brand-500 via-gold-300 to-brand-500" />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-brand-500/10 blur-3xl"
-      />
+    <footer className="relative mt-16 overflow-hidden border-t-4 border-brand-600 bg-navy-950 text-navy-200">
+      <div aria-hidden className="brand-grid pointer-events-none absolute inset-0 opacity-[0.05]" />
       <div className="relative mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:grid-cols-2 lg:grid-cols-4">
         <div>
           <div className="flex items-center gap-2.5">

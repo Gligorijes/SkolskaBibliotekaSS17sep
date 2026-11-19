@@ -1,12 +1,15 @@
 import { cookies } from "next/headers";
 import Link from "next/link";
 import QRCode from "qrcode";
+import { desc, eq } from "drizzle-orm";
 import { IdCard, Printer } from "lucide-react";
-import type { Role } from "@/db/schema";
+import { db } from "@/db";
+import { profileChangeRequests, type Role } from "@/db/schema";
 import { requireAuth } from "@/lib/auth";
 import { display, type Script } from "@/lib/translit";
 import { listUserSessions } from "@/lib/session";
 import { Button } from "@/components/ui/button";
+import { ProfileChangeForm } from "@/components/profile-change-form";
 
 export const dynamic = "force-dynamic";
 
@@ -34,6 +37,20 @@ export default async function ProfilePage() {
   ].filter(Boolean).join(" · ");
   const sessions = await listUserSessions(user.id);
   const activeSessions = sessions.filter((s) => !s.revokedAt && s.expiresAt > new Date());
+  const zahtevi = await db
+    .select({
+      id: profileChangeRequests.id,
+      status: profileChangeRequests.status,
+      changes: profileChangeRequests.changes,
+      note: profileChangeRequests.note,
+      decisionNote: profileChangeRequests.decisionNote,
+      createdAt: profileChangeRequests.createdAt,
+      decidedAt: profileChangeRequests.decidedAt,
+    })
+    .from(profileChangeRequests)
+    .where(eq(profileChangeRequests.userId, user.id))
+    .orderBy(desc(profileChangeRequests.createdAt))
+    .limit(30);
 
   return (
     <div className="stagger mx-auto max-w-3xl space-y-6">
@@ -124,8 +141,31 @@ export default async function ProfilePage() {
         </div>
       </section>
 
-      <section className="card p-5">
-        <h2 className="text-xl font-bold">{display("Bezbednost i podaci", script)}</h2>
+      <section className="card p-5 sm:p-6" aria-labelledby="izmena-podataka">
+        <ProfileChangeForm
+          script={script}
+          initial={{
+            firstName: user.firstName,
+            lastName: user.lastName,
+            grade: user.grade,
+            department: user.department,
+          }}
+          email={user.email}
+          memberNumber={user.memberNumber}
+          requests={zahtevi.map((r) => ({
+            id: r.id,
+            status: r.status,
+            changes: r.changes,
+            note: r.note,
+            decisionNote: r.decisionNote,
+            createdAt: r.createdAt.toISOString(),
+            decidedAt: r.decidedAt ? r.decidedAt.toISOString() : null,
+          }))}
+        />
+      </section>
+
+      <section className="card p-5 sm:p-6">
+        <h2 className="section-title">{display("Bezbednost i podaci", script)}</h2>
         <div className="mt-4 flex flex-wrap gap-2">
           <Link href="/promena-lozinke"><Button variant="outline" size="sm">{display("Promeni lozinku", script)}</Button></Link>
           <Link href="/dvofaktorska"><Button variant="outline" size="sm">{display("Dvofaktorska autentikacija", script)}</Button></Link>

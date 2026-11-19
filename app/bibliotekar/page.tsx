@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { and, count, eq, gte, isNull, lt, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { loans, reservations, users, bookCopies, books, purchaseSuggestions } from "@/db/schema";
+import { loans, reservations, users, bookCopies, books, purchaseSuggestions, profileChangeRequests } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
 import { display, type Script } from "@/lib/translit";
 import { formatDate } from "@/lib/dates";
@@ -10,7 +10,7 @@ import { CountUp } from "@/components/count-up";
 import { LoansChart } from "@/components/loans-chart";
 import { ReturnByBarcodeButton } from "@/components/return-by-barcode-button";
 import Link from "next/link";
-import { AlertTriangle, ArrowUpRight, BookCheck, BookUp, CalendarClock, Lightbulb } from "lucide-react";
+import { AlertTriangle, ArrowUpRight, BookCheck, BookUp, CalendarClock, ClipboardCheck, Lightbulb } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -45,6 +45,8 @@ export default async function LibrarianDashboard() {
     .select({ value: count() }).from(reservations).where(eq(reservations.status, "waiting"));
   const [{ value: suggestions }] = await db
     .select({ value: count() }).from(purchaseSuggestions).where(eq(purchaseSuggestions.status, "pending"));
+  const [{ value: profileRequests }] = await db
+    .select({ value: count() }).from(profileChangeRequests).where(eq(profileChangeRequests.status, "pending"));
 
   const monthly = await db.execute(sql`
     select to_char(date_trunc('month', loaned_at), 'Mon') as mesec,
@@ -75,6 +77,7 @@ export default async function LibrarianDashboard() {
     { label: display("U kašnjenju", script), value: overdue, href: "/bibliotekar/kašnjenja", icon: AlertTriangle },
     { label: display("Rezervacije", script), value: waiting, href: "/rezervacije", icon: CalendarClock },
     { label: display("Predlozi", script), value: suggestions, href: "/predlog-nabavke", icon: Lightbulb },
+    { label: display("Izmena podataka", script), value: profileRequests, href: "/bibliotekar/zahtevi", icon: ClipboardCheck },
   ] as const;
 
   return (

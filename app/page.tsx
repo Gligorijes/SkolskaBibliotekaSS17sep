@@ -127,19 +127,16 @@ export default async function HomePage() {
 
   return (
     <div className="space-y-10">
-      <section className="relative overflow-hidden rounded-4xl bg-navy-950 px-6 py-10 text-white shadow-lift sm:px-10 sm:py-14">
-        <div aria-hidden className="animate-float pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-brand-500/30 blur-3xl" />
-        <div aria-hidden className="animate-float-slow pointer-events-none absolute -bottom-28 left-1/3 h-64 w-64 rounded-full bg-gold-300/20 blur-3xl" />
-        <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(60rem_30rem_at_50%_-20%,rgba(255,255,255,0.08),transparent)]" />
+      <section className="relative overflow-hidden rounded-4xl border border-navy-800 bg-navy-950 px-6 py-10 text-white shadow-card sm:px-10 sm:py-14">
+        <div aria-hidden className="brand-grid pointer-events-none absolute inset-0 opacity-[0.07]" />
+        <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(60rem_30rem_at_50%_-20%,rgba(255,255,255,0.05),transparent)]" />
 
         <div className="relative grid items-center gap-10 lg:grid-cols-[1.05fr_0.95fr]">
           <div className="stagger">
             <p className="eyebrow text-gold-300">{display("Školska biblioteka", script)}</p>
             <h1 className="mt-3 font-display text-3xl font-bold leading-[1.06] tracking-tight sm:text-5xl">
               {display("Dobrodošli u", script)}{" "}
-              <span className="text-shimmer bg-gradient-to-r from-gold-200 via-gold-300 to-brand-300 bg-clip-text text-transparent">
-                {display("školsku biblioteku", script)}
-              </span>
+              <span className="text-gold-300">{display("školsku biblioteku", script)}</span>
             </h1>
             <p className="mt-4 max-w-xl text-sm leading-relaxed text-navy-200 sm:text-base">
               {display("Pretražujte katalog, rezervišite knjige i pratite svoje pozajmice — sve na jednom mestu.", script)}
@@ -221,10 +218,8 @@ export default async function HomePage() {
             <div aria-hidden className="relative hidden h-[340px] lg:block">
               {heroBooks.map((book, index) => (
                 <div key={book.id} className={cn("absolute w-40 xl:w-44", heroSlots[index])}>
-                  <div className={index === 1 ? "animate-float-slow" : "animate-float"}>
-                    <div className="relative aspect-[2/3] overflow-hidden rounded-xl shadow-lift ring-1 ring-white/15">
-                      <BookCover book={book} script={script} size="md" sizes="180px" />
-                    </div>
+                  <div className="relative aspect-[2/3] overflow-hidden rounded-xl shadow-lift ring-1 ring-white/15">
+                    <BookCover book={book} script={script} size="md" sizes="180px" />
                   </div>
                 </div>
               ))}

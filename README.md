@@ -16,9 +16,9 @@ Kompletan web sistem za upravljanje školskom bibliotekom (katalog, pozajmice, r
 
 ## Uloge i ovlašćenja (RBAC)
 
-- **Učenik** – katalog, svoje pozajmice/rezervacije, predlog nabavke, profil i „Moji podaci“
+- **Učenik** – katalog, svoje pozajmice/rezervacije, predlog nabavke, profil i „Moji podaci“, zahtev za izmenu ličnih podataka (stupi na snagu tek po odobrenju)
 - **Nastavnik** – kao učenik + duži rok/veći broj knjiga i preporuka lektire (bez uvida u tuđe istorije)
-- **Bibliotekar** – izdavanje i razduženje, ručno upravljanje fondom (unos/izmena/primerci/statusi), korisnici, kašnjenja, uvoz/izvoz, izveštaji
+- **Bibliotekar** – izdavanje i razduženje, ručno upravljanje fondom (unos/izmena/primerci/statusi), korisnici, kašnjenja, uvoz/izvoz, izveštaji, pregled i odobravanje zahteva za izmenu podataka (uz step-up)
 - **Administrator** – sve bibliotekarske radnje + podešavanja, prelazak godine (dry run/undo 24h), audit log, incidenti, zahtevi lica, retencija
 
 Autorizacija se proverava **isključivo na serveru** (API rute i server komponente); UI samo sakriva nedozvoljene akcije.
@@ -28,6 +28,7 @@ Autorizacija se proverava **isključivo na serveru** (API rute i server komponen
 - **Katalog:** knjiga i primerak odvojeni entiteti, inventarni broj i barkod/QR, pretraga tolerantna na greške i ćirilica/latinica (`pg_trgm`), filteri, paginacija, ISBN autopopunjavanje, uvoz CSV/XLSX sa pregledom, štampa nalepnica (PDF), otpis uz čuvanje istorije. Fond se podrazumevano ne seeduje – knjige ručno unosi bibliotekar/administrator.
 - **Ručno upravljanje fondom** (`/bibliotekar/knjige`, admin i bibliotekar): unos nove knjige (i po ISBN-u), izmena podataka, dodavanje fizičkih primeraka, promena statusa primerka, otpis (soft delete) i trajno brisanje knjige. Pražnjenje celog fonda traži step-up i kucanu potvrdu `OBRIŠI SVE`; jednokratni reset se može uraditi i skriptom `npm run db:purge-books -- --force`. Sve purge akcije se evidentiraju u audit logu (`book.purged` / `fond.purged`).
 - **Pozajmice:** izdavanje i razduženje skeniranjem (kamera ili USB čitač), rezervacije sa redom čekanja, produženje (prema pravilima), podsetnici 2 dana pre/dan isteka/kašnjenje, blokada pri kašnjenju (podesivo).
+- **Promena ličnih podataka** (`/profil` → „Promena ličnih podataka“, `/bibliotekar/zahtevi`): učenici i nastavnici traže izmenu imena, prezimena, razreda ili odeljenja. Zahtev se evidentira u bazi sa audit zapisom, ali se podaci **ne menjaju odmah** – izmenu primenjuje bibliotekar (ili administrator) tek po odobrenju, uz step-up potvrdu. Email, članski broj i uloga su zaključani i njih menja škola. Odbijeno je samoodobrenje sopstvenog zahteva; stroga `zod` `.strict()` šema sprečava izmenu neovlašćenih polja. Odluka upisuje `profile_change.approved` / `profile_change.rejected` u neizmenjiv audit log.
 - **Školske godine:** prelazak učenika uz podršku trajanja profila (Bravar-zavarivač 3 godine, ostali 4), pregled pre potvrde, undo 24h i audit; arhiviranje maturanata tek posle razduženja.
 - **Pismo i lokalizacija:** prekidač ćirilica/latinica (pamćenje), datumi `DD.MM.YYYY.`, zona `Europe/Belgrade`.
 - **Bezbednost i privatnost:** minimalizacija podataka (bez JMBG/adrese/telefona roditelja), CSP sa nonce-om, sigurni headeri, CSRF zaštita OAuth toka, rate limiting, step-up potvrda za osetljive operacije, hešovan IP u auditu, SSRF zaštita za spoljne URL-ove, zaštita od CSV formula injection.
@@ -94,7 +95,7 @@ npm.cmd run dev
 
 Aplikacija: http://localhost:3000
 
-Provera: `npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd test` (15/15), `npm.cmd run build`, `npm.cmd run test:e2e` (uz pokrenut server; 11/11 testova – katalog, prijava, responzivnost, vidljivost ulaza, članska kartica i ručno upravljanje fondom). E2E testovi sami kreiraju i uklanjaju svoje knjige, pa rade i na praznom fondu.
+Provera: `npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd test` (25/25), `npm.cmd run build`, `npm.cmd run test:e2e` (uz pokrenut server; 12/12 testova – katalog, prijava, responzivnost, vidljivost ulaza, članska kartica, ručno upravljanje fondom i tok zahteva za izmenu podataka). E2E testovi sami kreiraju i uklanjaju svoje knjige, pa rade i na praznom fondu; test promene podataka vraća originalne vrednosti korisnika.
 
 ### 5. Automatska provera (CI)
 

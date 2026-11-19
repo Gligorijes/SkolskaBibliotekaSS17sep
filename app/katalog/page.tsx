@@ -165,7 +165,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
         const nums = Array.from({ length: windowSize }, (_, i) => from + i);
         const pageClass =
           "flex h-11 min-w-11 items-center justify-center rounded-xl border border-navy-200 px-3 text-sm font-medium text-navy-700 transition hover:border-brand-300 hover:bg-brand-50 dark:border-navy-700 dark:text-navy-200 dark:hover:bg-navy-800";
-        const activeClass = "border-transparent bg-brand-500 text-white shadow-glow hover:bg-brand-600 hover:text-white";
+        const activeClass = "border-transparent bg-brand-600 text-white shadow-soft hover:bg-brand-700 hover:text-white";
         return (
           <nav className="animate-fade-in flex flex-wrap items-center justify-center gap-2 pt-2" aria-label={display("Paginacija", script)}>
             {page > 1 && <Link href={pageHref(page - 1)} className={pageClass}>← {display("Prethodna", script)}</Link>}

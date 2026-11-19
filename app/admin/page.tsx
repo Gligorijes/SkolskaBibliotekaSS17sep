@@ -30,12 +30,12 @@ export default async function AdminPage() {
   if (!user || user.role !== "admin") {
     return (
       <section className="card p-6">
-        <h1 className="text-xl font-bold">{display("Administracija je dostupna samo administratorima.", script)}</h1>
+        <h1 className="page-title">{display("Administracija je dostupna samo administratorima.", script)}</h1>
         <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">
           {display("Vratite se na", script)}{" "}
-          <Link href="/" className="text-school-700 underline dark:text-school-300">{display("početnu stranicu", script)}</Link>
+          <Link href="/" className="link-brand">{display("početnu stranicu", script)}</Link>
           {" "}{display("ili se", script)}{" "}
-          <Link href="/prijava" className="text-school-700 underline dark:text-school-300">{display("prijavite drugim nalogom", script)}</Link>.
+          <Link href="/prijava" className="link-brand">{display("prijavite drugim nalogom", script)}</Link>.
         </p>
       </section>
     );
@@ -52,8 +52,9 @@ export default async function AdminPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">{display("Administracija", script)}</h1>
-        <p className="mt-1 text-sm text-slate-500">
+        <p className="eyebrow">{display("Administracija", script)}</p>
+        <h1 className="page-title mt-1">{display("Panel administratora", script)}</h1>
+        <p className="section-intro">
           {display("Aktivna školska godina", script)}: {activeYear?.label ?? "—"}
           {activeYear && ` · ${formatDate(activeYear.startDate)}–${formatDate(activeYear.endDate)}`}
         </p>
@@ -67,8 +68,8 @@ export default async function AdminPage() {
           [display("Godina", script), activeYear?.label ?? "—"],
         ].map(([label, value]) => (
           <div key={String(label)} className="card p-4">
-            <p className="text-2xl font-bold text-school-700 dark:text-school-300">{value}</p>
-            <p className="text-xs text-slate-500">{label}</p>
+            <p className="font-display text-2xl font-bold text-brand-700 dark:text-brand-300">{value}</p>
+            <p className="text-xs text-navy-500 dark:text-navy-400">{label}</p>
           </div>
         ))}
       </section>
@@ -78,16 +79,16 @@ export default async function AdminPage() {
           .filter((l) => can(user.role, l.permission))
           .map((link) => (
             <Link key={link.href} href={link.href} className="card p-5 transition-shadow hover:shadow-md">
-              <h2 className="font-bold text-school-800 dark:text-school-300">{display(link.label, script)}</h2>
-              <p className="mt-1 text-sm text-slate-500">{display(link.desc, script)}</p>
-              <span className="mt-3 inline-block text-sm text-school-700 dark:text-school-300">→</span>
+              <h2 className="section-title">{display(link.label, script)}</h2>
+              <p className="mt-1 text-sm text-navy-500 dark:text-navy-400">{display(link.desc, script)}</p>
+              <span className="mt-3 inline-block text-sm text-brand-700 dark:text-brand-300">→</span>
             </Link>
           ))}
       </section>
 
       <section className="card p-5 text-sm">
         <h2 className="font-bold">{display("Bezbednosna napomena", script)}</h2>
-        <p className="mt-2 text-slate-600 dark:text-slate-300">
+        <p className="mt-2 text-navy-600 dark:text-navy-300">
           {display("Sve osetljive operacije zahtevaju ponovnu potvrdu identiteta i upisuju se u audit log. Prelazak školske godine može se poništiti u roku od 24 sata.", script)}
         </p>
       </section>

@@ -39,17 +39,20 @@ export default async function OverduePage() {
 
   return (
     <div className="space-y-5">
-      <h1 className="text-2xl font-bold">{display("Kašnjenja po odeljenjima", script)}</h1>
-      {rows.length === 0 && <p className="card p-8 text-center text-slate-500">{display("Nema kašnjenja.", script)}</p>}
+      <div>
+        <p className="eyebrow">{display("Potrebna pažnja", script)}</p>
+        <h1 className="page-title mt-1">{display("Kašnjenja po odeljenjima", script)}</h1>
+      </div>
+      {rows.length === 0 && <p className="card p-8 text-center text-navy-500 dark:text-navy-400">{display("Nema kašnjenja.", script)}</p>}
       {Object.entries(groups).map(([dept, items]) => (
         <section key={dept} className="card p-5">
-          <h2 className="mb-3 text-lg font-bold">{dept} <span className="text-sm font-normal text-slate-500">({items.length})</span></h2>
+          <h2 className="section-title mb-3">{dept} <span className="text-sm font-normal text-navy-500 dark:text-navy-400">({items.length})</span></h2>
           <div className="space-y-2">
             {items.map(({ loan, title, user }) => (
-              <div key={loan.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 p-3 text-sm dark:bg-slate-800">
-                <span>{user.firstName} {user.lastName}</span>
-                <span className="text-slate-500">{display(title, script)}</span>
-                <span className="font-medium text-red-600">{-daysUntil(loan.dueAt)} d. · {formatDate(loan.dueAt)}</span>
+              <div key={loan.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-navy-50 p-3 text-sm dark:bg-navy-800/60">
+                <span className="font-medium text-navy-800 dark:text-navy-100">{user.firstName} {user.lastName}</span>
+                <span className="text-navy-500 dark:text-navy-400">{display(title, script)}</span>
+                <span className="font-medium text-red-600 dark:text-red-400">{-daysUntil(loan.dueAt)} d. · {formatDate(loan.dueAt)}</span>
               </div>
             ))}
           </div>

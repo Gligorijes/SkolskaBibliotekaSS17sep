@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BookUp } from "lucide-react";
+import { BookUp, LayoutDashboard } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
 import { t } from "@/lib/i18n";
 import { display, type Script } from "@/lib/translit";
@@ -46,18 +46,28 @@ export async function SiteHeader({
           </span>
         </Link>
 
-        <DesktopNav script={script} />
+        <DesktopNav script={script} role={user?.role} />
 
         <div className="ml-auto flex items-center gap-1.5 md:ml-2">
           {(user?.role === "librarian" || user?.role === "admin") && (
-            <Link
-              href="/bibliotekar/knjige"
-              aria-label={display("Upravljanje fondom", script)}
-              className="inline-flex min-h-touch items-center gap-2 rounded-xl border border-brand-200 bg-brand-50 px-2.5 py-2 text-sm font-semibold text-brand-700 transition hover:bg-brand-100 sm:px-3 dark:border-brand-500/30 dark:bg-brand-500/10 dark:text-brand-300 dark:hover:bg-brand-500/20"
-            >
-              <BookUp size={16} aria-hidden />
-              <span className="hidden sm:inline">{display("Knjige", script)}</span>
-            </Link>
+            <div className="flex items-center gap-1.5">
+              <Link
+                href="/bibliotekar"
+                aria-label={display("Panel bibliotekara", script)}
+                className="inline-flex min-h-touch items-center gap-2 rounded-xl border border-brand-200 bg-brand-50 px-2.5 py-2 text-sm font-semibold text-brand-700 transition hover:bg-brand-100 sm:px-3 dark:border-brand-500/30 dark:bg-brand-500/10 dark:text-brand-300 dark:hover:bg-brand-500/20"
+              >
+                <LayoutDashboard size={16} aria-hidden />
+                <span className="hidden sm:inline">{display("Panel", script)}</span>
+              </Link>
+              <Link
+                href="/bibliotekar/knjige"
+                aria-label={display("Upravljanje fondom", script)}
+                className="hidden min-h-touch items-center gap-2 rounded-xl border border-navy-200 bg-white px-2.5 py-2 text-sm font-semibold text-navy-700 transition hover:border-brand-200 hover:bg-brand-50 sm:inline-flex dark:border-navy-700 dark:bg-navy-900 dark:text-navy-200 dark:hover:bg-navy-800"
+              >
+                <BookUp size={16} aria-hidden />
+                <span className="hidden lg:inline">{display("Knjige", script)}</span>
+              </Link>
+            </div>
           )}
           <Preferences script={script} theme={theme} />
           {user ? (

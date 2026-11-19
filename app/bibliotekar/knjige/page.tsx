@@ -36,11 +36,11 @@ export default async function KnjigePage({ searchParams }: { searchParams: Searc
     return (
       <section className="card p-6">
         <h1 className="text-xl font-bold">{display("Pristup je dozvoljen samo bibliotekaru i administratoru.", script)}</h1>
-        <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">
+        <p className="section-intro">
           {display("Vratite se na", script)}{" "}
-          <Link href="/" className="text-school-700 underline dark:text-school-300">{display("početnu stranicu", script)}</Link>
+          <Link href="/" className="link-brand">{display("početnu stranicu", script)}</Link>
           {" "}{display("ili se", script)}{" "}
-          <Link href="/prijava" className="text-school-700 underline dark:text-school-300">{display("prijavite drugim nalogom", script)}</Link>.
+          <Link href="/prijava" className="link-brand">{display("prijavite drugim nalogom", script)}</Link>.
         </p>
       </section>
     );
@@ -94,13 +94,16 @@ export default async function KnjigePage({ searchParams }: { searchParams: Searc
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">{display("Upravljanje fondom", script)}</h1>
-        <Link href="/bibliotekar" className="text-sm text-school-700 underline dark:text-school-300">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="eyebrow">{display("Upravljanje fondom", script)}</p>
+          <h1 className="page-title mt-1">{display("Knjige", script)}</h1>
+        </div>
+        <Link href="/bibliotekar" className="link-brand inline-flex items-center gap-1 text-sm">
           ← {display("Nazad na panel", script)}
         </Link>
       </div>
-      <p className="text-sm text-slate-500">
+      <p className="section-intro">
         {display("Ručno dodajte knjigu koju biblioteka poseduje, izmenite podatke, dodajte primerke ili promenite njihov status. Podaci se mogu automatski popuniti po ISBN-u.", script)}
       </p>
 
@@ -108,7 +111,7 @@ export default async function KnjigePage({ searchParams }: { searchParams: Searc
 
       <section className="card space-y-4 p-5">
         <div className="flex flex-wrap items-end justify-between gap-3">
-          <h2 className="font-display text-lg font-bold">{display("Knjige u fondu", script)}</h2>
+          <h2 className="section-title">{display("Knjige u fondu", script)}</h2>
           <form action="/bibliotekar/knjige" method="get" className="flex flex-wrap items-end gap-2">
             <div>
               <Label htmlFor="fond-q">{display("Pretraga fonda", script)}</Label>

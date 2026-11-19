@@ -32,20 +32,23 @@ export default async function UsersPage() {
 
   return (
     <div className="space-y-5">
-      <h1 className="text-2xl font-bold">{display("Korisnici", script)}</h1>
+      <div>
+        <p className="eyebrow">{display("Upravljanje", script)}</p>
+        <h1 className="page-title mt-1">{display("Korisnici", script)}</h1>
+      </div>
       <div className="flex flex-wrap gap-2 text-sm">
         {Object.entries(countByRole).map(([role, n]) => (
-          <span key={role} className="rounded-full bg-school-50 px-3 py-1 dark:bg-slate-800">{display(role, script)}: {n}</span>
+          <span key={role} className="badge badge-neutral">{display(role, script)}: {n}</span>
         ))}
       </div>
-      <div className="card divide-y">
+      <div className="card divide-y divide-navy-100 dark:divide-navy-800">
         {rows.map(({ user, profile }) => (
           <div key={user.id} className="flex flex-wrap items-center justify-between gap-2 p-4 text-sm">
-            <div>
-              <p className="font-medium">{user.firstName} {user.lastName}</p>
-              <p className="text-xs text-slate-500">{user.email} · {user.memberNumber}</p>
+            <div className="min-w-0">
+              <p className="font-medium text-navy-800 dark:text-navy-100">{user.firstName} {user.lastName}</p>
+              <p className="text-xs text-navy-500 dark:text-navy-400">{user.email} · {user.memberNumber}</p>
             </div>
-            <div className="text-xs text-slate-500">
+            <div className="text-xs text-navy-500 dark:text-navy-400">
               {user.grade ? `${user.grade}. ${display("razred", script)}` : ""} {user.department ?? ""} · {profile?.name ? display(profile.name, script) : ""}
             </div>
           </div>

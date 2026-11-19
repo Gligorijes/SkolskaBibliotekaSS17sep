@@ -5,8 +5,9 @@ import { usePathname } from "next/navigation";
 import { t, type TranslationKey } from "@/lib/i18n";
 import { display, type Script } from "@/lib/translit";
 import { cn } from "@/lib/utils";
+import type { Role } from "@/db/schema";
 
-const navItems: Array<{ href: string; key: TranslationKey }> = [
+const baseItems: Array<{ href: string; key: TranslationKey }> = [
   { href: "/", key: "home" },
   { href: "/katalog", key: "catalog" },
   { href: "/moje-pozajmice", key: "myLoans" },
@@ -14,11 +15,20 @@ const navItems: Array<{ href: string; key: TranslationKey }> = [
   { href: "/o-biblioteci", key: "about" },
 ];
 
-export function DesktopNav({ script }: { script: Script }) {
+export function DesktopNav({ script, role }: { script: Script; role?: Role }) {
   const pathname = usePathname();
+  const staff = role === "librarian" || role === "admin";
+  const items = [...baseItems];
+  if (staff) {
+    items.push({ href: "/bibliotekar", key: "librarianPanel" });
+  }
+  if (role === "admin") {
+    items.push({ href: "/admin", key: "adminPanel" });
+  }
+
   return (
     <nav className="ml-auto hidden items-center gap-1 md:flex" aria-label={display("Glavna navigacija", script)}>
-      {navItems.map((item) => {
+      {items.map((item) => {
         const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
         return (
           <Link

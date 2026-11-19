@@ -85,7 +85,7 @@ export default async function LibrarianDashboard() {
       <div className="stagger flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="eyebrow">{display("Pregled dana", script)}</p>
-          <h1 className="section-title mt-1">{display("Panel bibliotekara", script)}</h1>
+          <h1 className="page-title mt-1">{display("Panel bibliotekara", script)}</h1>
         </div>
         {user.role === "admin" && (
           <Link href="/admin" className="link-brand inline-flex items-center gap-1 text-sm">
@@ -94,7 +94,7 @@ export default async function LibrarianDashboard() {
         )}
       </div>
 
-      <section className="stagger grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5" aria-label={display("Statistika", script)}>
+      <section className="stagger grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6" aria-label={display("Statistika", script)}>
         {stats.map(({ label, value, href, icon: Icon }) => (
           <Link
             key={label}

@@ -26,12 +26,8 @@ const lanAddresses = Object.values(networkInterfaces())
   .filter((net) => net && net.family === "IPv4" && !net.internal)
   .map((net) => net.address);
 
-const nextBin = join(root, "node_modules", "next", "dist", "bin", "next");
-if (!existsSync(nextBin)) {
-  console.error("✗ Next.js nije instaliran. Pokreni `npm install` pa probaj ponovo.");
-  process.exit(1);
-}
-if (!existsSync(join(root, ".next", "BUILD_ID"))) {
+const standaloneServer = join(root, ".next", "standalone", "server.js");
+if (!existsSync(standaloneServer)) {
   console.error("✗ Nema produkcionog build-a. Pokreni `npm run build` pa probaj ponovo.");
   process.exit(1);
 }
@@ -62,10 +58,10 @@ if (lanAddresses.length > 0 && args.includes("--qr")) {
   }
 }
 
-const child = spawn(process.execPath, [nextBin, "start", "--port", String(port)], {
-  cwd: root,
+const child = spawn(process.execPath, [standaloneServer], {
+  cwd: join(root, ".next", "standalone"),
   stdio: "inherit",
-  env: { ...process.env, LAN_DEMO: "1" },
+  env: { ...process.env, LAN_DEMO: "1", PORT: String(port), HOSTNAME: "0.0.0.0" },
 });
 
 const shutdown = (signal) => {

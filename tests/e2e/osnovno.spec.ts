@@ -16,7 +16,7 @@ test("prijava i prikaz profila", async ({ page }) => {
   await expect(page).not.toHaveURL(/\/prijava/);
   await page.goto("/profil");
   await expect(page.getByRole("heading", { name: /moj profil/i })).toBeVisible();
-  await expect(page.getByText(/članski broj/i)).toBeVisible();
+  await expect(page.locator("dt").filter({ hasText: /članski broj/i })).toBeVisible();
 });
 
 test("responzivnost na mobilnom ekranu", async ({ page }) => {

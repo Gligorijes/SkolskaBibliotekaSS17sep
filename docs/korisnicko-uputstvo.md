@@ -12,6 +12,7 @@ Ovo uputstvo pokriva svakodnevne radnje bibliotekara u sistemu „Školska bibli
 - Ako ste zaboravili lozinku, koristite **„Zaboravljena lozinka“**. Link za reset važi 1 sat.
 - Lozinka mora imati najmanje 10 znakova i sadržati slovo i broj; česte lozinke nisu dozvoljene.
 - Odjava sa svih uređaja dostupna je na profilu. Sesija ističe automatski posle perioda neaktivnosti/isteka tokena.
+- **Članska kartica** je na **Profil** (`/profil`): prikazuje ime, članski broj, razred/odeljenje, ulogu i QR kod na beloj podlozi. Dugme **„Štampaj karticu (PDF)“** otvara brendiranu PDF karticu za štampu (`/api/member-card/pdf`).
 
 ## 2. Panel bibliotekara
 

@@ -2,26 +2,100 @@
 import PDFDocument from "pdfkit";
 import QRCode from "qrcode";
 import { requireAuth } from "@/lib/auth";
+import type { Role } from "@/db/schema";
+import { toLatin } from "@/lib/translit";
 
 export const runtime = "nodejs";
+
+const roleLabels: Record<Role, string> = {
+  student: "Ucenik",
+  teacher: "Nastavnik",
+  librarian: "Bibliotekar",
+  admin: "Administrator",
+};
+
+/** PDFKit ugrađeni fontovi nemaju srpska slova – za štampu koristimo ASCII. */
+function ascii(text: string): string {
+  return toLatin(text)
+    .replace(/đ/g, "d")
+    .replace(/Đ/g, "D")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+}
 
 export async function GET() {
   try {
     const user = await requireAuth();
     const png = await QRCode.toBuffer(`SB17SEP:${user.memberNumber}`, { width: 600, margin: 1 });
     const chunks: Buffer[] = [];
-    const doc = new PDFDocument({ size: "A4", margin: 40 });
+    const doc = new PDFDocument({
+      size: "A4",
+      margin: 0,
+      info: { Title: "Clanska kartica - SB17SEP", Author: "Skolska biblioteka 17. septembar" },
+    });
     doc.on("data", (c) => chunks.push(Buffer.from(c)));
     const done = new Promise<Buffer>((resolve) => doc.on("end", () => resolve(Buffer.concat(chunks))));
 
-    doc.fontSize(20).text("Srednja skola \"17. septembar\" - Lajkovac");
-    doc.fontSize(12).text("CLANSKA KARTICA SKOLSKE BIBLIOTEKE").moveDown();
-    doc.fontSize(16).text(`${user.firstName} ${user.lastName}`);
-    doc.fontSize(12).text(`Clanski broj: ${user.memberNumber}`);
-    if (user.department) doc.text(`Odeljenje: ${user.department}`);
-    doc.moveDown();
-    doc.image(png, { width: 180 });
-    doc.moveDown().fontSize(10).fillColor("#666").text("Prikazite QR kod pri pozajmici knjige.");
+    const pageW = doc.page.width;
+    const m = 40;
+    const w = pageW - m * 2;
+
+    // Zaglavlje u brend bojama škole.
+    doc.rect(0, 0, pageW, 150).fill("#18171e");
+    doc.rect(0, 146, pageW, 4).fill("#fdba3a");
+    doc.fillColor("#fdba3a").font("Helvetica-Bold").fontSize(11)
+      .text('SREDNJA SKOLA "17. SEPTEMBAR" - LAJKOVAC', m, 46, { width: w, align: "center", characterSpacing: 1 });
+    doc.fillColor("#ffffff").fontSize(26)
+      .text("CLANSKA KARTICA", m, 72, { width: w, align: "center", characterSpacing: 2 });
+    doc.fillColor("#b4b1c5").font("Helvetica").fontSize(10)
+      .text("SKOLSKA BIBLIOTEKA", m, 112, { width: w, align: "center", characterSpacing: 3 });
+
+    // Telo kartice.
+    const x = m;
+    const y = 200;
+    const h = 400;
+    doc.roundedRect(x + 3, y + 6, w, h, 18).fill("#ecebf1");
+    doc.roundedRect(x, y, w, h, 18).fillAndStroke("#ffffff", "#d6d4df");
+
+    doc.rect(x + 26, y + 30, 52, 4).fill("#f45d46");
+    doc.fillColor("#272536").font("Helvetica-Bold").fontSize(24)
+      .text(ascii(`${user.firstName} ${user.lastName}`), x + 26, y + 52, { width: 290 });
+
+    const detalji = [
+      roleLabels[user.role],
+      user.grade ? `${user.grade}. razred` : "",
+      user.department ? `Odeljenje ${user.department}` : "",
+    ].filter(Boolean).map(ascii).join("  |  ");
+    doc.fillColor("#6b6784").font("Helvetica").fontSize(11)
+      .text(detalji, x + 26, y + 88, { width: 290 });
+
+    doc.fillColor("#b45309").font("Helvetica-Bold").fontSize(8)
+      .text("CLANSKI BROJ", x + 26, y + 170, { characterSpacing: 1.5 });
+    doc.fillColor("#272536").font("Courier-Bold").fontSize(22)
+      .text(user.memberNumber, x + 26, y + 186, { characterSpacing: 1 });
+
+    // QR uvek na beloj pozadini (bez dodatnog okvira koji bi smetao skeneru).
+    const qrSize = 168;
+    const qrX = x + w - qrSize - 26;
+    const qrY = y + 120;
+    doc.roundedRect(qrX - 8, qrY - 8, qrSize + 16, qrSize + 16, 12).fillAndStroke("#ffffff", "#ecebf1");
+    doc.image(png, qrX, qrY, { width: qrSize, height: qrSize });
+    doc.fillColor("#6b6784").font("Helvetica").fontSize(8)
+      .text("Skenirajte pri pozajmici", qrX - 20, qrY + qrSize + 20, { width: qrSize + 40, align: "center" });
+
+    // Donja traka, isečena po zaobljenim uglovima kartice.
+    doc.save();
+    doc.roundedRect(x, y, w, h, 18).clip();
+    doc.rect(x, y + h - 46, w, 46).fill("#18171e");
+    doc.restore();
+    doc.fillColor("#fdba3a").font("Helvetica-Bold").fontSize(9)
+      .text("SB17SEP   |   SKOLSKA BIBLIOTEKA   |   LAJKOVAC", x, y + h - 30, { width: w, align: "center", characterSpacing: 1 });
+
+    doc.fillColor("#6b6784").font("Helvetica").fontSize(10)
+      .text("Prikazite QR kod bibliotekaru pri pozajmici knjige.", m, 630, { width: w, align: "center" });
+    doc.fillColor("#8b87a3").fontSize(9)
+      .text("Kartica je licna i ne sme se ustupati drugoj osobi.", m, 650, { width: w, align: "center" });
+
     doc.end();
 
     const pdf = await done;

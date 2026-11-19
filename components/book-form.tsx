@@ -85,18 +85,25 @@ export function BookForm({
   const fid = (name: string) => `${uid}-${name}`;
 
   async function lookup() {
+    const clean = isbn.replace(/[^0-9X]/gi, "");
+    if (clean.length < 10) {
+      setError(display("Unesite validan ISBN (10 ili 13 cifara).", script));
+      return;
+    }
+    setIsbn(clean);
     setBusy(true);
     setError("");
     setMessage("");
     try {
-      const res = await fetch(`/api/isbn?isbn=${encodeURIComponent(isbn)}`);
+      const res = await fetch(`/api/isbn?isbn=${encodeURIComponent(clean)}`);
       const data = (await res.json()) as IsbnResult & { error?: string };
       if (!res.ok) throw new Error(data.error ?? "Greška.");
       if (!data.found || !data.book) {
-        setMessage(display("Knjiga sa tim ISBN-om nije pronađena.", script));
+        setMessage(display("Knjiga sa tim ISBN-om nije pronađena. Unesite podatke ručno.", script));
         return;
       }
       const b = data.book;
+      setIsbn(b.isbn || clean);
       setForm((f) => ({
         ...f,
         title: b.title || f.title,

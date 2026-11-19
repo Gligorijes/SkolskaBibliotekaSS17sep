@@ -43,13 +43,22 @@ Napomena: isti čitač može raditi kao tastatura (USB HID) – fokusirajte polj
 - Kada se primerak vrati, prvi u redu dobija obaveštenje/status „spreman za preuzimanje“ i rok za preuzimanje (podesivo, podrazumevano 3 dana).
 - Ne preuzete rezervacije automatski ističu (cron).
 
-## 6. Unos nove knjige
+## 6. Ručno upravljanje fondom
 
-**Panel → Nova knjiga** (`/bibliotekar/knjige`):
+**Panel → Upravljanje fondom** (`/bibliotekar/knjige`) – dostupno bibliotekaru i administratoru. Fond je podrazumevano prazan; knjige se unose ručno.
+
+**Unos nove knjige:**
 1. (Opciono) Unesite ISBN i kliknite **„Popuni“** – sistem povlači podatke sa Google Books (naslov, autor, izdavač, opis, korica) uz sanitizaciju.
 2. Proverite i dopunite podatke (obavezni: naslov i autori).
 3. Unesite broj primeraka – sistem automatski kreira primerke sa jedinstvenim **inventarnim brojem** i **barkodom**.
 4. Sačuvajte. Nalepnice sa QR kodom možete odštampati sa stranice knjige u katalogu (**„Štampaj nalepnice (PDF)“**).
+
+**Izmena i održavanje:**
+- Pretraga fonda po naslovu/autoru, zatim **„Izmeni“** za promenu bibliografskih podataka.
+- **„Dodaj primerak“** – ručno dodaje fizički primerak (inventarni broj, barkod, napomena); novi primerak je odmah dostupan.
+- Promena statusa primerka iz padajuće liste: dostupna, pozajmljena, rezervisana, na popravci, izgubljena, otpisana.
+- **„Obriši“** trajno briše knjigu i sve njene primerke, pozajmice i rezervacije; traži **ponovnu potvrdu identiteta** (lozinka ili TOTP). Otpis koji zadržava istoriju je posebna radnja na API-ju (`DELETE /api/books/[id]`).
+- **„Isprazni fond“** (akcija u panelu, dostupna i bibliotekaru i administratoru) briše ceo fond uz step-up i kucanje tačnog teksta `OBRIŠI SVE`. Korisnici, podešavanja i audit log ostaju; u auditu se vidi `fond.purged`. Ista operacija iz komandne linije: `npm run db:purge-books -- --force`. Ovo je nepovratno – raditi samo po odobrenju škole.
 
 ## 7. Uvoz i izvoz podataka
 

@@ -13,6 +13,7 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node --env-file-if-exists=.env.local --import tsx db/migrate.ts",
     "db:seed": "node --env-file-if-exists=.env.local --import tsx db/seed.ts",
+    "db:purge-books": "node --env-file-if-exists=.env.local --import tsx db/purge-books.ts",
     "db:studio": "drizzle-kit studio",
     "test": "vitest run",
     "test:watch": "vitest",

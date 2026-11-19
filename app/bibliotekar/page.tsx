@@ -126,7 +126,7 @@ export default async function LibrarianDashboard() {
           <h2 className="mb-4 font-display text-lg font-bold">{display("Pozajmice po mesecima", script)}</h2>
           <LoansChart script={script} data={[...monthly].map((r) => ({ mesec: String(r.mesec), broj: Number(r.broj) }))} />
           <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm">
-            <Link href="/bibliotekar/knjige" className="link-brand">{display("Nova knjiga", script)} →</Link>
+            <Link href="/bibliotekar/knjige" className="link-brand">{display("Upravljanje fondom", script)} →</Link>
             <Link href="/izvestaji" className="link-brand">{display("Izveštaji", script)} →</Link>
             <Link href="/bibliotekar/korisnici" className="link-brand">{display("Korisnici", script)} →</Link>
             <Link href="/bibliotekar/kašnjenja" className="link-brand">{display("Kašnjenja", script)} →</Link>

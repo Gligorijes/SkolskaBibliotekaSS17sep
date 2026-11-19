@@ -3,8 +3,9 @@
  * Pokretanje: npm run db:seed
  *
  * Sadrži: 2 administratora (minimalno 2 po bezbednosnom zahtevu), 1 bibliotekara,
- * 2 nastavnika, 30 učenika iz sva 4 profila, 50 knjiga sa više primeraka,
- * pozajmice i kašnjenja.
+ * 2 nastavnika i 30 učenika iz sva 4 profila. Fond je prazan – knjige unosi
+ * bibliotekar ručno. Stari demo scenario (50 knjiga, pozajmice, rezervacije)
+ * uključuje se sa SEED_DEMO_BOOKS=1.
  *
  * ŠIFRE SU SAMO ZA TEST I MORAJU SE PROMENITI PRE PRODUKCIJE.
  */
@@ -166,6 +167,9 @@ async function main() {
   });
   const students = await db.insert(schema.users).values(studentValues).returning();
 
+  // Fond se podrazumevano ne popunjava probnim knjigama – bibliotekar ga unosi ručno.
+  // SEED_DEMO_BOOKS=1 uključuje stari demo scenario (50 knjiga, pozajmice, rezervacije).
+  if (process.env.SEED_DEMO_BOOKS === "1") {
   console.log("→ Kreiram 50 knjiga sa primeracima...");
   const authors = [
     "Ivo Andrić", "Meša Selimović", "Dobrica Ćosić", "Mihailo Lalić",
@@ -275,6 +279,7 @@ async function main() {
     { bookId: insertedBooks[0].id, userId: students[20].id, status: "waiting" },
     { bookId: insertedBooks[1].id, userId: students[21].id, status: "waiting" },
   ]);
+  }
 
   console.log("→ Unosim podrazumevane podešavanja sistema...");
   await db.insert(settings).values([

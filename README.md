@@ -8,7 +8,7 @@ Kompletan web sistem za upravljanje školskom bibliotekom (katalog, pozajmice, r
 
 ## Tehnologije
 
-- **Frontend i backend:** Next.js 15 (App Router) + TypeScript, React 19
+- **Frontend i backend:** Next.js 16.4.6 (App Router, Turbopack) + TypeScript, React 19
 - **Baza:** PostgreSQL 17 + Drizzle ORM (migracije i seed)
 - **Autentikacija:** JWT (EdDSA, httpOnly kolačići, rotacija refresh tokena, reuse detekcija), argon2id, TOTP 2FA
 - **UI:** Tailwind CSS + komponente po stilu shadcn/ui, responzivan dizajn (360px+), PWA manifest
@@ -18,14 +18,15 @@ Kompletan web sistem za upravljanje školskom bibliotekom (katalog, pozajmice, r
 
 - **Učenik** – katalog, svoje pozajmice/rezervacije, predlog nabavke, profil i „Moji podaci“
 - **Nastavnik** – kao učenik + duži rok/veći broj knjiga i preporuka lektire (bez uvida u tuđe istorije)
-- **Bibliotekar** – izdavanje i razduženje, unos knjiga, korisnici, kašnjenja, uvoz/izvoz, izveštaji
-- **Administrator** – podešavanja, prelazak godine (dry run/undo 24h), audit log, incidenti, zahtevi lica, retencija
+- **Bibliotekar** – izdavanje i razduženje, ručno upravljanje fondom (unos/izmena/primerci/statusi), korisnici, kašnjenja, uvoz/izvoz, izveštaji
+- **Administrator** – sve bibliotekarske radnje + podešavanja, prelazak godine (dry run/undo 24h), audit log, incidenti, zahtevi lica, retencija
 
 Autorizacija se proverava **isključivo na serveru** (API rute i server komponente); UI samo sakriva nedozvoljene akcije.
 
 ## Funkcionalnosti
 
-- **Katalog:** knjiga i primerak odvojeni entiteti, inventarni broj i barkod/QR, pretraga tolerantna na greške i ćirilica/latinica (`pg_trgm`), filteri, paginacija, ISBN autopopunjavanje, uvoz CSV/XLSX sa pregledom, štampa nalepnica (PDF), otpis uz čuvanje istorije.
+- **Katalog:** knjiga i primerak odvojeni entiteti, inventarni broj i barkod/QR, pretraga tolerantna na greške i ćirilica/latinica (`pg_trgm`), filteri, paginacija, ISBN autopopunjavanje, uvoz CSV/XLSX sa pregledom, štampa nalepnica (PDF), otpis uz čuvanje istorije. Fond se podrazumevano ne seeduje – knjige ručno unosi bibliotekar/administrator.
+- **Ručno upravljanje fondom** (`/bibliotekar/knjige`, admin i bibliotekar): unos nove knjige (i po ISBN-u), izmena podataka, dodavanje fizičkih primeraka, promena statusa primerka, otpis (soft delete) i trajno brisanje knjige. Pražnjenje celog fonda traži step-up i kucanu potvrdu `OBRIŠI SVE`; jednokratni reset se može uraditi i skriptom `npm run db:purge-books -- --force`. Sve purge akcije se evidentiraju u audit logu (`book.purged` / `fond.purged`).
 - **Pozajmice:** izdavanje i razduženje skeniranjem (kamera ili USB čitač), rezervacije sa redom čekanja, produženje (prema pravilima), podsetnici 2 dana pre/dan isteka/kašnjenje, blokada pri kašnjenju (podesivo).
 - **Školske godine:** prelazak učenika uz podršku trajanja profila (Bravar-zavarivač 3 godine, ostali 4), pregled pre potvrde, undo 24h i audit; arhiviranje maturanata tek posle razduženja.
 - **Pismo i lokalizacija:** prekidač ćirilica/latinica (pamćenje), datumi `DD.MM.YYYY.`, zona `Europe/Belgrade`.
@@ -69,6 +70,20 @@ npm.cmd run db:migrate
 npm.cmd run db:seed
 ```
 
+`db:seed` kreira korisnike i podešavanja, ali **ne unosi probne knjige** – fond popunjava bibliotekar ručno preko `/bibliotekar/knjige` (ili administrator). Stari demo scenario (50 knjiga, primerci, pozajmice, rezervacije, obavezna lektira) uključuje se eksplicitno:
+
+```powershell
+$env:SEED_DEMO_BOOKS = "1"; npm.cmd run db:seed
+```
+
+Za jednokratno pražnjenje celog fonda (knjige, primerci, pozajmice, rezervacije, lektira, tagovi; korisnici i audit ostaju):
+
+```powershell
+npm.cmd run db:purge-books -- --force
+```
+
+Skripta bez `--force` odbija da radi. Ista logika dostupna je i u UI-ju (dugme „Isprazni fond“ sa step-up potvrdom i kucanjem `OBRIŠI SVE`).
+
 Na Windows PowerShell-u koristiti `npm.cmd` (execution policy može blokirati `npm.ps1`).
 
 ### 4. Pokretanje
@@ -79,7 +94,7 @@ npm.cmd run dev
 
 Aplikacija: http://localhost:3000
 
-Provera: `npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd test`, `npm.cmd run test:e2e` (uz pokrenut server), `npm.cmd run build`.
+Provera: `npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd test` (15/15), `npm.cmd run build`, `npm.cmd run test:e2e` (uz pokrenut server; 9/9 testova – katalog, prijava, responzivnost i ručno upravljanje fondom). E2E testovi sami kreiraju i uklanjaju svoje knjige, pa rade i na praznom fondu.
 
 ### 5. Automatska provera (CI)
 
@@ -154,7 +169,7 @@ Endpoint `/api/cron` pokreće podsetnike, istek rezervacija, obradu/red čišće
 1. **Prijava:** otvoriti `/prijava` i uneti nalog. Pri prvoj prijavi obavezna je promena lozinke; za bibliotekara je obavezna 2FA.
 2. **Izdavanje:** Panel → „Brze akcije“ ili skener → skenirati QR/barkod članske karte, pa barkod primerka. Sistem proverava kašnjenja, maksimum i rezervacije.
 3. **Razduženje:** skenirati barkod primerka ili uneti ručno; ako knjigu čeka neko u rezervaciji, prelazi u status „spremna za preuzimanje“.
-4. **Novi unos:** Panel → „Nova knjiga“, po potrebi „Popuni“ po ISBN-u, proveriti podatke i sačuvati (kreiraju se primerci i nalepnice).
+4. **Upravljanje fondom:** Panel → „Upravljanje fondom“ (`/bibliotekar/knjige`). Tu se ručno dodaje knjiga (po potrebi „Popuni“ po ISBN-u), menjaju podaci, dodaju primerci i menjaju statusi primeraka. Dugme „Obriši“ trajno briše knjigu i traži step-up potvrdu; otpis koji čuva istoriju ostaje dostupan preko `DELETE /api/books/[id]`. „Isprazni fond“ briše sve uz step-up i kucanje `OBRIŠI SVE`. Nalepnice sa QR kodom štampaju se sa stranice knjige u katalogu.
 5. **Uvoz:** Administracija/Bibliotekar → Uvoz → pregled CSV/XLSX → potvrda identiteta → upis. Izvoz kataloga je dostupan kao CSV.
 6. **Kašnjenja i izveštaji:** u panelu i na stranici „Kašnjenja“/„Izveštaji“; podsetnici se šalju automatski (SMTP mora biti podešen).
 
@@ -162,7 +177,7 @@ Endpoint `/api/cron` pokreće podsetnike, istek rezervacija, obradu/red čišće
 
 - Klasifikacija, politika privatnosti, DPIA nacrt, evidencija obrade i prava lica: `docs/`.
 - Audit log je neizmenjiv za aplikacionog korisnika; pretraga tuđih profila se evidentira.
-- Step-up potvrda je obavezna za prelazak godine, promenu podešavanja, retenciju/anonimizaciju i uvoz.
+- Step-up potvrda je obavezna za prelazak godine, promenu podešavanja, retenciju/anonimizaciju, uvoz i brisanje iz fonda (pojedinačno i celog fonda).
 - Tajne su u `.env` (bez commitovanja); transport mora biti HTTPS; kolačići su httpOnly/SameSite.
 
 Poznata ograničenja i rizici: `docs/poznata-ogranicenja-i-rizici.md`. Pregled bezbednosti: `docs/izvestaj-bezbednosnog-pregleda.md`. Oporavak: `docs/runbook-oporavak.md`.

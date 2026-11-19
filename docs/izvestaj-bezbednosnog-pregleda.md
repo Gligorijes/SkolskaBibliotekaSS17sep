@@ -16,7 +16,7 @@ Preostali rizici su uglavnom operativni i vezani za održavanje: ranjivosti u de
 |---|---|---|
 | Autentikacija | Implementirano | EdDSA JWT access/refresh, httpOnly kolačići (`__Host-*` u produkciji), rotacija i reuse detekcija, rate limiting, zaključavanje pri neuspesima |
 | Lozinke | Implementirano | argon2id, minimalna složenost, provera čestih lozinki, obavezna promena pri prvoj prijavi, reset token 1h |
-| 2FA i step-up | Implementirano | TOTP + rezervni kodovi (šifrovani/hešovani), step-up za osetljive operacije |
+| 2FA i step-up | Implementirano | TOTP + rezervni kodovi (šifrovani/hešovani), step-up za osetljive operacije (uključujući trajno brisanje knjige i pražnjenje fonda) |
 | Autorizacija | Implementirano | Centralizovani RBAC (`lib/rbac.ts`) primenjen na API/server strani |
 | Zaštita sesije/CSRF | Delimično/implementirano | SameSite kolačići; OAuth state sa proverom; API koristi Bearer/JSON obrasce gde je primenjivo – preporučuje se dodatna CSRF strategija za state-changing forme ako se uvedu klasični POST obrasci |
 | Ulaz/izlaz | Implementirano | Zod validacija, sanitizacija opisa, bezbedni spoljni URL-ovi (SSRF allowlist), zaštita od CSV formula injection |
@@ -60,4 +60,7 @@ Napred navedeni brojevi ranjivosti i status E2E odnose se na stanje od 2026-11-1
 - **Framework:** `next` i `eslint-config-next` na `16.4.6`; build sada koristi Turbopack. `middleware.ts` je preimenovan u `proxy.ts` (Next 16 konvencija, Node.js runtime).
 - **ESLint:** `eslint-config-next@16` donosi native flat config i stroža React Hooks pravila; uvod `useDeferredEffect` za fetch-on-mount obrasce. `npm run lint` je čist (0 grešaka/upozorenja).
 - **Zavisnosti:** `uuid` je preko `overrides` podignut na `11.1.1` (exceljs koristi samo `v4`). `npm audit --omit=dev`: **0 ranjivosti**; ukupno 7 umerenih, isključivo dev/toolchain (`drizzle-kit`/`esbuild`/`glob`/`minimatch`). U CI je dodat audit gate.
-- **Verifikacija:** `typecheck`, `lint`, 15 unit testova, `build` i Playwright **8/8** prolaze. CSP i dalje ima nonce, bez `'unsafe-inline'`; u server HTML-u nema `style` atributa. Na 360/390/1440 px nema horizontalnog skrola ni polomljenih slika, bez console/CSP grešaka.
+- **Ručno upravljanje fondom (2026-11-19):** dodati su unos/izmena knjiga, dodavanje primeraka i promena statusa za admina i bibliotekara (`/bibliotekar/knjige`). Trajno brisanje jedne knjige (`DELETE /api/books/[id]/purge`) i celog fonda (`POST /api/admin/fond/purge`, potvrda `OBRIŠI SVE`) zahtevaju step-up. Audit zapisi `book.purged` / `fond.purged` su neizmenjivi. Jednokratna skripta `npm run db:purge-books -- --force` koristi istu servisnu logiku i odbija rad bez `--force`. Fond je na testnom okruženju ispražnjen, korisnici i audit su očuvani. `db:seed` više ne unosi demo knjige bez `SEED_DEMO_BOOKS=1`.
+- **Verifikacija:** `typecheck`, `lint`, 15 unit testova, `build` i Playwright **9/9** prolaze (uključujući `tests/e2e/fond.spec.ts`). CSP i dalje ima nonce, bez `'unsafe-inline'`; u server HTML-u nema `style` atributa. Na 360/390/1440 px nema horizontalnog skrola ni polomljenih slika, bez console/CSP grešaka.
+
+Veći deo teksta iz odeljaka 1–6 odnosi se na stanje pre ovog ažuriranja; brojevi ranjivosti i E2E status u odeljku 3, odnosno 4, zastareli su i ispravljeni su u odeljku 7.

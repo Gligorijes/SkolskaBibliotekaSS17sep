@@ -21,4 +21,5 @@ const client = postgres(connectionString ?? "postgres://localhost:5432/postgres"
 });
 
 export const db = drizzle(client, { schema });
+export { client };
 export type Database = typeof db;

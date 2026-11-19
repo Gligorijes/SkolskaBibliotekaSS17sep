@@ -15,32 +15,36 @@ export function useStepUpRequest() {
 
   const request = useCallback(
     async (fn: () => Promise<Response>, onSuccess?: (data: Record<string, unknown>) => void) => {
-      setBusy(true);
-      setError("");
-      try {
-        const res = await fn();
-        if (res.status === 403) {
-          const body = await res.clone().json().catch(() => null);
-          if (body?.stepUpRequired) {
-            pending.current = async () => {
-              await request(fn, onSuccess);
-            };
-            setChallenge(true);
-            return;
+      // Imenovana funkcija omogućava da se isti zahtev ponovi posle step-up
+      // potvrde bez samoreferenciranja `request` callback-a.
+      async function run(): Promise<void> {
+        setBusy(true);
+        setError("");
+        try {
+          const res = await fn();
+          if (res.status === 403) {
+            const body = await res.clone().json().catch(() => null);
+            if (body?.stepUpRequired) {
+              pending.current = run;
+              setChallenge(true);
+              return;
+            }
           }
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            setError(String(data.error ?? "Došlo je do greške."));
+          } else {
+            setChallenge(false);
+            onSuccess?.(data);
+          }
+        } catch {
+          setError("Došlo je do greške. Pokušaj ponovo.");
+        } finally {
+          setBusy(false);
         }
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          setError(String(data.error ?? "Došlo je do greške."));
-        } else {
-          setChallenge(false);
-          onSuccess?.(data);
-        }
-      } catch {
-        setError("Došlo je do greške. Pokušaj ponovo.");
-      } finally {
-        setBusy(false);
       }
+
+      await run();
     },
     [],
   );

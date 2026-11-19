@@ -1,12 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 import { StepUpPrompt } from "@/components/step-up-prompt";
 import { useStepUpRequest } from "@/lib/use-step-up";
 import { display, type Script } from "@/lib/translit";
 import { DEFAULT_LOAN_RULES, type LoanRules } from "@/services/loan-rules";
+import { useDeferredEffect } from "@/lib/use-deferred-effect";
 
 interface SettingRow {
   key: string;
@@ -41,9 +42,7 @@ export function SettingsPanel({ script }: { script: Script }) {
     }
   }, [setError]);
 
-  useEffect(() => {
-    void load();
-  }, [load]);
+  useDeferredEffect(load);
 
   function save(key: string, value: unknown, done?: () => void) {
     setMessage("");

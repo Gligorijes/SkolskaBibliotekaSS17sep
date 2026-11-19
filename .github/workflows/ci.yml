@@ -48,6 +48,9 @@ jobs:
       - name: Instaliraj zavisnosti
         run: npm ci
 
+      - name: Provera ranjivosti (produkcione zavisnosti)
+        run: npm audit --omit=dev --audit-level=moderate
+
       - name: Pripremi bazu (role i prava)
         run: >-
           PGPASSWORD=postgres psql

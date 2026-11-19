@@ -1,10 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { StepUpPrompt } from "@/components/step-up-prompt";
 import { useStepUpRequest } from "@/lib/use-step-up";
 import { display, type Script } from "@/lib/translit";
+import { useDeferredEffect } from "@/lib/use-deferred-effect";
 
 type BookField = "title" | "authors" | "publisher" | "publishYear" | "isbn" | "udk" | "category" | "pages" | "description" | "language";
 
@@ -63,7 +64,7 @@ export function ImportPanel({ script }: { script: Script }) {
     } catch { /* istorija je neobavezna */ }
   }, []);
 
-  useEffect(() => { void loadHistory(); }, [loadHistory]);
+  useDeferredEffect(loadHistory);
 
   function resetFile() {
     setFile(null);

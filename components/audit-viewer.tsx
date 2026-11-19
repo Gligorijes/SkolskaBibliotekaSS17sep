@@ -1,10 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 import { display, type Script } from "@/lib/translit";
 import { formatDateTime } from "@/lib/dates";
+import { useDeferredEffect } from "@/lib/use-deferred-effect";
 
 interface AuditRow {
   id: string;
@@ -51,9 +52,7 @@ export function AuditViewer({ script }: { script: Script }) {
     }
   }, [page, action, from, to]);
 
-  useEffect(() => {
-    void load();
-  }, [load]);
+  useDeferredEffect(load);
 
   return (
     <div className="space-y-4">

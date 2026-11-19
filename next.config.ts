@@ -38,6 +38,9 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   output: "standalone", // za mali Docker image
+  // pdfkit (preko fontkit-a) koristi SWC dekoratore koje Turbopack ne ume
+  // da prevede; na serveru ga ostavljamo kao običan Node.js paket.
+  serverExternalPackages: ["pdfkit"],
   reactStrictMode: true,
   poweredByHeader: false,
   images: {

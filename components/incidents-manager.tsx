@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 import { display, type Script } from "@/lib/translit";
 import { statusLabel } from "@/lib/i18n";
 import { formatDateTime } from "@/lib/dates";
+import { useDeferredEffect } from "@/lib/use-deferred-effect";
 
 interface Incident {
   id: string;
@@ -44,7 +45,7 @@ export function IncidentsManager({ script }: { script: Script }) {
     }
   }, []);
 
-  useEffect(() => { void load(); }, [load]);
+  useDeferredEffect(load);
 
   async function create(e: React.FormEvent) {
     e.preventDefault();

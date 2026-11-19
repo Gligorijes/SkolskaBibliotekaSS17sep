@@ -83,7 +83,7 @@ Provera: `npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd test`, `npm.cmd r
 
 ### 5. Automatska provera (CI)
 
-`.github/workflows/ci.yml` na svaki push na `main` i na pull request pokreće: `typecheck`, `lint`, unit testove, migracije i seed na privremenoj PostgreSQL bazi, `build` i Playwright E2E. Ako E2E padne, izveštaj se čuva kao artefakt (`playwright-report`).
+`.github/workflows/ci.yml` na svaki push na `main` i na pull request pokreće: `typecheck`, `lint`, `npm audit --omit=dev` (bezbednosni gate za produkcijske zavisnosti), unit testove, migracije i seed na privremenoj PostgreSQL bazi, `build` i Playwright E2E. Ako E2E padne, izveštaj se čuva kao artefakt (`playwright-report`).
 
 Isti spisak se može pustiti lokalno:
 

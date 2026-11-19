@@ -1,10 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { display, type Script } from "@/lib/translit";
 import { statusLabel } from "@/lib/i18n";
 import { formatDate, formatDateTime } from "@/lib/dates";
+import { useDeferredEffect } from "@/lib/use-deferred-effect";
 
 interface RequestRow {
   request: {
@@ -46,7 +47,7 @@ export function DataRequestsManager({ script }: { script: Script }) {
     }
   }, []);
 
-  useEffect(() => { void load(); }, [load]);
+  useDeferredEffect(load);
 
   async function update(id: string, status: string) {
     setError("");

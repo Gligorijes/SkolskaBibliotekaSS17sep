@@ -23,15 +23,19 @@ export function CountUp({
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     if (reduce || value === 0 || !Number.isFinite(value)) {
-      setCurrent(value);
-      return;
+      // Ažuriranje u rAF callback-u, ne sinhrono u telu effect-a.
+      const id = requestAnimationFrame(() => setCurrent(value));
+      return () => cancelAnimationFrame(id);
     }
 
     let frame = 0;
-    const start = performance.now();
-    setCurrent(0);
+    let start = 0;
 
     const tick = (now: number) => {
+      if (start === 0) {
+        start = now;
+        setCurrent(0);
+      }
       const progress = Math.min(1, (now - start) / duration);
       const eased = 1 - Math.pow(1 - progress, 3);
       setCurrent(Math.round(value * eased));

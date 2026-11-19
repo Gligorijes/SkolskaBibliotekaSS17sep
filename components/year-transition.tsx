@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { StepUpPrompt } from "@/components/step-up-prompt";
 import { useStepUpRequest } from "@/lib/use-step-up";
 import { display, type Script } from "@/lib/translit";
+import { useDeferredEffect } from "@/lib/use-deferred-effect";
 
 interface Preview {
   fromYear: string;
@@ -53,10 +54,8 @@ export function YearTransition({ script }: { script: Script }) {
     }
   }, []);
 
-  useEffect(() => {
-    void loadPreview();
-    void loadSnapshots();
-  }, [loadPreview, loadSnapshots]);
+  useDeferredEffect(loadPreview);
+  useDeferredEffect(loadSnapshots);
 
   function execute() {
     setMessage("");

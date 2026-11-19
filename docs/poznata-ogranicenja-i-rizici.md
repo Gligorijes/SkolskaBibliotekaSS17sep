@@ -15,7 +15,7 @@
 
 | Rizik | Opis | Mitigacija / sledeći korak |
 |---|---|---|
-| Ranjivosti u zavisnostima | `npm audit` prijavljuje 30 ranjivosti (14 moderate, 16 high, 0 critical); najveći deo su dev/transitive lanci. Zero-vuln zahteva breaking major upgrade (`next@16`, `tailwindcss@4`, `exceljs@3.4`, itd.) | Redovan audit i CI kontrola; proceniti uticaj kao primarno dev/CI; planirati kontrolisan major upgrade uz regression testove |
+| Ranjivosti u zavisnostima | Nakon prelaska na `next@16.4.6` i `uuid@11.1.1`, `npm audit --omit=dev` prijavljuje **0 ranjivosti** u produkciji. Ukupno ostaje 7 umerenih, isključivo u dev/toolchain lancu (`drizzle-kit`/`esbuild`/`glob`/`minimatch`) | CI gate (`npm audit --omit=dev --audit-level=moderate`) čuva produkciono stanje; dev lanac pratiti i nadograđivati po rasporedu uz regresione testove |
 | Operativna konfiguracija | Slabe ili nepostavljene tajne, izostanak HTTPS-a, otvoren `/api/cron` bez mrežnih ograničenja | Obavezna provera pre produkcije (`docs/deploy.md`), secret manager, jak `CRON_SECRET`, TLS, reverse proxy |
 | Isporuka email poruka | Bounce/spam, zavisnost od provajdera | Konfigurisati pouzdan SMTP, SPF/DKIM/DMARC, pratiti red mejlova |
 | Backup i oporavak | Nepoštovanje procedure ili netestirani backup dovodi do gubitka podataka | Automatski `pg_dump` sa rotacijom i mesečni probni restore (`docs/runbook-oporavak.md`) |

@@ -20,7 +20,7 @@ Preostali rizici su uglavnom operativni i vezani za održavanje: ranjivosti u de
 | Autorizacija | Implementirano | Centralizovani RBAC (`lib/rbac.ts`) primenjen na API/server strani |
 | Zaštita sesije/CSRF | Delimično/implementirano | SameSite kolačići; OAuth state sa proverom; API koristi Bearer/JSON obrasce gde je primenjivo – preporučuje se dodatna CSRF strategija za state-changing forme ako se uvedu klasični POST obrasci |
 | Ulaz/izlaz | Implementirano | Zod validacija, sanitizacija opisa, bezbedni spoljni URL-ovi (SSRF allowlist), zaštita od CSV formula injection |
-| CSP i headeri | Implementirano | CSP sa nonce-om, HSTS, nosniff, DENY frame, Referrer/Permissions/COOP/CORP (middleware + next.config) |
+| CSP i headeri | Implementirano | CSP sa nonce-om, HSTS, nosniff, DENY frame, Referrer/Permissions/COOP/CORP (proxy + next.config) |
 | Privatnost | Implementirano | Minimalizacija podataka, heš IP u auditu, audit neizmenjiv za app korisnika, retencija/anonimizacija, zahtevi lica |
 | Tajne | Implementirano (dev) | `.env.local` ignorisan, `.env.example` bez tajni; produkcija zahteva secret manager/bezbednu distribuciju |
 
@@ -52,3 +52,12 @@ Preostali rizici su uglavnom operativni i vezani za održavanje: ranjivosti u de
 ## 6. Zaključak
 
 Implementacija pruža solidnu osnovu u skladu sa traženim bezbednosnim i privatnosnim zahtevima za školski kontekst. Za produkciono puštanje potrebno je zatvoriti operativne stavke (tajne, TLS, SMTP, cron, testiran backup) i planirati sanaciju preostalih ranjivosti zavisnosti.
+
+## 7. Ažuriranje nakon pregleda (2026-11-19)
+
+Napred navedeni brojevi ranjivosti i status E2E odnose se na stanje od 2026-11-18. Naknadno je urađen kontrolisan major upgrade:
+
+- **Framework:** `next` i `eslint-config-next` na `16.4.6`; build sada koristi Turbopack. `middleware.ts` je preimenovan u `proxy.ts` (Next 16 konvencija, Node.js runtime).
+- **ESLint:** `eslint-config-next@16` donosi native flat config i stroža React Hooks pravila; uvod `useDeferredEffect` za fetch-on-mount obrasce. `npm run lint` je čist (0 grešaka/upozorenja).
+- **Zavisnosti:** `uuid` je preko `overrides` podignut na `11.1.1` (exceljs koristi samo `v4`). `npm audit --omit=dev`: **0 ranjivosti**; ukupno 7 umerenih, isključivo dev/toolchain (`drizzle-kit`/`esbuild`/`glob`/`minimatch`). U CI je dodat audit gate.
+- **Verifikacija:** `typecheck`, `lint`, 15 unit testova, `build` i Playwright **8/8** prolaze. CSP i dalje ima nonce, bez `'unsafe-inline'`; u server HTML-u nema `style` atributa. Na 360/390/1440 px nema horizontalnog skrola ni polomljenih slika, bez console/CSP grešaka.

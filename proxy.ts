@@ -1,8 +1,10 @@
 /**
- * Middleware:
+ * Proxy (bivši middleware, Next.js 16):
  * - CSP sa nonce-om (bez unsafe-inline; self-hosted fontovi i skripte)
  * - osnovna zaštita privatih ruta na klijentskoj strani (prava autorizacija je na serveru)
  * - čuvanje izbora pisma/teme
+ *
+ * Napomena: u Next.js 16 `proxy` radi u Node.js runtime-u (edge nije podržan).
  */
 import { NextResponse, type NextRequest } from "next/server";
 
@@ -22,7 +24,7 @@ function nonce(): string {
   return btoa(String.fromCharCode(...bytes));
 }
 
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   const n = nonce();
   const isDev = process.env.NODE_ENV !== "production";
 

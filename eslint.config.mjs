@@ -1,29 +1,21 @@
-import { dirname } from "node:path";
-import { fileURLToPath } from "node:url";
-import { FlatCompat } from "@eslint/eslintrc";
+import { defineConfig, globalIgnores } from "eslint/config";
+import nextVitals from "eslint-config-next/core-web-vitals";
+import nextTs from "eslint-config-next/typescript";
 
 /**
  * ESLint 9 flat config.
- * `eslint-config-next` još uvek dolazi kao klasičan (eslintrc) config, pa ga
- * učitavamo preko `FlatCompat`-a. Pravila su ista kao `next lint` podrazumevano:
- * `core-web-vitals` + TypeScript pravila.
+ * `eslint-config-next@16` je native flat config, a `next lint` je uklonjen.
+ * Uključujemo `core-web-vitals` i TypeScript pravila.
  */
-const compat = new FlatCompat({
-  baseDirectory: dirname(fileURLToPath(import.meta.url)),
-});
-
-const config = [
-  {
-    ignores: [
-      ".next/**",
-      "node_modules/**",
-      "test-results/**",
-      "playwright-report/**",
-      "next-env.d.ts",
-      "drizzle/**",
-    ],
-  },
-  ...compat.extends("next/core-web-vitals", "next/typescript"),
-];
-
-export default config;
+export default defineConfig([
+  ...nextVitals,
+  ...nextTs,
+  globalIgnores([
+    ".next/**",
+    "node_modules/**",
+    "test-results/**",
+    "playwright-report/**",
+    "next-env.d.ts",
+    "drizzle/**",
+  ]),
+]);

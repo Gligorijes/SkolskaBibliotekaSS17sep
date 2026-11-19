@@ -2,20 +2,32 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, Search, BookOpen, CalendarClock, User } from "lucide-react";
+import { Home, Search, BookOpen, CalendarClock, User, BookUp, LayoutDashboard } from "lucide-react";
+import type { Role } from "@/db/schema";
 import { cn } from "@/lib/utils";
 import { display, type Script } from "@/lib/translit";
 
 /** Donja navigacija na telefonu (min. 44px dodirne zone). */
-export function BottomNav({ script }: { script: Script }) {
+export function BottomNav({ script, role }: { script: Script; role?: Role }) {
   const pathname = usePathname();
-  const items = [
-    { href: "/", label: display("Početna", script), icon: Home },
-    { href: "/katalog", label: display("Katalog", script), icon: Search },
-    { href: "/moje-pozajmice", label: display("Pozajmice", script), icon: BookOpen },
-    { href: "/rezervacije", label: display("Rezervacije", script), icon: CalendarClock },
-    { href: "/profil", label: display("Profil", script), icon: User },
-  ];
+  const staff = role === "librarian" || role === "admin";
+  const items = staff
+    ? [
+        { href: "/", label: display("Početna", script), icon: Home },
+        { href: "/katalog", label: display("Katalog", script), icon: Search },
+        role === "admin"
+          ? { href: "/admin", label: display("Admin", script), icon: LayoutDashboard }
+          : { href: "/bibliotekar", label: display("Panel", script), icon: LayoutDashboard },
+        { href: "/bibliotekar/knjige", label: display("Knjige", script), icon: BookUp },
+        { href: "/profil", label: display("Profil", script), icon: User },
+      ]
+    : [
+        { href: "/", label: display("Početna", script), icon: Home },
+        { href: "/katalog", label: display("Katalog", script), icon: Search },
+        { href: "/moje-pozajmice", label: display("Pozajmice", script), icon: BookOpen },
+        { href: "/rezervacije", label: display("Rezervacije", script), icon: CalendarClock },
+        { href: "/profil", label: display("Profil", script), icon: User },
+      ];
 
   return (
     <nav

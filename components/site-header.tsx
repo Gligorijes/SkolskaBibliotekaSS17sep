@@ -1,7 +1,8 @@
 import Link from "next/link";
+import { BookUp } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
 import { t } from "@/lib/i18n";
-import type { Script } from "@/lib/translit";
+import { display, type Script } from "@/lib/translit";
 import { Preferences } from "./preferences";
 import { DesktopNav } from "./desktop-nav";
 
@@ -51,6 +52,16 @@ export async function SiteHeader({
         <DesktopNav script={script} />
 
         <div className="ml-auto flex items-center gap-1.5 md:ml-2">
+          {(user?.role === "librarian" || user?.role === "admin") && (
+            <Link
+              href="/bibliotekar/knjige"
+              aria-label={display("Upravljanje fondom", script)}
+              className="inline-flex min-h-touch items-center gap-2 rounded-xl border border-brand-200 bg-brand-50 px-2.5 py-2 text-sm font-semibold text-brand-700 transition hover:bg-brand-100 sm:px-3 dark:border-brand-500/30 dark:bg-brand-500/10 dark:text-brand-300 dark:hover:bg-brand-500/20"
+            >
+              <BookUp size={16} aria-hidden />
+              <span className="hidden sm:inline">{display("Knjige", script)}</span>
+            </Link>
+          )}
           <Preferences script={script} theme={theme} />
           {user ? (
             <Link

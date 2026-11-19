@@ -1,6 +1,28 @@
 import { expect, test } from "@playwright/test";
 import { prijaviSe, ukloniDemoKnjige } from "./podaci";
 
+/** Ulaz ka fondu mora biti vidljiv i bibliotekaru i administratoru. */
+test("ulaz ka upravljanju fondom je vidljiv posle prijave", async ({ browser }) => {
+  for (const email of [
+    "bibliotekar@biblioteka.ss17sep.edu.rs",
+    "admin@biblioteka.ss17sep.edu.rs",
+  ]) {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    try {
+      await prijaviSe(page, email);
+      await page.goto("/");
+      const link = page.getByRole("link", { name: "Upravljanje fondom" }).first();
+      await expect(link).toBeVisible();
+      await link.click();
+      await expect(page.getByRole("heading", { level: 1, name: /Upravljanje fondom/ })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Dodaj knjigu" })).toBeVisible();
+    } finally {
+      await context.close();
+    }
+  }
+});
+
 /** Bibliotekar ručno unosi knjigu, menja je i dodaje fizički primerak. */
 test("ručno upravljanje fondom: unos, izmena i dodavanje primerka", async ({ page }) => {
   const tag = Math.random().toString(36).slice(2, 8).toUpperCase();

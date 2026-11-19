@@ -120,6 +120,9 @@ export default async function LibrarianDashboard() {
       <section className="stagger grid gap-5 lg:grid-cols-2">
         <div className="card p-5">
           <h2 className="mb-4 font-display text-lg font-bold">{display("Brze akcije", script)}</h2>
+          <Link href="/bibliotekar/knjige" className="btn btn-primary mb-4 w-full justify-center">
+            {display("Upravljanje fondom – dodaj knjigu", script)} <ArrowUpRight size={16} aria-hidden />
+          </Link>
           <ActionTabs script={script} />
         </div>
         <div className="card p-5">

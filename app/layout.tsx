@@ -7,6 +7,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { BottomNav } from "@/components/bottom-nav";
 import { PwaRegister } from "@/components/pwa-register";
 import { PageTransition } from "@/components/page-transition";
+import { getCurrentUser } from "@/lib/auth";
 import { display } from "@/lib/translit";
 
 /**
@@ -53,6 +54,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const store = await cookies();
   const script = store.get("sb_script")?.value === "cyrillic" ? "cyrillic" : "latin";
   const theme = store.get("sb_theme")?.value === "dark" ? "dark" : "light";
+  const user = await getCurrentUser();
 
   return (
     <html
@@ -72,7 +74,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <PageTransition>{children}</PageTransition>
         </main>
         <SiteFooter script={script} />
-        <BottomNav script={script} />
+        <BottomNav script={script} role={user?.role} />
         <PwaRegister />
       </body>
     </html>

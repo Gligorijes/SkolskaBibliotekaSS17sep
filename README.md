@@ -94,7 +94,7 @@ npm.cmd run dev
 
 Aplikacija: http://localhost:3000
 
-Provera: `npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd test` (15/15), `npm.cmd run build`, `npm.cmd run test:e2e` (uz pokrenut server; 9/9 testova – katalog, prijava, responzivnost i ručno upravljanje fondom). E2E testovi sami kreiraju i uklanjaju svoje knjige, pa rade i na praznom fondu.
+Provera: `npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd test` (15/15), `npm.cmd run build`, `npm.cmd run test:e2e` (uz pokrenut server; 10/10 testova – katalog, prijava, responzivnost, vidljivost ulaza i ručno upravljanje fondom). E2E testovi sami kreiraju i uklanjaju svoje knjige, pa rade i na praznom fondu.
 
 ### 5. Automatska provera (CI)
 

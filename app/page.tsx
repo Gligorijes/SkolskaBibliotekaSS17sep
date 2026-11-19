@@ -159,6 +159,22 @@ export default async function HomePage() {
               >
                 {user ? display("Moje pozajmice", script) : t("login", script)}
               </Link>
+              {(user?.role === "librarian" || user?.role === "admin") && (
+                <Link
+                  href="/bibliotekar/knjige"
+                  className="btn border border-gold-300/40 bg-gold-300/10 px-5 text-gold-100 backdrop-blur transition hover:bg-gold-300/20"
+                >
+                  {display("Upravljanje fondom", script)} <ArrowRight size={16} aria-hidden />
+                </Link>
+              )}
+              {user?.role === "admin" && (
+                <Link
+                  href="/admin"
+                  className="btn border border-white/20 bg-white/5 px-5 text-white backdrop-blur transition hover:border-white/35 hover:bg-white/10"
+                >
+                  {display("Administracija", script)} <ArrowRight size={16} aria-hidden />
+                </Link>
+              )}
             </div>
 
             <ul className="mt-5 flex flex-wrap items-center gap-2 text-xs">

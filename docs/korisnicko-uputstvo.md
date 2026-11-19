@@ -45,7 +45,7 @@ Napomena: isti čitač može raditi kao tastatura (USB HID) – fokusirajte polj
 
 ## 6. Ručno upravljanje fondom
 
-**Panel → Upravljanje fondom** (`/bibliotekar/knjige`) – dostupno bibliotekaru i administratoru. Fond je podrazumevano prazan; knjige se unose ručno.
+**Upravljanje fondom** (`/bibliotekar/knjige`) – dostupno bibliotekaru i administratoru. Posle prijave ulaz je vidljiv kao dugme **„Knjige“** u zaglavlju (i u donjoj navigaciji na telefonu), kao **„Upravljanje fondom“** na početnoj stranici, na administratorskoj stranici i kao istaknuto dugme u panelu bibliotekara. Fond je podrazumevano prazan; knjige se unose ručno.
 
 **Unos nove knjige:**
 1. (Opciono) Unesite ISBN i kliknite **„Popuni“** – sistem povlači podatke sa Google Books (naslov, autor, izdavač, opis, korica) uz sanitizaciju.

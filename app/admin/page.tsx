@@ -11,6 +11,8 @@ import { formatDate } from "@/lib/dates";
 export const dynamic = "force-dynamic";
 
 const links: Array<{ href: string; label: string; desc: string; permission: Parameters<typeof can>[1] }> = [
+  { href: "/bibliotekar/knjige", label: "Upravljanje fondom", desc: "Dodaj knjigu, uredi podatke, dodaj primerke, obriši", permission: "catalog:write" },
+  { href: "/bibliotekar", label: "Panel bibliotekara", desc: "Izdavanje, razduženje, korisnici i rezervacije", permission: "catalog:write" },
   { href: "/admin/godina", label: "Školska godina i prelazak", desc: "Dry run, potvrda, undo 24h", permission: "year:manage" },
   { href: "/admin/podesavanja", label: "Podešavanja i pravila", desc: "Rokovi, broj knjiga, domeni", permission: "settings:read" },
   { href: "/admin/audit", label: "Audit log", desc: "Nepromenljiva evidencija radnji", permission: "audit:read" },

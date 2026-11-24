@@ -120,12 +120,12 @@ export default async function BookDetail({ params }: { params: Promise<{ id: str
       </nav>
 
       <div className="grid gap-8 lg:grid-cols-[260px_minmax(0,1fr)]">
-        <div className="lg:sticky lg:top-24 lg:self-start">
-          <div className="animate-scale-in relative mx-auto aspect-[2/3] w-44 overflow-hidden rounded-2xl bg-gradient-to-br from-navy-100 to-navy-200 shadow-lift ring-1 ring-black/5 dark:from-navy-800 dark:to-navy-900 lg:mx-0 lg:w-full">
+        <div className="lg:sticky lg:top-[calc(var(--header-h)+24px)] lg:self-start">
+          <div className="relative mx-auto aspect-[2/3] w-44 overflow-hidden rounded-lg bg-navy-100 shadow-card ring-1 ring-navy-900/5 dark:bg-navy-800 dark:ring-white/5 lg:mx-0 lg:w-full">
             <BookCover book={book} script={script} size="lg" sizes="260px" priority />
           </div>
 
-          <div className="mt-4 hidden rounded-2xl border border-navy-100 bg-white p-4 shadow-soft dark:border-navy-800 dark:bg-navy-900 lg:block">
+          <div className="mt-4 hidden rounded-xl border border-navy-200/70 bg-white p-4 shadow-card dark:border-navy-800 dark:bg-navy-900 lg:block">
             <div className="flex items-center justify-between gap-2">
               <span className={cn("badge", hasAvailable ? "badge-ok" : "badge-warn")}>
                 <span aria-hidden className={cn("h-1.5 w-1.5 rounded-full", hasAvailable ? "bg-emerald-500" : "bg-gold-500")} />
@@ -144,7 +144,7 @@ export default async function BookDetail({ params }: { params: Promise<{ id: str
           </div>
         </div>
 
-        <div className="stagger min-w-0">
+        <div className="min-w-0">
           {book.category && <p className="eyebrow">{display(book.category, script)}</p>}
           <h1 className="mt-1 font-display text-2xl font-bold tracking-tight sm:text-4xl">{display(book.title, script)}</h1>
           {book.subtitle && <p className="mt-1.5 text-base text-navy-500 dark:text-navy-400 sm:text-lg">{display(book.subtitle, script)}</p>}
@@ -170,7 +170,7 @@ export default async function BookDetail({ params }: { params: Promise<{ id: str
               [t("language", script), book.language],
               [t("pages", script), book.pages?.toString()],
             ].map(([label, value]) => value && (
-              <div key={label} className="rounded-xl border border-navy-100 bg-white p-3 shadow-soft dark:border-navy-800 dark:bg-navy-900">
+              <div key={label} className="rounded-lg border border-navy-200/70 bg-white p-3 dark:border-navy-800 dark:bg-navy-900">
                 <dt className="text-[11px] font-semibold uppercase tracking-wide text-navy-500 dark:text-navy-400">{label}</dt>
                 <dd className="mt-0.5 font-semibold text-navy-900 dark:text-navy-100">{display(value, script)}</dd>
               </div>
@@ -202,7 +202,7 @@ export default async function BookDetail({ params }: { params: Promise<{ id: str
 
       {/* Sticky CTA na telefonu, iznad donje navigacije */}
       <div className="sticky bottom-20 z-30 md:hidden">
-        <div className="flex items-center gap-3 rounded-2xl border border-navy-100 bg-white/95 p-2 shadow-lift backdrop-blur-xl dark:border-navy-800 dark:bg-navy-950/95">
+        <div className="flex items-center gap-3 rounded-xl border border-navy-200/70 bg-white p-2 shadow-card dark:border-navy-800 dark:bg-navy-950">
           <div className="min-w-0 flex-1 pl-1">
             <p className={cn("truncate text-xs font-bold", hasAvailable ? "text-emerald-700 dark:text-emerald-300" : "text-gold-700 dark:text-gold-300")}>
               {hasAvailable ? `${t("available", script)} (${availableCount})` : t("unavailable", script)}
@@ -215,7 +215,7 @@ export default async function BookDetail({ params }: { params: Promise<{ id: str
         </div>
       </div>
 
-      <section aria-labelledby="primerci" className="reveal">
+      <section aria-labelledby="primerci" >
         <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
           <div>
             <p className="eyebrow">{display("Fond", script)}</p>
@@ -232,7 +232,7 @@ export default async function BookDetail({ params }: { params: Promise<{ id: str
             </a>
           )}
         </div>
-        <div className="card stagger divide-y divide-navy-100 overflow-hidden dark:divide-navy-800">
+        <div className="card divide-y divide-navy-100 overflow-hidden dark:divide-navy-800">
           {copies.map((copy) => (
             <div key={copy.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm transition hover:bg-navy-50/60 dark:hover:bg-navy-800/40">
               <span className="font-mono text-navy-800 dark:text-navy-100">{copy.inventoryNumber}</span>
@@ -246,14 +246,14 @@ export default async function BookDetail({ params }: { params: Promise<{ id: str
       </section>
 
       {similar.length > 0 && (
-        <section aria-labelledby="slicne" className="reveal">
+        <section aria-labelledby="slicne" >
           <div className="mb-4">
             <p className="eyebrow">
               {sameCategory ? display("Iz iste oblasti", script) : display("Možda vas zanima", script)}
             </p>
             <h2 id="slicne" className="section-title mt-1">{display("Slične knjige", script)}</h2>
           </div>
-          <div className="stagger grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-4">
             {similar.map((item) => (
               <BookCard
                 key={item.id}

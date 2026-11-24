@@ -6,7 +6,6 @@ import { getCurrentUser } from "@/lib/auth";
 import { display, type Script } from "@/lib/translit";
 import { formatDate } from "@/lib/dates";
 import { ActionTabs } from "@/components/action-tabs";
-import { CountUp } from "@/components/count-up";
 import { LoansChart } from "@/components/loans-chart";
 import { ReturnByBarcodeButton } from "@/components/return-by-barcode-button";
 import Link from "next/link";
@@ -74,7 +73,7 @@ export default async function LibrarianDashboard() {
   const stats = [
     { label: display("Izdato danas", script), value: issuedToday, href: "/izvestaji", icon: BookUp },
     { label: display("Vraćeno danas", script), value: returnedToday, href: "/izvestaji", icon: BookCheck },
-    { label: display("U kašnjenju", script), value: overdue, href: "/bibliotekar/kašnjenja", icon: AlertTriangle },
+    { label: display("U kašnjenju", script), value: overdue, href: "/bibliotekar/kasnjenja", icon: AlertTriangle },
     { label: display("Rezervacije", script), value: waiting, href: "/rezervacije", icon: CalendarClock },
     { label: display("Predlozi", script), value: suggestions, href: "/predlog-nabavke", icon: Lightbulb },
     { label: display("Izmena podataka", script), value: profileRequests, href: "/bibliotekar/zahtevi", icon: ClipboardCheck },
@@ -82,7 +81,7 @@ export default async function LibrarianDashboard() {
 
   return (
     <div className="space-y-7">
-      <div className="stagger flex flex-wrap items-end justify-between gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="eyebrow">{display("Pregled dana", script)}</p>
           <h1 className="page-title mt-1">{display("Panel bibliotekara", script)}</h1>
@@ -94,33 +93,28 @@ export default async function LibrarianDashboard() {
         )}
       </div>
 
-      <section className="stagger grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6" aria-label={display("Statistika", script)}>
+      <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6" aria-label={display("Statistika", script)}>
         {stats.map(({ label, value, href, icon: Icon }) => (
           <Link
             key={label}
             href={href}
-            className="card card-hover group p-4 focus-visible:outline-none"
+            className="card card-hover group flex flex-col p-4 focus-visible:outline-none"
             aria-label={`${label}: ${value}`}
           >
             <div className="flex items-start justify-between gap-2">
-              <span className="grid h-9 w-9 place-items-center rounded-xl bg-brand-50 text-brand-600 ring-1 ring-brand-100 transition group-hover:bg-brand-500 group-hover:text-white dark:bg-brand-500/10 dark:text-brand-300 dark:ring-brand-500/20">
-                <Icon size={16} aria-hidden />
-              </span>
-              <ArrowUpRight
-                size={14}
-                aria-hidden
-                className="text-navy-300 transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-brand-500"
-              />
+              <p className="text-[11px] font-semibold uppercase leading-snug tracking-[0.1em] text-navy-500 dark:text-navy-400">
+                {label}
+              </p>
+              <Icon size={15} aria-hidden className="mt-0.5 shrink-0 text-navy-300 transition-colors group-hover:text-brand-500 dark:text-navy-600" />
             </div>
-            <p className="mt-3 font-display text-2xl font-bold leading-none text-navy-900 dark:text-navy-50">
-              <CountUp value={value} />
+            <p className="mt-3 font-display text-2xl font-bold leading-none tabular-nums text-navy-900 dark:text-navy-50">
+              {value}
             </p>
-            <p className="mt-1.5 text-xs font-medium text-navy-500 dark:text-navy-400">{label}</p>
           </Link>
         ))}
       </section>
 
-      <section className="stagger grid gap-5 lg:grid-cols-2">
+      <section className="grid gap-5 lg:grid-cols-2">
         <div className="card p-5">
           <h2 className="mb-4 font-display text-lg font-bold">{display("Brze akcije", script)}</h2>
           <Link href="/bibliotekar/knjige" className="btn btn-primary mb-4 w-full justify-center">
@@ -135,12 +129,12 @@ export default async function LibrarianDashboard() {
             <Link href="/bibliotekar/knjige" className="link-brand">{display("Upravljanje fondom", script)} →</Link>
             <Link href="/izvestaji" className="link-brand">{display("Izveštaji", script)} →</Link>
             <Link href="/bibliotekar/korisnici" className="link-brand">{display("Korisnici", script)} →</Link>
-            <Link href="/bibliotekar/kašnjenja" className="link-brand">{display("Kašnjenja", script)} →</Link>
+            <Link href="/bibliotekar/kasnjenja" className="link-brand">{display("Kašnjenja", script)} →</Link>
           </div>
         </div>
       </section>
 
-      <section aria-labelledby="kasnjenja" className="reveal">
+      <section aria-labelledby="kasnjenja" >
         <div className="mb-4">
           <p className="eyebrow">{display("Potrebna pažnja", script)}</p>
           <h2 id="kasnjenja" className="section-title mt-1">{display("Kašnjenja", script)}</h2>

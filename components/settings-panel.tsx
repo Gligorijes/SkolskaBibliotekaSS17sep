@@ -15,8 +15,45 @@ interface SettingRow {
   updatedAt?: string;
 }
 
+const SETTING_LABELS: Record<string, string> = {
+  library_hours: "Radno vreme biblioteke",
+  system_locked: "Sistem zaključan",
+};
+
+const DAYS: Array<[key: string, label: string]> = [
+  ["ponedeljak", "Ponedeljak"],
+  ["utorak", "Utorak"],
+  ["sreda", "Sreda"],
+  ["cetvrtak", "Četvrtak"],
+  ["petak", "Petak"],
+  ["subota", "Subota"],
+  ["nedelja", "Nedelja"],
+];
+
 function asRecord(value: unknown): Partial<LoanRules> {
   return value && typeof value === "object" ? (value as Partial<LoanRules>) : {};
+}
+
+function SettingValue({ settingKey, value }: { settingKey: string; value: unknown }) {
+  if (settingKey === "library_hours" && value && typeof value === "object") {
+    const hours = value as Record<string, unknown>;
+    return (
+      <dl className="grid gap-x-6 gap-y-1 sm:grid-cols-[8rem_auto]">
+        {DAYS.filter(([key]) => key in hours).map(([key, label]) => (
+          <div key={key} className="contents">
+            <dt className="text-navy-500 dark:text-navy-400">{label}</dt>
+            <dd className="font-medium text-navy-800 dark:text-navy-100">
+              {String(hours[key]).replace("-", "–")}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    );
+  }
+  if (typeof value === "boolean") return <span>{value ? "Da" : "Ne"}</span>;
+  if (typeof value === "string") return <span>{value}</span>;
+  if (value === null || value === undefined) return <span className="text-navy-400">—</span>;
+  return <span className="break-all font-mono text-xs">{JSON.stringify(value)}</span>;
 }
 
 export function SettingsPanel({ script }: { script: Script }) {
@@ -159,11 +196,18 @@ export function SettingsPanel({ script }: { script: Script }) {
 
       <section className="card p-5 text-sm">
         <h2 className="text-lg font-bold">{display("Ostala podešavanja", script)}</h2>
+        <p className="mt-1 text-sm text-navy-500 dark:text-navy-400">
+          {display("Vrednosti koje sistem trenutno koristi.", script)}
+        </p>
         <div className="mt-3 divide-y">
           {items.filter((i) => i.key !== "loan_rules" && i.key !== "allowed_google_domains").map((i) => (
-            <div key={i.key} className="flex flex-wrap justify-between gap-2 py-2">
-              <code className="text-xs">{i.key}</code>
-              <span className="text-xs text-navy-500 dark:text-navy-400">{JSON.stringify(i.value)}</span>
+            <div key={i.key} className="grid gap-1 py-3 sm:grid-cols-[14rem_1fr] sm:gap-4">
+              <p className="font-medium text-navy-700 dark:text-navy-200">
+                {display(SETTING_LABELS[i.key] ?? i.key.replaceAll("_", " "), script)}
+              </p>
+              <div className="text-navy-600 dark:text-navy-300">
+                <SettingValue settingKey={i.key} value={i.value} />
+              </div>
             </div>
           ))}
           {items.length === 0 && <p className="py-3 text-navy-500 dark:text-navy-400">{display("Nema podešavanja.", script)}</p>}

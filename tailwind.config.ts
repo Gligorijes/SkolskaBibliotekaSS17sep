@@ -72,49 +72,9 @@ const config: Config = {
         "4xl": "2rem",
       },
       boxShadow: {
-        card: "0 1px 2px rgba(24,23,30,0.04), 0 14px 30px -22px rgba(24,23,30,0.28)",
-        soft: "0 1px 2px rgba(24,23,30,0.04), 0 10px 30px -18px rgba(24,23,30,0.28)",
-        lift: "0 24px 48px -24px rgba(24,23,30,0.38)",
-        glow: "0 14px 34px -16px rgba(244,93,70,0.55)",
-      },
-      keyframes: {
-        "fade-up": {
-          "0%": { opacity: "0", transform: "translateY(10px)" },
-          "100%": { opacity: "1", transform: "translateY(0)" },
-        },
-        "fade-in": {
-          "0%": { opacity: "0" },
-          "100%": { opacity: "1" },
-        },
-        "scale-in": {
-          "0%": { opacity: "0", transform: "scale(0.96)" },
-          "100%": { opacity: "1", transform: "scale(1)" },
-        },
-        pop: {
-          "0%": { opacity: "0", transform: "scale(0.7)" },
-          "60%": { transform: "scale(1.08)" },
-          "100%": { opacity: "1", transform: "scale(1)" },
-        },
-        "slide-in-right": {
-          "0%": { opacity: "0", transform: "translateX(14px)" },
-          "100%": { opacity: "1", transform: "translateX(0)" },
-        },
-        "pulse-ring": {
-          "0%": { transform: "scale(0.9)", opacity: "0.7" },
-          "70%": { transform: "scale(1.6)", opacity: "0" },
-          "100%": { transform: "scale(1.6)", opacity: "0" },
-        },
-      },
-      animation: {
-        "fade-up": "fade-up 0.55s cubic-bezier(0.22, 1, 0.36, 1) both",
-        "fade-in": "fade-in 0.4s ease-out both",
-        "scale-in": "scale-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both",
-        pop: "pop 0.4s cubic-bezier(0.22, 1, 0.36, 1) both",
-        "slide-in-right": "slide-in-right 0.5s cubic-bezier(0.22, 1, 0.36, 1) both",
-        "pulse-ring": "pulse-ring 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite",
-      },
-      transitionTimingFunction: {
-        spring: "cubic-bezier(0.22, 1, 0.36, 1)",
+        card: "0 1px 2px rgba(24,23,30,0.04), 0 8px 24px -20px rgba(24,23,30,0.22)",
+        soft: "0 1px 2px rgba(24,23,30,0.04), 0 12px 28px -22px rgba(24,23,30,0.26)",
+        lift: "0 18px 36px -24px rgba(24,23,30,0.32)",
       },
       minHeight: {
         touch: "44px",

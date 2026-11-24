@@ -32,14 +32,17 @@ export default async function MyLoansPage() {
 
   return (
     <div className="space-y-8">
-      <h1 className="font-display text-3xl font-bold tracking-tight">{display("Moje pozajmice", script)}</h1>
+      <div>
+        <p className="eyebrow">{display("Čitalački nalog", script)}</p>
+        <h1 className="page-title mt-1">{display("Moje pozajmice", script)}</h1>
+      </div>
 
-      <section aria-labelledby="aktivne-p" className="reveal">
-        <h2 id="aktivne-p" className="mb-3 font-display text-xl font-bold tracking-tight">{display("Aktivne", script)}</h2>
+      <section aria-labelledby="aktivne-p" >
+        <h2 id="aktivne-p" className="mb-3 section-title">{display("Aktivne", script)}</h2>
         {active.length === 0 ? (
-          <p className="card p-6 text-center text-navy-500 dark:text-navy-400">{display("Nemate aktivnih pozajmica.", script)}</p>
+          <p className="card border-dashed p-6 text-center text-sm text-navy-500 dark:text-navy-400">{display("Trenutno nemate aktivnih pozajmica.", script)}</p>
         ) : (
-          <div className="stagger space-y-3">
+          <div className="space-y-3">
             {active.map(({ loan, book, copy }) => {
               const days = daysUntil(loan.dueAt);
               return (
@@ -65,12 +68,12 @@ export default async function MyLoansPage() {
         )}
       </section>
 
-      <section aria-labelledby="istorija" className="reveal">
-        <h2 id="istorija" className="mb-3 font-display text-xl font-bold tracking-tight">{display("Istorija", script)}</h2>
+      <section aria-labelledby="istorija" >
+        <h2 id="istorija" className="mb-3 section-title">{display("Istorija", script)}</h2>
         {history.length === 0 ? (
-          <p className="card p-6 text-center text-navy-500 dark:text-navy-400">{display("Nema istorije pozajmica.", script)}</p>
+          <p className="card border-dashed p-6 text-center text-sm text-navy-500 dark:text-navy-400">{display("Još nema vraćenih knjiga.", script)}</p>
         ) : (
-          <div className="card stagger divide-y divide-navy-100 overflow-hidden dark:divide-navy-800">
+          <div className="card divide-y divide-navy-100 overflow-hidden dark:divide-navy-800">
             {history.map(({ loan, book }) => (
               <div key={loan.id} className="flex flex-wrap items-center justify-between gap-2 p-4 text-sm transition hover:bg-navy-50/60 dark:hover:bg-navy-800/40">
                 <Link href={`/katalog/${book.id}`} className="hover:text-brand-700 dark:hover:text-brand-300">{display(book.title, script)}</Link>

@@ -53,6 +53,16 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "books.googleusercontent.com" },
     ],
   },
+  async redirects() {
+    return [
+      {
+        // Stara putanja sa dijakritikom (pre naziva bez dijakritike).
+        source: "/bibliotekar/kašnjenja",
+        destination: "/bibliotekar/kasnjenja",
+        permanent: true,
+      },
+    ];
+  },
   async headers() {
     return [
       {

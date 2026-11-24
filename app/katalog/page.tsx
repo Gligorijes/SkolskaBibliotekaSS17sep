@@ -58,6 +58,12 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
   const [{ value: total }] = await db.select({ value: count() }).from(books).where(where);
   const order = sort === "title" ? asc(books.title) : sort === "year" ? desc(books.publishYear) : desc(books.createdAt);
   const rows = await db.select().from(books).where(where).orderBy(order).limit(limit).offset((page - 1) * limit);
+  const hasFilters = Boolean(q || category || author || language || available || reading);
+  const fondIsEmpty =
+    rows.length === 0 &&
+    !hasFilters &&
+    (await db.select({ value: count() }).from(books).where(isNull(books.discardedAt)))[0].value === 0;
+  const staff = user?.role === "librarian" || user?.role === "admin";
 
   const ids = rows.map((b) => b.id);
   const counts = ids.length
@@ -85,7 +91,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
 
   return (
     <div className="space-y-6">
-      <div className="stagger">
+      <div >
         <p className="eyebrow">{display("Fond biblioteke", script)}</p>
         <h1 className="page-title mt-1">{t("catalog", script)}</h1>
         <p className="mt-2 max-w-2xl text-sm text-navy-500 dark:text-navy-400">
@@ -115,14 +121,27 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
       />
 
       {rows.length === 0 ? (
-        <EmptyState
-          title={t("noResults", script)}
-          description={display("Probaj kraći upit, drugu kategoriju ili obriši filtere.", script)}
-          actionHref="/katalog"
-          actionLabel={display("Obriši sve filtere", script)}
-        />
+        fondIsEmpty ? (
+          <EmptyState
+            title={display("Fond je još prazan", script)}
+            description={
+              staff
+                ? display("Dodajte prve naslove i primerke kako bi učenici mogli da pretražuju i rezervišu knjige.", script)
+                : display("Bibliotekar još nije uneo naslove. Katalog će biti dostupan čim fond bude popunjen.", script)
+            }
+            actionHref={staff ? "/bibliotekar/knjige" : undefined}
+            actionLabel={staff ? display("Dodaj knjigu", script) : undefined}
+          />
+        ) : (
+          <EmptyState
+            title={t("noResults", script)}
+            description={display("Probaj kraći upit, drugu kategoriju ili obriši filtere.", script)}
+            actionHref="/katalog"
+            actionLabel={display("Obriši sve filtere", script)}
+          />
+        )
       ) : view === "list" ? (
-        <div className="stagger grid gap-3">
+        <div className="grid gap-3">
           {rows.map((book) => (
             <BookCard
               key={book.id}
@@ -136,7 +155,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
           ))}
         </div>
       ) : (
-        <div className="stagger grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-4">
           {rows.map((book, index) => (
             <BookCard
               key={book.id}
@@ -164,10 +183,10 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
         const from = Math.max(1, Math.min(page - Math.floor(windowSize / 2), pages - windowSize + 1));
         const nums = Array.from({ length: windowSize }, (_, i) => from + i);
         const pageClass =
-          "flex h-11 min-w-11 items-center justify-center rounded-xl border border-navy-200 px-3 text-sm font-medium text-navy-700 transition hover:border-brand-300 hover:bg-brand-50 dark:border-navy-700 dark:text-navy-200 dark:hover:bg-navy-800";
+          "flex h-11 min-w-11 items-center justify-center rounded-lg border border-navy-200 px-3 text-sm font-medium text-navy-700 transition hover:border-brand-300 hover:bg-brand-50 dark:border-navy-700 dark:text-navy-200 dark:hover:bg-navy-800";
         const activeClass = "border-transparent bg-brand-600 text-white shadow-soft hover:bg-brand-700 hover:text-white";
         return (
-          <nav className="animate-fade-in flex flex-wrap items-center justify-center gap-2 pt-2" aria-label={display("Paginacija", script)}>
+          <nav className="flex flex-wrap items-center justify-center gap-2 pt-2" aria-label={display("Paginacija", script)}>
             {page > 1 && <Link href={pageHref(page - 1)} className={pageClass}>← {display("Prethodna", script)}</Link>}
             {from > 1 && <Link href={pageHref(1)} className={pageClass}>1</Link>}
             {from > 2 && <span aria-hidden className="px-1 text-navy-400">…</span>}

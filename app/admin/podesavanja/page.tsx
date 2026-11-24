@@ -16,7 +16,8 @@ export default async function PodesavanjaPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold">{display("Podešavanja i pravila", script)}</h1>
+          <p className="eyebrow">{display("Administracija", script)}</p>
+          <h1 className="page-title mt-1">{display("Podešavanja i pravila", script)}</h1>
           <p className="mt-1 text-sm text-navy-500 dark:text-navy-400">
             {display("Centralizovana pravila pozajmica i bezbednosna podešavanja.", script)}
           </p>

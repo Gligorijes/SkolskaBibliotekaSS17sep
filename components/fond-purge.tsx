@@ -45,6 +45,8 @@ export function FondPurge({ script, bookCount }: { script: Script; bookCount: nu
     );
   }
 
+  if (bookCount === 0) return null;
+
   return (
     <section className="card border-red-200 p-5 dark:border-red-900/60">
       <div className="flex flex-wrap items-center justify-between gap-3">

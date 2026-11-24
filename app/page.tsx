@@ -12,6 +12,7 @@ import { SearchBar } from "@/components/search-bar";
 import { BookCard } from "@/components/book-card";
 import { BookCover } from "@/components/book-cover";
 import { CountUp } from "@/components/count-up";
+import { EmptyState } from "@/components/empty-state";
 import { cn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -25,12 +26,6 @@ async function availability(bookIds: string[]) {
     .groupBy(bookCopies.bookId);
   return new Map(rows.map((r) => [r.bookId, r.total]));
 }
-
-const heroSlots = [
-  "left-1 top-12 -rotate-6",
-  "left-[32%] top-0 rotate-2",
-  "right-2 top-16 rotate-6",
-];
 
 export default async function HomePage() {
   const store = await cookies();
@@ -121,139 +116,96 @@ export default async function HomePage() {
     ...reading.map((r) => r.book.id),
   ]);
 
-  const heroBooks = latest.slice(0, 3);
   const nextLoan = activeLoans[0];
   const nextDays = nextLoan ? daysUntil(nextLoan.dueAt) : 0;
+  const staff = user?.role === "librarian" || user?.role === "admin";
+  const stats = [
+    { label: display("Naslova u fondu", script), value: totalBooks },
+    { label: display("Primeraka dostupno", script), value: availableCopies },
+    { label: display("Aktivnih pozajmica", script), value: activeLoanCount },
+  ];
 
   return (
     <div className="space-y-10">
-      <section className="relative overflow-hidden rounded-4xl border border-navy-800 bg-navy-950 px-6 py-10 text-white shadow-card sm:px-10 sm:py-14">
-        <div aria-hidden className="brand-grid pointer-events-none absolute inset-0 opacity-[0.07]" />
-        <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(60rem_30rem_at_50%_-20%,rgba(255,255,255,0.05),transparent)]" />
-
-        <div className="relative grid items-center gap-10 lg:grid-cols-[1.05fr_0.95fr]">
-          <div className="stagger">
-            <p className="eyebrow text-gold-300">{display("Školska biblioteka", script)}</p>
-            <h1 className="mt-3 font-display text-3xl font-bold leading-[1.06] tracking-tight sm:text-5xl">
-              {display("Dobrodošli u", script)}{" "}
-              <span className="text-gold-300">{display("školsku biblioteku", script)}</span>
+      <section className="overflow-hidden rounded-2xl bg-navy-950 text-white shadow-card">
+        <div className="relative grid gap-10 px-6 pb-8 pt-9 sm:px-10 sm:pb-10 sm:pt-11 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-center">
+          <div aria-hidden className="brand-grid pointer-events-none absolute inset-0 opacity-[0.05]" />
+          <div className="relative max-w-2xl">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-gold-300">
+              {display("Školska biblioteka · Srednja škola „17. septembar“", script)}
+            </p>
+            <h1 className="mt-3 font-display text-3xl font-bold leading-[1.1] tracking-tight sm:text-[38px]">
+              {user
+                ? `${display("Dobro došli", script)}, ${user.firstName}`
+                : display("Dobrodošli u školsku biblioteku", script)}
             </h1>
-            <p className="mt-4 max-w-xl text-sm leading-relaxed text-navy-200 sm:text-base">
-              {display("Pretražujte katalog, rezervišite knjige i pratite svoje pozajmice — sve na jednom mestu.", script)}
+            <p className="mt-3 max-w-xl text-sm leading-relaxed text-navy-300 sm:text-[15px]">
+              {display("Pretražite fond, rezervišite knjigu i pratite rokove vraćanja — sve na jednom mestu.", script)}
             </p>
 
             <div className="mt-6 max-w-xl">
               <SearchBar script={script} />
             </div>
 
-            <div className="mt-6 flex flex-wrap items-center gap-2.5">
+            <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3">
               <Link href="/katalog" className="btn btn-primary px-5">
                 {display("Istraži katalog", script)} <ArrowRight size={16} aria-hidden />
               </Link>
               <Link
                 href={user ? "/moje-pozajmice" : "/prijava"}
-                className="btn border border-white/20 bg-white/5 px-5 text-white backdrop-blur transition hover:border-white/35 hover:bg-white/10"
+                className="text-sm font-semibold text-navy-200 underline-offset-4 transition hover:text-white hover:underline"
               >
-                {user ? display("Moje pozajmice", script) : t("login", script)}
+                {user ? display("Moje pozajmice", script) : display("Prijavi se na nalog", script)}
               </Link>
-              {(user?.role === "librarian" || user?.role === "admin") && (
-                <Link
-                  href="/bibliotekar/knjige"
-                  className="btn border border-gold-300/40 bg-gold-300/10 px-5 text-gold-100 backdrop-blur transition hover:bg-gold-300/20"
-                >
-                  {display("Upravljanje fondom", script)} <ArrowRight size={16} aria-hidden />
-                </Link>
-              )}
-              {user?.role === "admin" && (
-                <Link
-                  href="/admin"
-                  className="btn border border-white/20 bg-white/5 px-5 text-white backdrop-blur transition hover:border-white/35 hover:bg-white/10"
-                >
-                  {display("Administracija", script)} <ArrowRight size={16} aria-hidden />
-                </Link>
-              )}
             </div>
-
-            <ul className="mt-5 flex flex-wrap items-center gap-2 text-xs">
-              {[
-                display("Katalog knjiga", script),
-                display("Lektira po razredu", script),
-                display("Online rezervacije", script),
-              ].map((chip) => (
-                <li
-                  key={chip}
-                  className="rounded-full border border-white/15 bg-white/5 px-3 py-1.5 font-medium text-navy-100 backdrop-blur"
-                >
-                  {chip}
-                </li>
-              ))}
-            </ul>
-
-            <p className="mt-5 text-xs text-navy-400">
-              {display("Srednja škola „17. septembar“, Vuka Karadžića 19, Lajkovac", script)}
-            </p>
-
-            {heroBooks.length > 0 && (
-              <div aria-hidden className="mt-7 flex items-end gap-3 lg:hidden">
-                {heroBooks.map((book, index) => (
-                  <div
-                    key={book.id}
-                    className={cn(
-                      "w-[72px] shrink-0 overflow-hidden rounded-lg shadow-lift ring-1 ring-white/15",
-                      index === 1 && "w-[86px] -translate-y-2",
-                      index === 0 && "-rotate-3",
-                      index === 2 && "rotate-3",
-                    )}
-                  >
-                    <div className="aspect-[2/3]">
-                      <BookCover book={book} script={script} size="sm" sizes="86px" />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
           </div>
 
-          {heroBooks.length > 0 && (
-            <div aria-hidden className="relative hidden h-[340px] lg:block">
-              {heroBooks.map((book, index) => (
-                <div key={book.id} className={cn("absolute w-40 xl:w-44", heroSlots[index])}>
-                  <div className="relative aspect-[2/3] overflow-hidden rounded-xl shadow-lift ring-1 ring-white/15">
-                    <BookCover book={book} script={script} size="md" sizes="180px" />
-                  </div>
-                </div>
-              ))}
-              <span className="pointer-events-none absolute inset-x-6 bottom-0 h-24 bg-gradient-to-t from-navy-950 to-transparent" />
+          <nav aria-label={display("Brzi pristup", script)} className="relative hidden lg:block">
+            <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
+              <p className="px-3 pb-2 pt-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-navy-400">
+                {display("Brzi pristup", script)}
+              </p>
+              {[
+                { href: "/katalog", label: display("Katalog knjiga", script), icon: Library },
+                { href: "/moje-pozajmice", label: display("Moje pozajmice", script), icon: BookMarked },
+                { href: "/rezervacije", label: display("Rezervacije", script), icon: CalendarClock },
+                { href: "/o-biblioteci", label: display("O biblioteci", script), icon: BookOpen },
+              ].map((item) => {
+                const Icon = item.icon;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className="group flex min-h-touch items-center justify-between gap-3 rounded-lg px-3 py-2 text-sm font-medium text-navy-100 transition-colors hover:bg-white/5 hover:text-white"
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <Icon size={16} className="text-navy-400 transition-colors group-hover:text-gold-300" aria-hidden />
+                      {item.label}
+                    </span>
+                    <ArrowRight size={14} className="text-navy-500 transition-colors group-hover:text-white" aria-hidden />
+                  </Link>
+                );
+              })}
             </div>
-          )}
+          </nav>
         </div>
-      </section>
 
-      <section aria-label={display("Brojevi biblioteke", script)} className="stagger grid grid-cols-3 gap-2.5 sm:gap-3">
-        {[
-          { label: display("Naslova u fondu", script), value: totalBooks, icon: Library },
-          { label: display("Primeraka dostupno", script), value: availableCopies, icon: BookOpen },
-          { label: display("Aktivnih pozajmica", script), value: activeLoanCount, icon: BookMarked },
-        ].map((stat) => {
-          const Icon = stat.icon;
-          return (
-            <div key={stat.label} className="card flex flex-col gap-1 p-3 sm:flex-row sm:items-center sm:gap-3 sm:p-4">
-              <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-600 ring-1 ring-brand-100 dark:bg-brand-500/10 dark:text-brand-300 dark:ring-brand-500/20">
-                <Icon size={17} />
-              </span>
-              <div className="min-w-0">
-                <p className="font-display text-xl font-bold leading-none tracking-tight text-navy-900 dark:text-navy-50 sm:text-2xl">
-                  <CountUp value={stat.value} />
-                </p>
-                <p className="mt-1 text-[11px] font-medium leading-tight text-navy-500 dark:text-navy-400">{stat.label}</p>
-              </div>
+        <dl className="relative grid grid-cols-3 divide-x divide-white/10 border-t border-white/10">
+          {stats.map((stat) => (
+            <div key={stat.label} className="px-5 py-4 sm:px-8">
+              <dt className="text-[10px] font-semibold uppercase leading-tight tracking-[0.12em] text-navy-400 sm:text-[11px]">
+                {stat.label}
+              </dt>
+              <dd className="mt-1.5 font-display text-xl font-bold leading-none tabular-nums sm:text-2xl">
+                <CountUp value={stat.value} />
+              </dd>
             </div>
-          );
-        })}
+          ))}
+        </dl>
       </section>
 
       {nextLoan && (
-        <section aria-labelledby="nastavi" className="reveal">
+        <section aria-labelledby="nastavi" >
           <div className="card overflow-hidden">
             <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center">
               <div className="relative aspect-[2/3] w-16 shrink-0 overflow-hidden rounded-lg shadow-soft ring-1 ring-black/5">
@@ -296,12 +248,12 @@ export default async function HomePage() {
       )}
 
       {reading.length > 0 && (
-        <section aria-labelledby="lektira" className="reveal">
+        <section aria-labelledby="lektira" >
           <div className="mb-4">
             <p className="eyebrow">{display("Za tvoj razred", script)}</p>
             <h2 id="lektira" className="section-title mt-1">{t("requiredReading", script)}</h2>
           </div>
-          <div className="stagger grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-4">
             {reading.map((r) => (
               <BookCard
                 key={r.book.id}
@@ -315,7 +267,7 @@ export default async function HomePage() {
         </section>
       )}
 
-      <section aria-labelledby="nove" className="reveal">
+      <section aria-labelledby="nove" >
         <div className="mb-4 flex items-end justify-between gap-3">
           <div>
             <p className="eyebrow">{display("Sveže u fondu", script)}</p>
@@ -326,9 +278,18 @@ export default async function HomePage() {
           </Link>
         </div>
         {latest.length === 0 ? (
-          <p className="card p-6 text-center text-navy-500">{t("empty", script)}</p>
+          <EmptyState
+            title={display("Fond je još prazan", script)}
+            description={
+              staff
+                ? display("Dodajte prve naslove i primerke kako bi učenici mogli da pretražuju i rezervišu knjige.", script)
+                : display("Bibliotekar još nije uneo naslove. Katalog će biti dostupan čim fond bude popunjen.", script)
+            }
+            actionHref={staff ? "/bibliotekar/knjige" : "/katalog"}
+            actionLabel={staff ? display("Dodaj knjigu", script) : display("Otvorite katalog", script)}
+          />
         ) : (
-          <div className="stagger grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-4">
             {latest.map((book) => (
               <BookCard
                 key={book.id}
@@ -342,23 +303,21 @@ export default async function HomePage() {
         )}
       </section>
 
-      <section aria-labelledby="najcitane" className="reveal">
-        <div className="mb-4 flex items-end justify-between gap-3">
-          <div>
-            <p className="eyebrow">{display("Najtraženije", script)}</p>
-            <h2 id="najcitane" className="section-title mt-1">{t("mostRead", script)}</h2>
+      {popular.length > 0 && (
+        <section aria-labelledby="najcitane" >
+          <div className="mb-4 flex items-end justify-between gap-3">
+            <div>
+              <p className="eyebrow">{display("Najtraženije", script)}</p>
+              <h2 id="najcitane" className="section-title mt-1">{t("mostRead", script)}</h2>
+            </div>
+            <span className="hidden items-center gap-1 text-xs text-navy-400 dark:text-navy-500 sm:inline-flex">
+              <CalendarClock size={13} aria-hidden /> {display("prema broju pozajmica", script)}
+            </span>
           </div>
-          <span className="hidden items-center gap-1 text-xs text-navy-400 dark:text-navy-500 sm:inline-flex">
-            <CalendarClock size={13} aria-hidden /> {display("prema broju pozajmica", script)}
-          </span>
-        </div>
-        {popular.length === 0 ? (
-          <p className="card p-6 text-center text-navy-500">{t("empty", script)}</p>
-        ) : (
-          <ol className="card stagger divide-y divide-navy-100 overflow-hidden dark:divide-navy-800">
+          <ol className="card divide-y divide-navy-100 overflow-hidden dark:divide-navy-800">
             {popular.map((book, i) => (
               <li key={book.id} className="group flex items-center gap-3 px-4 py-3 transition hover:bg-navy-50/60 dark:hover:bg-navy-800/40">
-                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gold-100 font-display text-sm font-bold text-gold-700 dark:bg-gold-500/15 dark:text-gold-300">
+                <span className="w-6 shrink-0 text-right font-display text-sm font-bold tabular-nums text-navy-400 dark:text-navy-500">
                   {i + 1}
                 </span>
                 <Link
@@ -367,14 +326,14 @@ export default async function HomePage() {
                 >
                   {display(book.title, script)}
                 </Link>
-                <span className="shrink-0 text-xs text-navy-500 dark:text-navy-400">
+                <span className="shrink-0 text-xs tabular-nums text-navy-500 dark:text-navy-400">
                   {book.times}× {display("pozajmica", script)}
                 </span>
               </li>
             ))}
           </ol>
-        )}
-      </section>
+        </section>
+      )}
     </div>
   );
 }

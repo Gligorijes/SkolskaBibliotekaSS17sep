@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { BookMarked, ShieldCheck, Sparkles } from "lucide-react";
+import { BookMarked, BookOpen, ShieldCheck } from "lucide-react";
 import { display, type Script } from "@/lib/translit";
 import { LoginForm } from "@/components/login-form";
 import { getEnv } from "@/lib/env";
@@ -32,17 +32,17 @@ export default async function LoginPage({
 
   const benefits = [
     { icon: BookMarked, text: display("Pregledaj fond i rezerviši knjige", script) },
-    { icon: Sparkles, text: display("Lektira prilagođena tvom razredu", script) },
+    { icon: BookOpen, text: display("Lektira prilagođena tvom razredu", script) },
     { icon: ShieldCheck, text: display("Tvoji podaci ostaju zaštićeni", script) },
   ];
 
   return (
     <div className="mx-auto max-w-5xl py-6 sm:py-10">
-      <div className="animate-scale-in overflow-hidden rounded-4xl border border-navy-100 bg-white shadow-lift dark:border-navy-800 dark:bg-navy-900 lg:grid lg:grid-cols-[1.05fr_1fr]">
-        <aside className="relative overflow-hidden bg-navy-950 p-7 text-white sm:p-10">
+      <div className="overflow-hidden rounded-2xl border border-navy-200/70 bg-white shadow-card dark:border-navy-800 dark:bg-navy-900 lg:grid lg:grid-cols-[1fr_1fr]">
+        <aside className="relative overflow-hidden bg-navy-950 p-6 text-white sm:p-9">
           <div aria-hidden className="brand-grid pointer-events-none absolute inset-0 opacity-[0.06]" />
 
-          <div className="stagger relative">
+          <div className="relative">
             <div className="flex items-center gap-2.5">
               <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white/95 ring-1 ring-white/10">
                 {/* eslint-disable-next-line @next/next/no-img-element -- CSP blokira inline stilove koje next/image ubacuje */}
@@ -68,7 +68,7 @@ export default async function LoginPage({
               {display("Prijavi se školskim nalogom i nastavi tamo gde si stao — katalog, pozajmice i rezervacije na jednom mestu.", script)}
             </p>
 
-            <ul className="stagger mt-7 space-y-3">
+            <ul className="mt-7 hidden space-y-3 sm:block">
               {benefits.map((b) => {
                 const Icon = b.icon;
                 return (
@@ -82,13 +82,21 @@ export default async function LoginPage({
               })}
             </ul>
 
-            <p className="mt-8 text-xs text-navy-500">
+            <p className="mt-8 hidden text-xs text-navy-500 sm:block">
               {display("Vuka Karadžića 19, 14224 Lajkovac", script)}
             </p>
           </div>
         </aside>
 
-        <div className="animate-fade-up p-6 [animation-delay:120ms] sm:p-10">
+        <div className="p-6 sm:p-9">
+          <div className="mb-6">
+            <h2 className="font-display text-lg font-bold text-navy-900 dark:text-navy-50">
+              {display("Podaci za pristup", script)}
+            </h2>
+            <p className="mt-1 text-sm text-navy-500 dark:text-navy-400">
+              {display("Unesite školski email i lozinku.", script)}
+            </p>
+          </div>
           {error && (
             <p role="alert" className="status-error mb-5">
               {display(error, script)}

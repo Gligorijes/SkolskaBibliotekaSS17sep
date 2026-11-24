@@ -70,7 +70,7 @@ export function CatalogToolbar({
   return (
     <div
       className={cn(
-        "sticky top-[65px] z-30 rounded-2xl border border-navy-100/80 bg-white/90 p-2 shadow-soft backdrop-blur-xl transition dark:border-navy-800/80 dark:bg-navy-950/90",
+        "sticky top-[var(--header-h)] z-30 rounded-xl border border-navy-200/80 bg-white/95 p-2 shadow-card backdrop-blur transition dark:border-navy-800/80 dark:bg-navy-950/95",
         pending && "opacity-80",
       )}
       aria-label={display("Filteri kataloga", script)}
@@ -99,17 +99,21 @@ export function CatalogToolbar({
           >
             {display("Lektira", script)}
           </Link>
-          <span aria-hidden className="mx-0.5 h-5 w-px shrink-0 bg-navy-100 dark:bg-navy-800" />
-          {categories.map((category) => (
-            <Link
-              key={category}
-              href={href({ category: base.category === category ? "" : category })}
-              aria-current={base.category === category ? "true" : undefined}
-              className={cn("chip shrink-0", base.category === category && "chip-active")}
-            >
-              {display(category, script)}
-            </Link>
-          ))}
+          {categories.length > 0 && (
+            <>
+              <span aria-hidden className="mx-0.5 h-5 w-px shrink-0 bg-navy-100 dark:bg-navy-800" />
+              {categories.map((category) => (
+                <Link
+                  key={category}
+                  href={href({ category: base.category === category ? "" : category })}
+                  aria-current={base.category === category ? "true" : undefined}
+                  className={cn("chip shrink-0", base.category === category && "chip-active")}
+                >
+                  {display(category, script)}
+                </Link>
+              ))}
+            </>
+          )}
         </div>
 
         <div className="hidden shrink-0 items-center gap-1 rounded-xl border border-navy-100 p-0.5 dark:border-navy-800 sm:flex">
@@ -171,7 +175,7 @@ export function CatalogToolbar({
             </summary>
             <form
               method="get"
-              className="absolute right-0 top-full z-40 mt-2 w-[min(88vw,24rem)] rounded-2xl border border-navy-100 bg-white p-3 shadow-lift dark:border-navy-800 dark:bg-navy-900"
+              className="menu-in absolute right-0 top-full z-40 mt-2 w-[min(88vw,24rem)] rounded-lg border border-navy-200 bg-white p-3 shadow-card dark:border-navy-800 dark:bg-navy-900"
             >
               <input type="hidden" name="q" value={base.q} />
               <input type="hidden" name="category" value={base.category} />

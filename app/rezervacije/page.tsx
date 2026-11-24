@@ -7,6 +7,7 @@ import { display, type Script } from "@/lib/translit";
 import { formatDate } from "@/lib/dates";
 import Link from "next/link";
 import { CancelReservationButton } from "@/components/cancel-reservation-button";
+import { EmptyState } from "@/components/empty-state";
 
 export const dynamic = "force-dynamic";
 
@@ -34,11 +35,19 @@ export default async function ReservationsPage() {
 
   return (
     <div className="space-y-5">
-      <h1 className="font-display text-3xl font-bold tracking-tight">{display("Moje rezervacije", script)}</h1>
+      <div>
+        <p className="eyebrow">{display("Čitalački nalog", script)}</p>
+        <h1 className="page-title mt-1">{display("Moje rezervacije", script)}</h1>
+      </div>
       {rows.length === 0 ? (
-        <p className="card p-8 text-center text-navy-500 dark:text-navy-400">{display("Nemate rezervacija.", script)}</p>
+        <EmptyState
+          title={display("Nemate rezervacija", script)}
+          description={display("Kada rezervišete knjigu iz kataloga, ovde ćete pratiti njen status i rok za preuzimanje.", script)}
+          actionHref="/katalog"
+          actionLabel={display("Istraži katalog", script)}
+        />
       ) : (
-        <div className="stagger space-y-3">
+        <div className="space-y-3">
           {rows.map(({ reservation, book }) => (
             <div key={reservation.id} className="card card-hover flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">

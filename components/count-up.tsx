@@ -8,7 +8,7 @@ import { useEffect, useState } from "react";
  */
 export function CountUp({
   value,
-  duration = 850,
+  duration = 600,
   className,
 }: {
   value: number;

@@ -26,7 +26,7 @@ export function Preferences({
         type="button"
         onClick={() => setCookie("sb_script", script === "latin" ? "cyrillic" : "latin")}
         className={cn(
-          "min-h-touch rounded-full border border-transparent px-2.5 text-xs font-semibold text-navy-600 transition hover:border-navy-100 hover:bg-navy-50 dark:text-navy-300 dark:hover:bg-navy-800",
+          "min-h-touch rounded-lg border border-transparent px-2.5 text-xs font-semibold text-navy-600 transition-colors hover:border-navy-200 hover:bg-navy-50 dark:text-navy-300 dark:hover:bg-navy-800",
         )}
         aria-label={display(script === "latin" ? "Prebaci na ćirilicu" : "Prebaci na latinicu", script)}
         aria-pressed={script === "cyrillic"}
@@ -36,7 +36,7 @@ export function Preferences({
       <button
         type="button"
         onClick={() => setCookie("sb_theme", theme === "light" ? "dark" : "light")}
-        className="grid h-11 w-11 place-items-center rounded-full border border-transparent text-navy-600 transition hover:border-navy-100 hover:bg-navy-50 dark:text-navy-300 dark:hover:bg-navy-800"
+        className="grid h-11 w-11 place-items-center rounded-lg border border-transparent text-navy-600 transition-colors hover:border-navy-200 hover:bg-navy-50 dark:text-navy-300 dark:hover:bg-navy-800"
         aria-label={display(theme === "light" ? "Uključi tamni režim" : "Uključi svetli režim", script)}
         aria-pressed={theme === "dark"}
       >

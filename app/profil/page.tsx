@@ -53,8 +53,11 @@ export default async function ProfilePage() {
     .limit(30);
 
   return (
-    <div className="stagger mx-auto max-w-3xl space-y-6">
-      <h1 className="page-title">{display("Moj profil", script)}</h1>
+    <div className="mx-auto max-w-3xl space-y-6">
+      <div>
+        <p className="eyebrow">{display("Nalog", script)}</p>
+        <h1 className="page-title mt-1">{display("Moj profil", script)}</h1>
+      </div>
 
       <section className="card p-5">
         <dl className="grid gap-4 sm:grid-cols-2">
@@ -93,9 +96,8 @@ export default async function ProfilePage() {
           </a>
         </div>
 
-        <div className="relative isolate overflow-hidden bg-gradient-to-br from-navy-900 via-navy-950 to-brand-950 p-5 text-white sm:p-7">
-          <div aria-hidden className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-brand-500/25 blur-3xl" />
-          <div aria-hidden className="pointer-events-none absolute -bottom-24 -left-10 h-56 w-56 rounded-full bg-gold-300/20 blur-3xl" />
+        <div className="relative isolate overflow-hidden bg-navy-950 p-5 text-white sm:p-7">
+          <div aria-hidden className="brand-grid pointer-events-none absolute inset-0 opacity-[0.05]" />
 
           <div className="relative flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0 flex-1">
@@ -112,7 +114,7 @@ export default async function ProfilePage() {
                 {uloga}{detalji ? ` · ${detalji}` : ""}
               </p>
 
-              <div className="mt-6 rounded-2xl bg-white/10 p-3.5 ring-1 ring-white/15 backdrop-blur-sm sm:inline-block">
+              <div className="mt-6 rounded-xl bg-white/5 p-3.5 ring-1 ring-white/10 sm:inline-block">
                 <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-gold-300">
                   {display("Članski broj", script)}
                 </p>
@@ -123,7 +125,7 @@ export default async function ProfilePage() {
             </div>
 
             <div className="flex shrink-0 flex-col items-center gap-2 sm:items-end">
-              <div className="rounded-2xl bg-white p-2 shadow-lift ring-1 ring-black/5">
+              <div className="rounded-xl bg-white p-2 shadow-card ring-1 ring-black/5">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={qr}
@@ -136,8 +138,6 @@ export default async function ProfilePage() {
               </p>
             </div>
           </div>
-
-          <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-gold-300/60 to-transparent" />
         </div>
       </section>
 

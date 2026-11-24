@@ -39,12 +39,12 @@ export function SearchBar({
       action="/katalog"
       method="get"
       role="search"
-      className="group flex w-full items-center gap-1.5 rounded-2xl border border-white/60 bg-white/95 p-1.5 shadow-soft backdrop-blur transition duration-300 focus-within:border-brand-300 focus-within:ring-4 focus-within:ring-brand-500/15 dark:border-navy-700 dark:bg-navy-900/90"
+      className="group flex w-full items-center gap-1.5 rounded-lg border border-navy-200 bg-white p-1.5 shadow-card transition-colors focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-500/15 dark:border-navy-700 dark:bg-navy-900"
     >
       {Object.entries(preserve ?? {}).map(([key, value]) =>
         value ? <input key={key} type="hidden" name={key} value={value} /> : null,
       )}
-      <Search className="ml-2 shrink-0 text-navy-400 transition duration-300 group-focus-within:scale-110 group-focus-within:text-brand-500" size={20} aria-hidden />
+      <Search className="ml-2 shrink-0 text-navy-400" size={20} aria-hidden />
       <input
         type="search"
         name="q"
@@ -59,7 +59,7 @@ export function SearchBar({
           type="button"
           onClick={() => setQ("")}
           aria-label={display("Obriši pretragu", script)}
-          className="animate-pop grid h-9 w-9 shrink-0 place-items-center rounded-xl text-navy-400 transition hover:bg-navy-100 hover:text-navy-700 dark:hover:bg-navy-800"
+          className="grid h-9 w-9 shrink-0 place-items-center rounded-md text-navy-400 transition-colors hover:bg-navy-100 hover:text-navy-700 dark:hover:bg-navy-800"
         >
           <X size={16} aria-hidden />
         </button>

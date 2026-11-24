@@ -31,7 +31,7 @@ export function BottomNav({ script, role }: { script: Script; role?: Role }) {
 
   return (
     <nav
-      className="fixed inset-x-0 bottom-0 z-40 flex border-t border-navy-100/80 bg-white/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl dark:border-navy-800 dark:bg-navy-950/90 md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 flex border-t border-navy-200/80 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur dark:border-navy-800 dark:bg-navy-950/95 md:hidden"
       aria-label={display("Donja navigacija", script)}
     >
       {items.map((item) => {
@@ -50,7 +50,7 @@ export function BottomNav({ script, role }: { script: Script; role?: Role }) {
             <span
               className={cn(
                 "grid h-7 w-11 place-items-center rounded-full transition",
-                active && "animate-pop bg-brand-50 dark:bg-brand-500/15",
+                active && "bg-brand-50 dark:bg-brand-500/15",
               )}
             >
               <Icon size={19} aria-hidden strokeWidth={active ? 2.4 : 1.9} />

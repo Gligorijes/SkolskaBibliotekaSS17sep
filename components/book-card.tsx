@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
 import type { Book } from "@/db/schema";
 import { display, type Script } from "@/lib/translit";
 import { cn } from "@/lib/utils";
@@ -42,7 +41,7 @@ export function BookCard({
   const availability = availableCount !== undefined && (
     <span
       className={cn(
-        "badge max-w-[calc(100%-0.75rem)] border border-white/60 bg-white/95 shadow-soft backdrop-blur dark:border-navy-700/60 dark:bg-navy-900/95",
+        "badge min-w-0 max-w-full border border-navy-200/70 bg-white/95 dark:border-navy-700 dark:bg-navy-900/95",
         hasCopies ? "text-emerald-700 dark:text-emerald-300" : "text-gold-700 dark:text-gold-300",
       )}
       title={
@@ -71,10 +70,10 @@ export function BookCard({
       <div className="group relative">
         <Link
           href={`/katalog/${book.id}`}
-          className="card card-hover flex gap-4 p-3.5 pr-14 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/25"
+          className="card card-hover flex gap-4 p-3.5 pr-14 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40"
         >
-          <div className="relative aspect-[2/3] w-[72px] shrink-0 overflow-hidden rounded-lg bg-gradient-to-br from-navy-100 to-navy-200 shadow-soft ring-1 ring-black/5 dark:from-navy-800 dark:to-navy-900">
-            <BookCover book={book} script={script} size="sm" sizes="72px" className="transition duration-500 group-hover:scale-[1.04]" />
+          <div className="relative aspect-[2/3] w-[68px] shrink-0 overflow-hidden rounded-md bg-navy-100 ring-1 ring-navy-900/5 dark:bg-navy-800 dark:ring-white/5">
+            <BookCover book={book} script={script} size="sm" sizes="68px" />
           </div>
           <div className="flex min-w-0 flex-1 flex-col">
             <h3 className="line-clamp-2 font-display text-[15px] font-bold leading-snug text-navy-900 transition group-hover:text-brand-700 dark:text-navy-50 dark:group-hover:text-brand-300">
@@ -100,25 +99,17 @@ export function BookCard({
     <div className="group relative flex flex-col">
       <Link
         href={`/katalog/${book.id}`}
-        className="flex flex-col rounded-2xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/25 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-navy-950"
+        className="flex flex-col rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-navy-950"
       >
-        <div className="relative aspect-[2/3] overflow-hidden rounded-2xl bg-gradient-to-br from-navy-100 to-navy-200 shadow-soft ring-1 ring-black/5 transition duration-500 ease-spring group-hover:-translate-y-1 group-hover:shadow-lift dark:from-navy-800 dark:to-navy-900">
+        <div className="relative aspect-[2/3] overflow-hidden rounded-lg bg-navy-100 shadow-card ring-1 ring-navy-900/5 transition-shadow duration-200 group-hover:shadow-soft dark:bg-navy-800 dark:ring-white/5">
           <BookCover
             book={book}
             script={script}
             size="md"
             sizes="(min-width: 1024px) 22vw, (min-width: 640px) 30vw, 45vw"
             priority={priority}
-            className="transition duration-700 ease-spring group-hover:scale-[1.03]"
           />
-          <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/40 to-transparent opacity-0 transition duration-500 group-hover:opacity-100" />
-          {availableCount !== undefined && <span className="absolute left-2 top-2">{availability}</span>}
-          <span
-            aria-hidden
-            className="absolute bottom-2 right-2 grid h-8 w-8 translate-y-1 place-items-center rounded-full bg-white/95 text-navy-800 opacity-0 shadow-soft transition duration-300 group-hover:translate-y-0 group-hover:opacity-100 dark:bg-navy-900/95 dark:text-navy-100"
-          >
-            <ArrowUpRight size={15} />
-          </span>
+          {availableCount !== undefined && <span className="absolute inset-x-2 top-2 flex">{availability}</span>}
         </div>
         <div className="mt-3 min-w-0">
           <h3 className="line-clamp-2 font-display text-[15px] font-bold leading-snug text-navy-900 transition group-hover:text-brand-700 dark:text-navy-50 dark:group-hover:text-brand-300">

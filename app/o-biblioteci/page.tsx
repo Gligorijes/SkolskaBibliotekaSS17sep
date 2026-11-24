@@ -14,6 +14,16 @@ const hours: Record<string, string> = {
   nedelja: "Zatvoreno",
 };
 
+const dayLabels: Array<[key: string, label: string]> = [
+  ["ponedeljak", "Ponedeljak"],
+  ["utorak", "Utorak"],
+  ["sreda", "Sreda"],
+  ["cetvrtak", "Četvrtak"],
+  ["petak", "Petak"],
+  ["subota", "Subota"],
+  ["nedelja", "Nedelja"],
+];
+
 /**
  * Obrazovni profili koje škola upisuje.
  * Svaki profil je zasebna stavka (i mehatronika), kao na sajtu škole.
@@ -29,18 +39,24 @@ export default async function AboutPage() {
   const store = await cookies();
   const script: Script = store.get("sb_script")?.value === "cyrillic" ? "cyrillic" : "latin";
   const savedHours = await getSetting<Record<string, string>>("library_hours", hours);
-  const list = Object.entries(savedHours);
+  const list: Array<[string, string]> = [
+    ...dayLabels
+      .filter(([key]) => key in savedHours)
+      .map(([key]) => [key, savedHours[key]] as [string, string]),
+    ...Object.entries(savedHours).filter(([key]) => !dayLabels.some(([known]) => known === key)),
+  ];
 
   return (
     <div className="mx-auto max-w-3xl space-y-8">
-      <header className="stagger">
-        <h1 className="font-display text-3xl font-bold tracking-tight">{display("O biblioteci", script)}</h1>
-        <p className="mt-2 text-navy-600 dark:text-navy-300">
+      <header>
+        <p className="eyebrow">{display("Informacije", script)}</p>
+        <h1 className="page-title mt-1">{display("O biblioteci", script)}</h1>
+        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-navy-600 dark:text-navy-300">
           {display("Školska biblioteka Srednje škole „17. septembar“ u Lajkovcu podržava nastavu, čitačke navike i istraživački rad učenika.", script)}
         </p>
       </header>
 
-      <section className="card reveal p-5">
+      <section className="card p-5">
         <h2 className="font-display text-xl font-bold">{display("Kontakt", script)}</h2>
         <address className="mt-3 not-italic text-sm leading-relaxed">
           {display("Srednja škola „17. septembar“", script)}<br />
@@ -49,26 +65,41 @@ export default async function AboutPage() {
           <a href="mailto:skolalajkovac@gmail.com" className="text-brand-700 hover:underline dark:text-brand-300">skolalajkovac@gmail.com</a><br />
           <a href="https://tehnika.edu.rs/" target="_blank" rel="noopener noreferrer" className="text-brand-700 hover:underline dark:text-brand-300">tehnika.edu.rs ↗</a>
         </address>
-        <div className="mt-4 flex flex-wrap gap-3 text-sm">
-          <a href="https://instagram.com/srednjaskolalajkovac" target="_blank" rel="noopener noreferrer" className="hover:underline">Instagram</a>
-          <a href="https://facebook.com/ss17septembar" target="_blank" rel="noopener noreferrer" className="hover:underline">Facebook</a>
-          <a href="https://twitter.com/ss17septembar" target="_blank" rel="noopener noreferrer" className="hover:underline">Twitter</a>
+        <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+          {[
+            ["Instagram", "https://instagram.com/srednjaskolalajkovac"],
+            ["Facebook", "https://facebook.com/ss17septembar"],
+            ["Twitter", "https://twitter.com/ss17septembar"],
+          ].map(([label, href]) => (
+            <a
+              key={label}
+              href={href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-navy-700 underline-offset-4 hover:text-brand-700 hover:underline dark:text-navy-200 dark:hover:text-brand-300"
+            >
+              {label} ↗
+            </a>
+          ))}
         </div>
       </section>
 
-      <section className="card reveal p-5">
+      <section className="card p-5">
         <h2 className="font-display text-xl font-bold">{display("Radno vreme", script)}</h2>
-        <ul className="stagger mt-3 divide-y text-sm">
-          {list.map(([day, time]) => (
-            <li key={day} className="flex justify-between gap-4 py-2">
-              <span>{display(day.replace("cetvrtak", "četvrtak"), script)}</span>
-              <span className="font-medium">{display(time, script)}</span>
-            </li>
-          ))}
+        <ul className="mt-3 divide-y text-sm">
+          {list.map(([day, time]) => {
+            const label = dayLabels.find(([key]) => key === day)?.[1] ?? day;
+            return (
+              <li key={day} className="flex justify-between gap-4 py-2">
+                <span>{display(label, script)}</span>
+                <span className="font-medium">{display(String(time).replace("-", "–"), script)}</span>
+              </li>
+            );
+          })}
         </ul>
       </section>
 
-      <section className="card reveal p-5">
+      <section className="card p-5">
         <h2 className="font-display text-xl font-bold">{display("Pravila korišćenja", script)}</h2>
         <ul className="mt-3 list-inside list-disc space-y-2 text-sm text-navy-600 dark:text-navy-300">
           <li>{display("Učenici mogu istovremeno da pozajme najviše 3 knjige na 14 dana, nastavnici 10 knjiga na 30 dana.", script)}</li>
@@ -79,9 +110,9 @@ export default async function AboutPage() {
         </ul>
       </section>
 
-      <section className="reveal">
+      <section >
         <h2 className="mb-3 font-display text-xl font-bold">{display("Obrazovni profili", script)}</h2>
-        <div className="stagger grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3 sm:grid-cols-2">
           {educationalProfiles.map((profile) => (
             <div key={profile.name} className="card card-hover p-4">
               <div className="flex items-start justify-between gap-3">

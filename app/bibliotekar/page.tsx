@@ -154,7 +154,7 @@ export default async function LibrarianDashboard() {
           <div className="mt-5 border-t border-navy-100 pt-5 dark:border-navy-800">
             <h3 className="font-display text-lg font-bold">{display("Izdavanje i vraćanje", script)}</h3>
             <p className="mt-1 text-sm text-navy-500 dark:text-navy-400">
-              {display("Skenirajte člansku kartu, pa barkod knjige. Za vraćanje skenirajte samo barkod knjige.", script)}
+              {display("Izaberite knjigu iz fonda, pa skenirajte člansku karticu učenika (ili ukucajte članski broj) i potvrdite. Za vraćanje skenirajte barkod knjige.", script)}
             </p>
             <div className="mt-3">
               <ActionTabs script={script} />

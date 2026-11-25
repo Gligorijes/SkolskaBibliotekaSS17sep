@@ -97,8 +97,10 @@ export const reservationSchema = z.object({
 });
 
 export const loanSchema = z.object({
-  memberNumber: z.string().min(3).max(32), // QR/članska kartica
-  barcode: z.string().min(3).max(64), // barkod primerka
+  // QR članske karte nosi prefiks SB17SEP:, pa je potrebno više mesta;
+  // servis ga uklanja pre upita u bazu.
+  memberNumber: z.string().min(3).max(64),
+  barcode: z.string().min(3).max(64),
 });
 
 export const settingsSchema = z.object({

@@ -13,6 +13,7 @@ import {
 import { borrowBlockReason, computeDueDate, isOverdue, renewedDueDate, canRenew } from "./loan-rules";
 import { getLoanRules } from "./settings";
 import { sendReservationReady } from "./mail";
+import { normalizeMemberCode } from "@/lib/member-code";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -97,12 +98,13 @@ export async function issueLoan(
   ipHash?: string | null,
 ) {
   const rules = await getLoanRules();
+  const code = normalizeMemberCode(memberNumber);
 
   const result = await db.transaction(async (tx) => {
     const [borrower] = await tx
       .select()
       .from(users)
-      .where(eq(users.memberNumber, memberNumber))
+      .where(sql`upper(${users.memberNumber}) = ${code}`)
       .limit(1)
       .for("update");
     if (!borrower) throw new LoanError("Članska kartica nije pronađena.", 404);

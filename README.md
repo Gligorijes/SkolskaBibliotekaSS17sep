@@ -126,7 +126,7 @@ npm.cmd run dev
 
 Aplikacija: http://localhost:3000
 
-Provera: `npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd test` (34/34), `npm.cmd audit --omit=dev` (0 produkcijskih ranjivosti), `npm.cmd run build`, `npm.cmd run test:e2e` (uz pokrenut server; 12/12 testova – katalog, prijava, responzivnost, vidljivost ulaza, članska kartica, ručno upravljanje fondom i tok zahteva za izmenu podataka). E2E testovi sami kreiraju i uklanjaju svoje knjige, pa rade i na praznom fondu; test promene podataka vraća originalne vrednosti korisnika.
+Provera: `npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd test` (44/44), `npm.cmd audit --omit=dev` (0 produkcijskih ranjivosti), `npm.cmd run build`, `npm.cmd run test:e2e` (19/19 testova – katalog, prijava, responzivnost, vidljivost ulaza, članska kartica, ručno upravljanje fondom, tok zahteva za izmenu podataka i brzo izdavanje knjige). E2E testovi sami kreiraju i uklanjaju svoje knjige, pa rade i na praznom fondu; test promene podataka vraća originalne vrednosti korisnika. Broj paralelnih radnika je 4 (`E2E_WORKERS` ga može promeniti) jer bazni pool u dev režimu ima 5 konekcija.
 
 ### 5. Automatska provera (CI)
 
@@ -201,9 +201,9 @@ Endpoint `/api/cron` pokreće podsetnike, istek rezervacija, obradu/red čišće
 ## Uputstvo za bibliotekara (sažetak)
 
 1. **Prijava:** otvoriti `/prijava` i uneti nalog. Pri prvoj prijavi obavezna je promena lozinke; za bibliotekara je obavezna 2FA.
-2. **Izdavanje:** Panel → „Brze akcije“ ili skener → skenirati QR/barkod članske karte, pa barkod primerka. Sistem proverava kašnjenja, maksimum i rezervacije.
+2. **Izdavanje:** Panel → „Izdaj“ → pretražiti i izabrati knjigu, pa skenirati QR sa članske karte učenika (ili ukucati članski broj) i potvrditi. Prefiks `SB17SEP:` sa QR-a se uklanja automatski; pre potvrde prikazuje se ime učenika. Sistem proverava kašnjenja, maksimum i rezervacije.
 3. **Razduženje:** skenirati barkod primerka ili uneti ručno; ako knjigu čeka neko u rezervaciji, prelazi u status „spremna za preuzimanje“.
-4. **Upravljanje fondom:** Panel → „Upravljanje fondom“ (`/bibliotekar/knjige`). Tu se ručno dodaje knjiga (po potrebi „Popuni“ po ISBN-u), menjaju podaci, dodaju primerci i menjaju statusi primeraka. Dugme „Obriši“ trajno briše knjigu i traži step-up potvrdu; otpis koji čuva istoriju ostaje dostupan preko `DELETE /api/books/[id]`. „Isprazni fond“ briše sve uz step-up i kucanje `OBRIŠI SVE`. Nalepnice sa QR kodom štampaju se sa stranice knjige u katalogu.
+4. **Upravljanje fondom:** Panel → „Upravljanje fondom“ (`/bibliotekar/knjige`). Tu se ručno dodaje knjiga (po potrebi „Popuni“ po ISBN-u), menjaju podaci, dodaju primerci i menjaju statusi primeraka. Dugme „Obriši“ trajno briše knjigu i traži step-up potvrdu; otpis koji čuva istoriju ostaje dostupan preko `DELETE /api/books/[id]`. „Isprazni fond“ je samo za administratora i briše sve uz step-up, kucanje `OBRIŠI SVE` i prethodno napravljenu rezervnu kopiju (`ALLOW_DESTRUCTIVE_PURGE=1`). Nalepnice sa QR kodom štampaju se sa stranice knjige u katalogu.
 5. **Uvoz:** Administracija/Bibliotekar → Uvoz → pregled CSV/XLSX → potvrda identiteta → upis. Izvoz kataloga je dostupan kao CSV.
 6. **Kašnjenja i izveštaji:** u panelu i na stranici „Kašnjenja“/„Izveštaji“; podsetnici se šalju automatski (SMTP mora biti podešen).
 7. **Pomoć i veći prikaz:** ikona `?` u zaglavlju vodi na `/bibliotekar/pomoc`, a dugme „A+“ uvećava tekst i dugmad. Katalog može da sačuva aktivne filtere dugmetom „Sačuvaj“ i vrati ih preko „Moji filteri“.

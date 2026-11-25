@@ -46,7 +46,7 @@ export default async function LibrarianHelpPage() {
     {
       icon: ScanLine,
       title: display("2. Izdajte knjigu", script),
-      text: display("Panel → „Izdavanje“. Prvo skenirajte člansku karticu učenika, zatim barkod knjige, pa pritisnite „Potvrdi pozajmicu“.", script),
+      text: display("Panel → „Izdaj“. Pretražite i izaberite knjigu iz fonda, zatim skenirajte QR sa članske karte učenika (ili ukucajte članski broj) i pritisnite „Potvrdi pozajmicu“.", script),
       href: "/bibliotekar#brze-akcije",
       action: display("Otvori izdavanje", script),
     },

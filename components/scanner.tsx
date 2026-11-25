@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { BrowserMultiFormatReader, type IScannerControls } from "@zxing/browser";
 import { Button } from "./ui/button";
 import { Input, Label } from "./ui/input";
@@ -16,12 +16,16 @@ export function Scanner({
   label,
   onScan,
   disabled = false,
+  placeholder,
 }: {
   script: Script;
   label: string;
   onScan: (value: string) => void;
   disabled?: boolean;
+  placeholder?: string;
 }) {
+  // ID mora biti jedinstven jer na panelu ima više skenera istovremeno.
+  const inputId = useId();
   const videoRef = useRef<HTMLVideoElement>(null);
   const controlsRef = useRef<IScannerControls | null>(null);
   const [active, setActive] = useState(false);
@@ -62,7 +66,7 @@ export function Scanner({
 
   return (
     <div className="card space-y-3 p-4">
-      <Label htmlFor="scanner-manual">{display(label, script)}</Label>
+      <Label htmlFor={inputId}>{display(label, script)}</Label>
       <div className={`relative ${active ? "" : "hidden"}`}>
         <video ref={videoRef} className="w-full rounded-lg bg-black" playsInline muted aria-label="Prikaz kamere" />
         <div className="pointer-events-none absolute inset-0 rounded-lg border-2 border-gold-400" />
@@ -83,12 +87,12 @@ export function Scanner({
         className="flex gap-2"
       >
         <Input
-          id="scanner-manual"
+          id={inputId}
           value={manual}
           disabled={disabled}
           onChange={(e) => setManual(e.target.value)}
-          placeholder={display("Ili unesi/unesi barkod (USB čitač)", script)}
-          aria-label={display("Ručni unos koda", script)}
+          placeholder={placeholder ?? display("Ili unesi barkod (USB čitač)", script)}
+          aria-label={display(label, script)}
           autoComplete="off"
         />
         <Button type="submit" disabled={disabled}>{display("Potvrdi", script)}</Button>

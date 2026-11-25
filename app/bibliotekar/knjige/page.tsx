@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { cookies } from "next/headers";
-import { asc, count, ilike, inArray, or } from "drizzle-orm";
+import { count, desc, ilike, inArray, or } from "drizzle-orm";
 import { db } from "@/db";
 import { bookCopies, books } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
@@ -57,7 +57,8 @@ export default async function KnjigePage({ searchParams }: { searchParams: Searc
     .select()
     .from(books)
     .where(where)
-    .orderBy(asc(books.title))
+    // Novo uneti naslov mora biti odmah vidljiv, i kada fond ima više stranica.
+    .orderBy(desc(books.createdAt))
     .limit(200);
   const ids = rows.map((b) => b.id);
   const copyRows = ids.length

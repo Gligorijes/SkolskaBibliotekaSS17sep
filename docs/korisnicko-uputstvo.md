@@ -22,14 +22,14 @@ Ovo uputstvo pokriva svakodnevne radnje bibliotekara u sistemu „Školska bibli
 Panel (`/bibliotekar`) prikazuje:
 - današnje pozajmice i razduženja, broj aktivnih pozajmica, kašnjenja, rezervacije, predloge nabavke i broj zahteva za izmenu podataka koji čekaju odobrenje
 - odeljak **„Šta želite da uradite?“** sa četiri velika koraka (dodaj knjigu, proveri kašnjenja, reši zahteve, izveštaji)
-- **Brze akcije** za izdavanje i razduženje, sa objašnjenjem „prvo karta, pa barkod“
+- **Brze akcije** za izdavanje i razduženje: prvo se bira knjiga, pa skenira članska kartica učenika
 - dugme **„Uputstvo“** koje otvara `/bibliotekar/pomoc` (dostupno i preko ikone `?` u zaglavlju)
 - prečice ka kašnjenjima, korisnicima, izveštajima, unosu nove knjige i **zahtevima za izmenu podataka** (`/bibliotekar/zahtevi`).
 
-## 3. Izdavanje knjige (tok skeniranjem u 3 koraka)
+## 3. Izdavanje knjige (tok u 3 koraka)
 
-1. **Učenik:** skenirajte QR kod sa članske karte učenika kamerom ili USB čitačem barkoda (ili unesite članski broj ručno).
-2. **Knjiga/primerak:** skenirajte barkod primerka.
+1. **Knjiga:** na kartici „Izdaj“ pretražite fond po naslovu ili autoru i izaberite knjigu. Sistem sam bira prvi slobodan primerak i prikazuje njegov inventarni/barkod.
+2. **Učenik:** skenirajte QR kod sa članske karte učenika kamerom ili USB čitačem (ili unesite članski broj ručno, npr. `UC-0001`). QR sadrži prefiks `SB17SEP:` koji se automatski uklanja, pa je prikazano ime učenika pre potvrde.
 3. **Potvrda:** sistem proverava:
    - da li korisnik ima kašnjenja (blokada ako je uključena u podešavanjima),
    - da li je dostignut maksimalan broj knjiga,

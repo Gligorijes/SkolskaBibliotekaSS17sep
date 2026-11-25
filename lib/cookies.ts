@@ -8,7 +8,7 @@
  */
 import { cookies } from "next/headers";
 
-const lanDemo = process.env.LAN_DEMO === "1";
+const lanDemo = process.env.LAN_DEMO === "1" || process.env.LAN_DEMO === "true";
 /** Secure se izvodi iz poverljivog HTTPS ulaza, ne samo iz NODE_ENV. */
 export const cookiesSecure =
   process.env.NODE_ENV === "production" &&

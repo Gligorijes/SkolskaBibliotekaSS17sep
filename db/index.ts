@@ -16,7 +16,10 @@ if (!connectionString && process.env.NODE_ENV !== "test") {
 // Pool samo za server; u serverless okruženju koristiti max: 1
 const client = postgres(connectionString ?? "postgres://localhost:5432/postgres", {
   max: process.env.NODE_ENV === "production" ? 10 : 5,
-  ssl: process.env.DB_SSL === "true" ? { rejectUnauthorized: true } : undefined,
+  ssl:
+    process.env.DB_SSL === "true" || process.env.DB_SSL === "1"
+      ? { rejectUnauthorized: true }
+      : undefined,
   connection: { application_name: "skolska-biblioteka" },
 });
 

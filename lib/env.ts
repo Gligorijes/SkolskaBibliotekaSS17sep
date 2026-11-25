@@ -4,7 +4,12 @@
  */
 import { z } from "zod";
 
-const bool = z.enum(["true", "false"]).transform((v) => v === "true").default(false);
+// Dokumentacija i skripte koriste LAN_DEMO=1 / TRUST_PROXY=1 / DB_SSL=true,
+// pa obe notacije moraju proći validaciju i imati isto značenje.
+const bool = z
+  .enum(["true", "false", "1", "0"])
+  .transform((v) => v === "true" || v === "1")
+  .default(false);
 
 const schema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),

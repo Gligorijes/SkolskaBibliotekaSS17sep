@@ -1,6 +1,6 @@
 export default function CatalogLoading() {
   return (
-    <div className="space-y-6" aria-busy="true" aria-label="Učitavanje kataloga">
+    <div className="space-y-6" role="status" aria-busy="true" aria-label="Učitavanje kataloga">
       <div className="space-y-2.5">
         <div className="skeleton h-3 w-28" />
         <div className="skeleton h-9 w-52" />

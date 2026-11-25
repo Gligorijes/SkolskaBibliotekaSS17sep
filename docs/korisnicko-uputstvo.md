@@ -19,7 +19,9 @@ Ovo uputstvo pokriva svakodnevne radnje bibliotekara u sistemu „Školska bibli
 
 Panel (`/bibliotekar`) prikazuje:
 - današnje pozajmice i razduženja, broj aktivnih pozajmica, kašnjenja, rezervacije, predloge nabavke i broj zahteva za izmenu podataka koji čekaju odobrenje
-- **Brze akcije** za izdavanje i razduženje
+- odeljak **„Šta želite da uradite?“** sa četiri velika koraka (dodaj knjigu, proveri kašnjenja, reši zahteve, izveštaji)
+- **Brze akcije** za izdavanje i razduženje, sa objašnjenjem „prvo karta, pa barkod“
+- dugme **„Uputstvo“** koje otvara `/bibliotekar/pomoc` (dostupno i preko ikone `?` u zaglavlju)
 - prečice ka kašnjenjima, korisnicima, izveštajima, unosu nove knjige i **zahtevima za izmenu podataka** (`/bibliotekar/zahtevi`).
 
 ## 3. Izdavanje knjige (tok skeniranjem u 3 koraka)
@@ -66,7 +68,9 @@ Napomena: isti čitač može raditi kao tastatura (USB HID) – fokusirajte polj
 
 **Administracija → Uvoz** (`/admin/uvoz`) – dostupno bibliotekaru/administratoru prema dozvolama:
 - Podržani formati: **CSV** i **XLSX**. Prvi red je zaglavlje (srpski ili engleski nazivi kolona).
-- Koraci: izbor fajla → **Pregled** (validacija i prikaz grešaka/redova) → **Potvrda identiteta** (step-up) → **Upis**.
+- Koraci: izbor fajla → **Analiza** (predlog mapiranja kolona) → **Pregled** (validacija i prikaz grešaka/redova) → **Potvrda identiteta** (step-up) → **Upis**.
+- Šablon i opis polja: `templates/import-knjiga.csv` i `docs/priprema-podataka.md`.
+- Pre uvoza pokrenite `npm.cmd run db:backup`; posle uvoza dodajte primerke i odštampajte nalepnice.
 - Zaštita od CSV formula injection primenjuje se pri uvozu i izvozu.
 - Izvoz kataloga i izveštaja je dostupan kao CSV (bez osetljivih ličnih podataka).
 
@@ -103,6 +107,8 @@ Napomena: isti čitač može raditi kao tastatura (USB HID) – fokusirajte polj
 ## 11. Jezik, prikaz i pristupačnost
 
 - Prekidač **ćirilica/latinica** je u zaglavlju; izbor se pamti.
+- Dugme **„A+“** pored prekidača pisma uključuje režim **„Lako korišćenje“**: veći tekst, veća dugmad i polja, deblji fokus i veći tekst donje navigacije. Istim dugmetom se isključuje; izbor se pamti.
+- Katalog pamti poslednje filtere dugmetom **„Sačuvaj“**; dugme **„Moji filteri“** ih vraća jednim klikom.
 - Datumi su u formatu `DD.MM.YYYY.`, vremenska zona `Europe/Belgrade`.
 - Interfejs je prilagođen telefonu (360px+), sa donjom navigacijom i dugmadima pogodnim za dodir (min 44px). Skeniranje radi i kamerom i USB čitačem.
 - Dizajn koristi ujednačene, mirne površine (`.card`, `.surface`), statičku teksturu i kratke tranzicije – bez animiranih blur orbova, shimmer teksta i 3D efekata.
@@ -111,4 +117,5 @@ Napomena: isti čitač može raditi kao tastatura (USB HID) – fokusirajte polj
 
 - Greške pri prijavi/2FA: proveriti vreme na uređaju i tačnost koda; po potrebi koristiti rezervni kod.
 - Ne stižu mejlovi: proveriti SMTP podešavanja i cron; u developmentu se mejlovi loguju umesto slanja.
+- Provera sistema: otvoriti `/api/health`; odgovor `status: "ok"` znači da baza odgovara. Zaglavlje `x-request-id` korisno je administratoru za praćenje loga.
 - Za tehničke probleme i oporavak videti `docs/runbook-oporavak.md` i obratiti se administratoru sistema.

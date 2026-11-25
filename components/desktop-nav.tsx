@@ -21,6 +21,7 @@ export function DesktopNav({ script, role }: { script: Script; role?: Role }) {
   const items: Array<{ href: string; key: TranslationKey; staffOnly?: boolean }> = [...baseItems];
   if (staff) {
     items.push({ href: "/bibliotekar", key: "librarianPanel", staffOnly: true });
+    items.push({ href: "/bibliotekar/pomoc", key: "help", staffOnly: true });
   }
   if (role === "admin") {
     items.push({ href: "/admin", key: "adminPanel", staffOnly: true });

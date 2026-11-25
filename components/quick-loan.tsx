@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Scanner } from "./scanner";
 import { Button } from "./ui/button";
+import { FormMessage } from "./form-message";
 import { display, type Script } from "@/lib/translit";
 import { formatDate } from "@/lib/dates";
 
@@ -64,7 +65,7 @@ export function QuickLoan({ script }: { script: Script }) {
           {loading ? display("Izdavam...", script) : display("Potvrdi pozajmicu", script)}
         </Button>
       )}
-      {result && <p role={result.ok ? "status" : "alert"} className={result.ok ? "status-ok" : "status-error"}>{result.text}</p>}
+      {result && <FormMessage kind={result.ok ? "success" : "error"}>{result.text}</FormMessage>}
     </div>
   );
 }

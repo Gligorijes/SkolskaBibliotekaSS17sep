@@ -93,7 +93,7 @@ export default async function LoginPage({
             <h2 className="font-display text-lg font-bold text-navy-900 dark:text-navy-50">
               {display("Podaci za pristup", script)}
             </h2>
-            <p className="mt-1 text-sm text-navy-500 dark:text-navy-400">
+            <p className="mt-1 text-sm text-navy-500 dark:text-navy-300">
               {display("Unesite školski email i lozinku.", script)}
             </p>
           </div>
@@ -103,7 +103,7 @@ export default async function LoginPage({
             </p>
           )}
           <LoginForm script={script} next={next} googleEnabled={Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET)} />
-          <p className="mt-5 text-center text-xs leading-relaxed text-navy-400 dark:text-navy-500">
+          <p className="mt-5 text-center text-xs leading-relaxed text-navy-500 dark:text-navy-300">
             {display("Pri prvoj prijavi na ručno kreiran nalog obavezna je promena lozinke.", script)}
           </p>
         </div>

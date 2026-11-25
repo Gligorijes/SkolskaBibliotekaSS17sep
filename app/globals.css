@@ -90,7 +90,8 @@
     @apply inline-flex min-h-touch items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-[background-color,border-color,color,box-shadow] duration-150 ease-out disabled:pointer-events-none disabled:opacity-50;
   }
   .btn-primary {
-    @apply bg-brand-600 text-white hover:bg-brand-700 dark:bg-brand-500 dark:text-navy-950 dark:hover:bg-brand-400;
+    /* Tamnija nijansa brenda zadržava izgled škole, a beli tekst ima ≥ 4.5:1 kontrast. */
+    @apply bg-brand-700 text-white hover:bg-brand-800 dark:bg-brand-400 dark:text-navy-950 dark:hover:bg-brand-300;
   }
   .btn-gold {
     @apply bg-gold-300 text-navy-950 hover:bg-gold-400;
@@ -171,19 +172,10 @@
 /* ------------------------------------------------------------------ */
 /* Motion — kratko, predvidivo, bez kaskada i skrol efekata            */
 /* ------------------------------------------------------------------ */
-@keyframes page-in {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
+/* Sadržaj stranice se ne animira: kontrast boja ostaje stabilan od prvog frejma,
+   a prikaz je mirniji i predvidiviji za korisnike. */
 .page-enter {
-  animation: page-in 200ms cubic-bezier(0.2, 0, 0, 1) both;
+  animation: none;
 }
 
 /* Kratki ulazak padajućih menija – bez pomeranja sadržaja. */
@@ -227,10 +219,100 @@
     transition-duration: 0.01ms !important;
   }
   html { scroll-behavior: auto; }
-  .page-enter,
   .skeleton {
     animation: none !important;
     opacity: 1 !important;
-    transform: none !important;
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* Lako korišćenje – veći tekst i sigurnije dodirne zone                */
+/* (prekidač A+ u zaglavlju; kolačić sb_comfort)                       */
+/* ------------------------------------------------------------------ */
+html[data-comfort="on"] {
+  font-size: 17px;
+}
+
+html[data-comfort="on"] body {
+  line-height: 1.6;
+}
+
+html[data-comfort="on"] .btn,
+html[data-comfort="on"] button,
+html[data-comfort="on"] .input,
+html[data-comfort="on"] input,
+html[data-comfort="on"] select,
+html[data-comfort="on"] textarea,
+html[data-comfort="on"] .chip {
+  min-height: 52px;
+  font-size: 1rem;
+}
+
+html[data-comfort="on"] .card p,
+html[data-comfort="on"] .card li,
+html[data-comfort="on"] .card span,
+html[data-comfort="on"] td,
+html[data-comfort="on"] th,
+html[data-comfort="on"] label {
+  font-size: 15px;
+}
+
+html[data-comfort="on"] .text-xs {
+  font-size: 14px !important;
+}
+
+html[data-comfort="on"] .eyebrow {
+  font-size: 12px;
+  letter-spacing: 0.08em;
+}
+
+html[data-comfort="on"] .page-title {
+  font-size: clamp(1.75rem, 2.4vw, 2.1rem);
+}
+
+html[data-comfort="on"] .section-title {
+  font-size: 1.35rem;
+}
+
+html[data-comfort="on"] .badge {
+  font-size: 13px;
+}
+
+html[data-comfort="on"] summary {
+  min-height: 44px;
+  font-size: 15px;
+}
+
+html[data-comfort="on"] .bottom-nav-label {
+  font-size: 12px;
+}
+
+html[data-comfort="on"] :focus-visible {
+  outline-width: 3px;
+  outline-offset: 3px;
+}
+
+/* Tabele na telefonu uvek imaju jasno zaglavlje i horizontalni skrol. */
+.table-scroll {
+  @apply overflow-x-auto;
+}
+.table-scroll table {
+  @apply w-full min-w-[34rem] text-left text-sm;
+}
+
+@media (forced-colors: active) {
+  .card,
+  .surface,
+  .chip,
+  .btn,
+  .input {
+    border: 1px solid CanvasText;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}
+

@@ -44,6 +44,7 @@ const dictionary = {
   cyrillic: "Ćirilica",
   librarianPanel: "Panel bibliotekara",
   adminPanel: "Administracija",
+  help: "Pomoć",
   noResults: "Nema rezultata. Pokušaj sa drugačijom pretragom.",
   viewAll: "Pogledaj sve",
   due: "Rok vraćanja",

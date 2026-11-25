@@ -3,8 +3,8 @@
 import { usePathname } from "next/navigation";
 
 /**
- * Ponovo pokreće ulaznu animaciju sadržaja pri promeni rute.
- * Poštuje `prefers-reduced-motion` preko CSS-a (vidi globals.css).
+ * Ponovo montira sadržaj pri promeni rute, bez fade animacije.
+ * Stabilan kontrast i miran prikaz važniji su dekorativnog pokreta.
  */
 export function PageTransition({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();

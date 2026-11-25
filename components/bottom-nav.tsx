@@ -55,7 +55,7 @@ export function BottomNav({ script, role }: { script: Script; role?: Role }) {
             >
               <Icon size={19} aria-hidden strokeWidth={active ? 2.4 : 1.9} />
             </span>
-            <span className="truncate px-0.5">{item.label}</span>
+            <span className="bottom-nav-label truncate px-0.5">{item.label}</span>
           </Link>
         );
       })}

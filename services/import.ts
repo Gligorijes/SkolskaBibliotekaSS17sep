@@ -7,7 +7,6 @@
  *   kontrolnim znakom dobijaju vodeći apostrof pre upisa u bazu.
  */
 import { parse } from "csv-parse/sync";
-import ExcelJS from "exceljs";
 import { z } from "zod";
 import { searchKey } from "@/lib/translit";
 
@@ -112,6 +111,8 @@ async function parseRows(
 ): Promise<{ headers: ImportHeader[]; rows: Array<Record<string, string>> }> {
   const isExcel = /\.(xlsx|xlsm)$/i.test(fileName);
   if (isExcel) {
+    // ExcelJS se učitava samo za XLSX – CSV uvoz ostaje brz i bez teškog paketa.
+    const { default: ExcelJS } = await import("exceljs");
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.load(buffer as unknown as Parameters<typeof wb.xlsx.load>[0]);
     const sheet = wb.worksheets[0];

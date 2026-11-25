@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BookUp, LayoutDashboard } from "lucide-react";
+import { BookUp, CircleHelp, LayoutDashboard } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
 import { t } from "@/lib/i18n";
 import { display, type Script } from "@/lib/translit";
@@ -9,9 +9,11 @@ import { DesktopNav } from "./desktop-nav";
 export async function SiteHeader({
   script,
   theme,
+  comfort,
 }: {
   script: Script;
   theme: "light" | "dark";
+  comfort: boolean;
 }) {
   const user = await getCurrentUser();
 
@@ -23,7 +25,7 @@ export async function SiteHeader({
         <Link
           href="/"
           className="group flex min-w-0 items-center gap-2.5 rounded-xl focus-visible:outline-none"
-          aria-label={t("library", script)}
+          aria-label={`${t("schoolName", script)} – ${t("library", script)}`}
         >
           <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-white ring-1 ring-navy-100 transition group-hover:ring-brand-300 dark:bg-navy-900 dark:ring-navy-700">
             {/* eslint-disable-next-line @next/next/no-img-element -- CSP blokira inline stilove koje next/image ubacuje */}
@@ -68,9 +70,17 @@ export async function SiteHeader({
                 <BookUp size={16} aria-hidden />
                 <span className="hidden lg:inline">{display("Knjige", script)}</span>
               </Link>
+              <Link
+                href="/bibliotekar/pomoc"
+                aria-label={display("Uputstvo za bibliotekara", script)}
+                title={display("Uputstvo za bibliotekara", script)}
+                className="grid h-11 w-11 place-items-center rounded-lg border border-navy-200 bg-white text-navy-700 transition hover:border-brand-200 hover:bg-brand-50 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-200 dark:hover:bg-navy-800"
+              >
+                <CircleHelp size={18} aria-hidden />
+              </Link>
             </div>
           )}
-          <Preferences script={script} theme={theme} />
+          <Preferences script={script} theme={theme} comfort={comfort} />
           {user ? (
             <Link
               href="/profil"

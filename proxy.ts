@@ -26,6 +26,7 @@ function nonce(): string {
 
 export function proxy(request: NextRequest) {
   const n = nonce();
+  const requestId = request.headers.get("x-request-id") ?? crypto.randomUUID();
   const isDev = process.env.NODE_ENV !== "production";
 
   // `upgrade-insecure-requests` ima smisla samo kada je stranica već na HTTPS-u.
@@ -37,6 +38,7 @@ export function proxy(request: NextRequest) {
   // Prosledi nonce Next.js serveru da ga ubaci u <script>/<style> tagove.
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-nonce", n);
+  requestHeaders.set("x-request-id", requestId);
 
   const csp = [
     "default-src 'self'",
@@ -56,6 +58,7 @@ export function proxy(request: NextRequest) {
 
   const response = NextResponse.next({ request: { headers: requestHeaders } });
   response.headers.set("Content-Security-Policy", csp);
+  response.headers.set("x-request-id", requestId);
 
   // Laka klijentska provera (server API rutе rade pravu proveru).
   const path = request.nextUrl.pathname;
@@ -67,7 +70,10 @@ export function proxy(request: NextRequest) {
       const url = request.nextUrl.clone();
       url.pathname = "/prijava";
       url.searchParams.set("next", path);
-      return NextResponse.redirect(url);
+      const redirect = NextResponse.redirect(url);
+      redirect.headers.set("Content-Security-Policy", csp);
+      redirect.headers.set("x-request-id", requestId);
+      return redirect;
     }
   }
 

@@ -32,6 +32,14 @@ Autorizacija se proverava **isključivo na serveru** (API rute i server komponen
 - **Školske godine:** prelazak učenika uz podršku trajanja profila (Bravar-zavarivač 3 godine, ostali 4), pregled pre potvrde, undo 24h i audit; arhiviranje maturanata tek posle razduženja.
 - **Pismo i lokalizacija:** prekidač ćirilica/latinica (pamćenje), datumi `DD.MM.YYYY.`, zona `Europe/Belgrade`.
 - **Bezbednost i privatnost:** minimalizacija podataka (bez JMBG/adrese/telefona roditelja), CSP sa nonce-om, sigurni headeri, CSRF zaštita OAuth toka, rate limiting, step-up potvrda za osetljive operacije, hešovan IP u auditu, SSRF zaštita za spoljne URL-ove, zaštita od CSV formula injection.
+- **Lako korišćenje:** dugme „A+“ u zaglavlju uvećava tekst i dodirne zone na celom sajtu; izbor se pamti u kolačiću. Panel bibliotekara ima korake 1–4 i stranicu `/bibliotekar/pomoc` sa uputstvom.
+- **Nadzor:** `GET /api/health` proverava aplikaciju i bazu; svaki odgovor ima `x-request-id` zaglavlje, a greške se upisuju kao struktuirani JSON log.
+
+## Šta se dobija kloniranjem repozitorijuma
+
+Git sadrži izvorni kod, šeme baze i migracije, seed skriptu, šablon za uvoz knjiga (`templates/import-knjiga.csv`) i dokumentaciju. **Ne sadrži `.env.local`, lozinke, sadržaj baze ni rezervne kopije** – oni su namerno ignorirani.
+
+Novo okruženje se priprema ovim redosledom: baza/role → `.env.local` → `npm.cmd install` → `npm.cmd run db:migrate` → `npm.cmd run db:seed` → uvoz fonda. `db:seed` kreira probne korisnike i podešavanja, ne prave knjige; detalji su u `docs/priprema-podataka.md`.
 
 ## Instalacija (razvojno okruženje)
 
@@ -85,6 +93,14 @@ npm.cmd run db:purge-books -- --force
 
 Skripta bez `--force` odbija da radi. Ista logika dostupna je i u UI-ju (dugme „Isprazni fond“ sa step-up potvrdom i kucanjem `OBRIŠI SVE`).
 
+Pre prvog uvoza ili veće izmene napravite rezervnu kopiju:
+
+```powershell
+npm.cmd run db:backup
+```
+
+Kopija ide u `backups/` (ignorirano od gita). Procedura pripreme i provere: `docs/priprema-podataka.md`, oporavak: `docs/runbook-oporavak.md`.
+
 Na Windows PowerShell-u koristiti `npm.cmd` (execution policy može blokirati `npm.ps1`).
 
 ### 4. Pokretanje
@@ -95,7 +111,7 @@ npm.cmd run dev
 
 Aplikacija: http://localhost:3000
 
-Provera: `npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd test` (25/25), `npm.cmd run build`, `npm.cmd run test:e2e` (uz pokrenut server; 12/12 testova – katalog, prijava, responzivnost, vidljivost ulaza, članska kartica, ručno upravljanje fondom i tok zahteva za izmenu podataka). E2E testovi sami kreiraju i uklanjaju svoje knjige, pa rade i na praznom fondu; test promene podataka vraća originalne vrednosti korisnika.
+Provera: `npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd test` (34/34), `npm.cmd audit --omit=dev` (0 produkcijskih ranjivosti), `npm.cmd run build`, `npm.cmd run test:e2e` (uz pokrenut server; 12/12 testova – katalog, prijava, responzivnost, vidljivost ulaza, članska kartica, ručno upravljanje fondom i tok zahteva za izmenu podataka). E2E testovi sami kreiraju i uklanjaju svoje knjige, pa rade i na praznom fondu; test promene podataka vraća originalne vrednosti korisnika.
 
 ### 5. Automatska provera (CI)
 
@@ -121,7 +137,7 @@ npm.cmd run start:lan -- --port 3001
 npm.cmd run start:lan -- --qr    # ispiše i QR kod u terminalu
 ```
 
-Skripta postavlja `LAN_DEMO=1`, ispiše `localhost` i LAN adrese (npr. `http://192.168.0.32:3000`) i zahteva da build već postoji (`npm.cmd run build`).
+Skripta postavlja `LAN_DEMO=1`, ispiše `localhost` i LAN adrese (npr. `http://<IP-računara>:3000`) i zahteva da build već postoji (`npm.cmd run build`).
 
 - Sajt je dostupan na `http://<IP-računara>:3000` (IP se prikaže u `next start` izlazu kao „Network").
 - `LAN_DEMO=1` isključuje `Secure`/`__Host-` kolačiće i `upgrade-insecure-requests` **samo za taj proces**; ne koristiti u produkciji.
@@ -134,7 +150,7 @@ Skripta postavlja `LAN_DEMO=1`, ispiše `localhost` i LAN adrese (npr. `http://1
 - PWA instalacija i service worker rade samo preko HTTPS-a (ili `localhost`-a), ne preko LAN HTTP-a.
 - Ako telefon prijavi `ERR_TOO_MANY_RETRIES` ili „site can't be reached", proveriti da browser ne prebacuje na HTTPS:
   - Brave: Settings → Shields → isključiti „Always use secure connections" (HTTPS by Default), ili otvoriti u Chrome-u/Samsung Internet-u.
-  - URL uvek upisati sa `http://` (npr. `http://192.168.0.32:3000`), nikada `https://`.
+  - URL uvek upisati sa `http://` (npr. `http://<IP-računara>:3000`), nikada `https://`.
 
 ### Testni nalozi (seed)
 
@@ -173,6 +189,7 @@ Endpoint `/api/cron` pokreće podsetnike, istek rezervacija, obradu/red čišće
 4. **Upravljanje fondom:** Panel → „Upravljanje fondom“ (`/bibliotekar/knjige`). Tu se ručno dodaje knjiga (po potrebi „Popuni“ po ISBN-u), menjaju podaci, dodaju primerci i menjaju statusi primeraka. Dugme „Obriši“ trajno briše knjigu i traži step-up potvrdu; otpis koji čuva istoriju ostaje dostupan preko `DELETE /api/books/[id]`. „Isprazni fond“ briše sve uz step-up i kucanje `OBRIŠI SVE`. Nalepnice sa QR kodom štampaju se sa stranice knjige u katalogu.
 5. **Uvoz:** Administracija/Bibliotekar → Uvoz → pregled CSV/XLSX → potvrda identiteta → upis. Izvoz kataloga je dostupan kao CSV.
 6. **Kašnjenja i izveštaji:** u panelu i na stranici „Kašnjenja“/„Izveštaji“; podsetnici se šalju automatski (SMTP mora biti podešen).
+7. **Pomoć i veći prikaz:** ikona `?` u zaglavlju vodi na `/bibliotekar/pomoc`, a dugme „A+“ uvećava tekst i dugmad. Katalog može da sačuva aktivne filtere dugmetom „Sačuvaj“ i vrati ih preko „Moji filteri“.
 
 ## ZZPL i bezbednost (ASVS L2 orijentisano)
 

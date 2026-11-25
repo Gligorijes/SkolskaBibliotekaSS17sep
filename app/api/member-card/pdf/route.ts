@@ -1,6 +1,4 @@
 /** GET /api/member-card/pdf – PDF članske kartice za štampu (A4). */
-import PDFDocument from "pdfkit";
-import QRCode from "qrcode";
 import { requireAuth } from "@/lib/auth";
 import type { Role } from "@/db/schema";
 import { toLatin } from "@/lib/translit";
@@ -26,6 +24,11 @@ function ascii(text: string): string {
 export async function GET() {
   try {
     const user = await requireAuth();
+    // Teške biblioteke se učitavaju tek za autentifikovani zahtev za PDF.
+    const [{ default: PDFDocument }, { default: QRCode }] = await Promise.all([
+      import("pdfkit"),
+      import("qrcode"),
+    ]);
     const png = await QRCode.toBuffer(`SB17SEP:${user.memberNumber}`, { width: 600, margin: 1 });
     const chunks: Buffer[] = [];
     const doc = new PDFDocument({

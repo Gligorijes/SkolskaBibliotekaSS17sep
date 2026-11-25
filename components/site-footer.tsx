@@ -31,11 +31,19 @@ export function SiteFooter({ script }: { script: Script }) {
             {display("14224 Lajkovac", script)}
           </p>
           <p className="mt-3 text-sm leading-relaxed">
-            <a href="tel:+381143431145" className="transition hover:text-gold-300" aria-label={display("Pozovi školu telefonom", script)}>
+            <a
+              href="tel:+381143431145"
+              className="transition hover:text-gold-300"
+              aria-label={`${display("Pozovi školu telefonom", script)}: +381 (14) 3431-145`}
+            >
               +381 (14) 3431-145
             </a>
             <br />
-            <a href="mailto:skolalajkovac@gmail.com" className="transition hover:text-gold-300" aria-label={display("Pošalji email školi", script)}>
+            <a
+              href="mailto:skolalajkovac@gmail.com"
+              className="transition hover:text-gold-300"
+              aria-label={`${display("Pošalji email školi", script)}: skolalajkovac@gmail.com`}
+            >
               skolalajkovac@gmail.com
             </a>
           </p>

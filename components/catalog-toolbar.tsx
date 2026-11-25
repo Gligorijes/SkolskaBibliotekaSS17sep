@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useTransition } from "react";
-import { LayoutGrid, List, SlidersHorizontal, X } from "lucide-react";
+import { useMemo, useState, useSyncExternalStore, useTransition } from "react";
+import { Bookmark, LayoutGrid, List, RotateCcw, SlidersHorizontal, X } from "lucide-react";
 import { display, type Script } from "@/lib/translit";
 import { cn } from "@/lib/utils";
 
@@ -24,6 +24,30 @@ const sortLabels: Array<{ value: string; label: string }> = [
   { value: "year", label: "Godina izdanja" },
 ];
 
+const FILTER_KEYS: Array<keyof CatalogParams> = [
+  "q", "category", "author", "language", "available", "reading", "sort", "view",
+];
+
+function isCatalogParams(value: unknown): value is CatalogParams {
+  if (!value || typeof value !== "object") return false;
+  return FILTER_KEYS.every((key) => typeof (value as Record<string, unknown>)[key] === "string");
+}
+
+const SAVED_FILTERS_KEY = "sb_catalog_filters";
+
+function subscribeToStorage(onChange: () => void) {
+  window.addEventListener("storage", onChange);
+  return () => window.removeEventListener("storage", onChange);
+}
+
+function readSavedFilters(): string | null {
+  return window.localStorage.getItem(SAVED_FILTERS_KEY);
+}
+
+function serverSavedFilters(): string | null {
+  return null;
+}
+
 /** Sticky traka sa filterima, sortiranjem i izborom prikaza. */
 export function CatalogToolbar({
   script,
@@ -38,11 +62,24 @@ export function CatalogToolbar({
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  const [savedNote, setSavedNote] = useState("");
+  const [localVersion, setLocalVersion] = useState(0);
+  const rawSaved = useSyncExternalStore(subscribeToStorage, readSavedFilters, serverSavedFilters);
+
+  const saved = useMemo<CatalogParams | null>(() => {
+    void localVersion; // lokalna izmena (storage događaj se ne pali u istom tabu)
+    if (!rawSaved) return null;
+    try {
+      const parsed: unknown = JSON.parse(rawSaved);
+      return isCatalogParams(parsed) ? parsed : null;
+    } catch {
+      return null;
+    }
+  }, [rawSaved, localVersion]);
 
   const base: CatalogParams = { ...params, sort: params.sort || "recent", view: params.view === "list" ? "list" : "grid" };
 
-  function href(overrides: Partial<CatalogParams>) {
-    const merged = { ...base, ...overrides };
+  function buildHref(merged: CatalogParams) {
     const search = new URLSearchParams();
     for (const [key, value] of Object.entries(merged)) {
       if (!value) continue;
@@ -52,6 +89,21 @@ export function CatalogToolbar({
     }
     const qs = search.toString();
     return qs ? `/katalog?${qs}` : "/katalog";
+  }
+
+  function href(overrides: Partial<CatalogParams>) {
+    return buildHref({ ...base, ...overrides });
+  }
+
+  function saveFilters() {
+    window.localStorage.setItem(SAVED_FILTERS_KEY, JSON.stringify(base));
+    setLocalVersion((v) => v + 1);
+    setSavedNote(display("Sačuvano", script));
+  }
+
+  function restoreFilters() {
+    if (!saved) return;
+    startTransition(() => router.push(buildHref(saved)));
   }
 
   const active: Array<{ key: keyof CatalogParams; label: string }> = [];
@@ -149,6 +201,32 @@ export function CatalogToolbar({
         </p>
 
         <div className="flex items-center gap-1.5">
+          {hasFilters && (
+            <button
+              type="button"
+              onClick={saveFilters}
+              aria-label={display("Sačuvaj ove filtere", script)}
+              title={display("Sačuvaj ove filtere", script)}
+              className="flex min-h-0 items-center gap-1 rounded-lg border border-navy-200 bg-white px-2 py-1 text-xs font-medium text-navy-700 transition hover:border-brand-300 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-100"
+            >
+              <Bookmark size={13} aria-hidden />
+              <span className="hidden sm:inline" aria-live="polite">
+                {savedNote || display("Sačuvaj", script)}
+              </span>
+            </button>
+          )}
+          {saved && (
+            <button
+              type="button"
+              onClick={restoreFilters}
+              aria-label={display("Vrati sačuvane filtere", script)}
+              title={display("Vrati sačuvane filtere", script)}
+              className="flex min-h-0 items-center gap-1 rounded-lg border border-navy-200 bg-white px-2 py-1 text-xs font-medium text-navy-700 transition hover:border-brand-300 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-100"
+            >
+              <RotateCcw size={13} aria-hidden />
+              <span className="hidden sm:inline">{display("Moji filteri", script)}</span>
+            </button>
+          )}
           <label className="sr-only" htmlFor="catalog-sort">
             {display("Sortiranje", script)}
           </label>

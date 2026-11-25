@@ -1,8 +1,9 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
+import { FormMessage } from "@/components/form-message";
 import { display, type Script } from "@/lib/translit";
 
 interface IsbnResult {
@@ -44,18 +45,8 @@ const empty = {
   udk: "", category: "", pages: "", description: "", coverUrl: "", language: "srpski",
 };
 
-export function BookForm({
-  script,
-  initial,
-  onSaved,
-  onCancel,
-}: {
-  script: Script;
-  initial?: BookFormValues;
-  onSaved?: () => void;
-  onCancel?: () => void;
-}) {
-  const [form, setForm] = useState(() => ({
+function formFromInitial(initial?: BookFormValues) {
+  return {
     ...empty,
     ...(initial && {
       title: initial.title,
@@ -71,7 +62,22 @@ export function BookForm({
       coverUrl: initial.coverUrl ?? "",
       language: initial.language ?? "srpski",
     }),
-  }));
+  };
+}
+
+export function BookForm({
+  script,
+  initial,
+  onSaved,
+  onCancel,
+}: {
+  script: Script;
+  initial?: BookFormValues;
+  onSaved?: () => void;
+  onCancel?: () => void;
+}) {
+  const [form, setForm] = useState(() => formFromInitial(initial));
+  const [savedForm, setSavedForm] = useState(() => formFromInitial(initial));
   const [copies, setCopies] = useState("1");
   const [isbn, setIsbn] = useState("");
   const [busy, setBusy] = useState(false);
@@ -80,6 +86,18 @@ export function BookForm({
 
   const set = (key: keyof typeof empty, value: string) => setForm((f) => ({ ...f, [key]: value }));
   const editing = Boolean(initial);
+  const dirty = JSON.stringify(form) !== JSON.stringify(savedForm) || (!editing && copies !== "1");
+
+  useEffect(() => {
+    if (!dirty) return;
+    function warn(e: BeforeUnloadEvent) {
+      e.preventDefault();
+      e.returnValue = "";
+    }
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+
   // Više instanci forme može biti na stranici (unos + izmena) – ID-jevi moraju biti jedinstveni.
   const uid = useId();
   const fid = (name: string) => `${uid}-${name}`;
@@ -156,6 +174,7 @@ export function BookForm({
           });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Greška.");
+      if (editing) setSavedForm({ ...form });
       setMessage(
         display(editing ? "Knjiga je ažurirana." : "Knjiga je dodata u katalog.", script),
       );
@@ -189,8 +208,13 @@ export function BookForm({
           </div>
         </div>
       )}
-      {error && <p role="alert" className="status-error">{display(error, script)}</p>}
-      {message && <p role="status" className="status-ok">{message}</p>}
+      {error && <FormMessage kind="error">{display(error, script)}</FormMessage>}
+      {message && <FormMessage kind="success">{message}</FormMessage>}
+      {dirty && !message && (
+        <p role="status" className="text-xs font-medium text-gold-700 dark:text-gold-300">
+          {display("Izmene još nisu snimljene.", script)}
+        </p>
+      )}
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="sm:col-span-2">
           <Label htmlFor={fid("title")}>{display("Naslov", script)}</Label>

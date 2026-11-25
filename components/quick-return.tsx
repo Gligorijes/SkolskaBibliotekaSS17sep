@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Scanner } from "./scanner";
+import { FormMessage } from "./form-message";
 import { display, type Script } from "@/lib/translit";
 
 export function QuickReturn({ script }: { script: Script }) {
@@ -38,11 +39,7 @@ export function QuickReturn({ script }: { script: Script }) {
     <div className="space-y-3">
       <Scanner script={script} label="Barkod primerka za razduženje" onScan={handle} disabled={loading} />
       {loading && <p role="status" className="text-sm text-navy-500 dark:text-navy-400">{display("Vraćam...", script)}</p>}
-      {result && (
-        <p role={result.ok ? "status" : "alert"} className={result.ok ? "status-ok" : "status-error"}>
-          {result.text}
-        </p>
-      )}
+      {result && <FormMessage kind={result.ok ? "success" : "error"}>{result.text}</FormMessage>}
     </div>
   );
 }

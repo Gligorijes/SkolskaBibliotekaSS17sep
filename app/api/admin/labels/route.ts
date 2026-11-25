@@ -1,7 +1,5 @@
 /** GET /api/admin/labels?bookId=... – PDF sa QR/barcode nalepnicama za primerke. */
 import { asc, eq } from "drizzle-orm";
-import PDFDocument from "pdfkit";
-import QRCode from "qrcode";
 import { db } from "@/db";
 import { bookCopies, books } from "@/db/schema";
 import { requireUserWithPermission } from "@/lib/auth";
@@ -26,6 +24,11 @@ export async function GET(req: Request) {
       .orderBy(asc(bookCopies.inventoryNumber));
     if (copies.length === 0) return Response.json({ error: "Knjiga nema primeraka." }, { status: 404 });
 
+    // PDF i QR se učitavaju samo kada postoji šta da se štampa.
+    const [{ default: PDFDocument }, { default: QRCode }] = await Promise.all([
+      import("pdfkit"),
+      import("qrcode"),
+    ]);
     const chunks: Buffer[] = [];
     const doc = new PDFDocument({ size: "A4", margin: 28 });
     doc.on("data", (c: Buffer) => chunks.push(c));

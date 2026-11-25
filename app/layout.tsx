@@ -6,6 +6,7 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { BottomNav } from "@/components/bottom-nav";
 import { PwaRegister } from "@/components/pwa-register";
+import { PwaInstall } from "@/components/pwa-install";
 import { PageTransition } from "@/components/page-transition";
 import { getCurrentUser } from "@/lib/auth";
 import { display } from "@/lib/translit";
@@ -54,12 +55,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const store = await cookies();
   const script = store.get("sb_script")?.value === "cyrillic" ? "cyrillic" : "latin";
   const theme = store.get("sb_theme")?.value === "dark" ? "dark" : "light";
+  const comfort = store.get("sb_comfort")?.value === "1";
   const user = await getCurrentUser();
 
   return (
     <html
       lang={script === "cyrillic" ? "sr-Cyrl" : "sr-Latn"}
       className={`${dmSans.variable} ${arimo.variable} ${lora.variable} ${theme === "dark" ? "dark" : ""}`}
+      data-comfort={comfort ? "on" : "off"}
       suppressHydrationWarning
     >
       <body className="min-h-screen pb-20 font-sans md:pb-0">
@@ -69,13 +72,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         >
           {display("Preskoči na sadržaj", script)}
         </a>
-        <SiteHeader script={script} theme={theme} />
+        <SiteHeader script={script} theme={theme} comfort={comfort} />
         <main id="glavni-sadrzaj" tabIndex={-1} className="mx-auto max-w-7xl px-4 py-6 sm:py-8">
           <PageTransition>{children}</PageTransition>
         </main>
         <SiteFooter script={script} />
         <BottomNav script={script} role={user?.role} />
         <PwaRegister />
+        <PwaInstall script={script} />
       </body>
     </html>
   );

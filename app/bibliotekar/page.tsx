@@ -9,7 +9,7 @@ import { ActionTabs } from "@/components/action-tabs";
 import { LoansChart } from "@/components/loans-chart";
 import { ReturnByBarcodeButton } from "@/components/return-by-barcode-button";
 import Link from "next/link";
-import { AlertTriangle, ArrowUpRight, BookCheck, BookUp, CalendarClock, ClipboardCheck, Lightbulb } from "lucide-react";
+import { AlertTriangle, ArrowUpRight, BookCheck, BookUp, CalendarClock, CircleHelp, ClipboardCheck, Lightbulb } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -115,13 +115,53 @@ export default async function LibrarianDashboard() {
       </section>
 
       <section className="grid gap-5 lg:grid-cols-2">
-        <div className="card p-5">
-          <h2 className="mb-4 font-display text-lg font-bold">{display("Brze akcije", script)}</h2>
-          <Link href="/bibliotekar/knjige" className="btn btn-primary mb-4 w-full justify-center">
-            {display("Upravljanje fondom – dodaj knjigu", script)} <ArrowUpRight size={16} aria-hidden />
-          </Link>
-          <ActionTabs script={script} />
+        <div className="card p-5" aria-labelledby="brze-akcije">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="eyebrow">{display("Korak po korak", script)}</p>
+              <h2 id="brze-akcije" className="section-title mt-1">{display("Šta želite da uradite?", script)}</h2>
+            </div>
+            <Link href="/bibliotekar/pomoc" className="btn btn-outline">
+              <CircleHelp size={18} aria-hidden /> {display("Uputstvo", script)}
+            </Link>
+          </div>
+
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            {[
+              { n: "1", title: display("Dodaj knjigu", script), desc: display("Unesite naslov, autore i broj primeraka.", script), href: "/bibliotekar/knjige", icon: BookUp },
+              { n: "2", title: display("Proveri kašnjenja", script), desc: display("Vidi ko kasni i razduži knjigu.", script), href: "/bibliotekar/kasnjenja", icon: AlertTriangle },
+              { n: "3", title: display("Reši zahteve", script), desc: display("Odobri izmenu podataka učenika.", script), href: "/bibliotekar/zahtevi", icon: ClipboardCheck },
+              { n: "4", title: display("Izveštaji", script), desc: display("Pregled pozajmica i stanja fonda.", script), href: "/izvestaji", icon: BookCheck },
+            ].map(({ n, title, desc, href, icon: Icon }) => (
+              <Link
+                key={n}
+                href={href}
+                className="card card-hover flex items-start gap-3 p-4 focus-visible:outline-none"
+              >
+                <span aria-hidden className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-brand-50 font-display text-lg font-bold text-brand-700 dark:bg-brand-500/15 dark:text-brand-300">
+                  {n}
+                </span>
+                <span className="min-w-0">
+                  <span className="flex items-center gap-1.5 font-display font-bold text-navy-900 dark:text-navy-50">
+                    {title} <Icon size={15} aria-hidden className="shrink-0 text-navy-400" />
+                  </span>
+                  <span className="mt-1 block text-sm text-navy-500 dark:text-navy-400">{desc}</span>
+                </span>
+              </Link>
+            ))}
+          </div>
+
+          <div className="mt-5 border-t border-navy-100 pt-5 dark:border-navy-800">
+            <h3 className="font-display text-lg font-bold">{display("Izdavanje i vraćanje", script)}</h3>
+            <p className="mt-1 text-sm text-navy-500 dark:text-navy-400">
+              {display("Skenirajte člansku kartu, pa barkod knjige. Za vraćanje skenirajte samo barkod knjige.", script)}
+            </p>
+            <div className="mt-3">
+              <ActionTabs script={script} />
+            </div>
+          </div>
         </div>
+
         <div className="card p-5">
           <h2 className="mb-4 font-display text-lg font-bold">{display("Pozajmice po mesecima", script)}</h2>
           <LoansChart script={script} data={[...monthly].map((r) => ({ mesec: String(r.mesec), broj: Number(r.broj) }))} />
@@ -142,8 +182,8 @@ export default async function LibrarianDashboard() {
         {lateRows.length === 0 ? (
           <p className="card p-6 text-center text-navy-500 dark:text-navy-400">{display("Nema knjiga u kašnjenju.", script)}</p>
         ) : (
-          <div className="card overflow-x-auto">
-            <table className="w-full min-w-[560px] text-sm">
+          <div className="card table-scroll">
+            <table>
               <thead className="border-b border-navy-100 bg-navy-50/70 text-left text-[11px] uppercase tracking-wide text-navy-500 dark:border-navy-800 dark:bg-navy-800/50 dark:text-navy-400">
                 <tr>
                   <th className="px-3 py-2.5 font-semibold">{display("Učenik", script)}</th>

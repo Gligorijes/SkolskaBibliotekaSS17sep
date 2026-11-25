@@ -1,6 +1,5 @@
 import { cookies } from "next/headers";
 import Link from "next/link";
-import QRCode from "qrcode";
 import { desc, eq } from "drizzle-orm";
 import { IdCard, Printer } from "lucide-react";
 import { db } from "@/db";
@@ -29,6 +28,8 @@ export default async function ProfilePage() {
   } catch {
     return <p className="card p-6">{display("Prijavite se da biste videli profil.", script)}</p>;
   }
+  // QR biblioteka se učitava samo na profilu (ne na katalogu i početnoj stranici).
+  const { default: QRCode } = await import("qrcode");
   const qr = await QRCode.toDataURL(`SB17SEP:${user.memberNumber}`, { width: 320, margin: 2 });
   const uloga = display(roleLabels[user.role], script);
   const detalji = [

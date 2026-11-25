@@ -1,6 +1,6 @@
 export default function BookLoading() {
   return (
-    <div className="space-y-8" aria-busy="true" aria-label="Učitavanje knjige">
+    <div className="space-y-8" role="status" aria-busy="true" aria-label="Učitavanje knjige">
       <div className="skeleton h-3 w-56" />
       <div className="grid gap-8 lg:grid-cols-[260px_minmax(0,1fr)]">
         <div className="mx-auto w-44 space-y-4 lg:mx-0 lg:w-full">

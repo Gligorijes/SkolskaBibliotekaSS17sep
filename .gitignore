@@ -15,10 +15,12 @@ dist/
 *.tsbuildinfo
 next-env.d.ts
 
-# Logovi i privremeni fajlovi
+# Logovi, backup-i i privremeni fajlovi
 *.log
 build.log
 audit.json
+backups/
+*.dump
 .DS_Store
 Thumbs.db
 

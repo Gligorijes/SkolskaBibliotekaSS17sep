@@ -1,13 +1,16 @@
 /** POST /api/auth/refresh – rotacija refresh tokena. */
-import { getRefreshToken, setAuthCookies, clearAuthCookies } from "@/lib/cookies";
+import { clearAuthCookies, getRefreshToken, setAuthCookies } from "@/lib/cookies";
 import { rotateSessionByToken, SessionReuseError } from "@/lib/session";
 import { getEnv } from "@/lib/env";
+import { hashIp } from "@/lib/crypto";
+import { clientIp } from "@/lib/client-ip";
 import { rateLimit, rateLimitResponse } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 
-export async function POST() {
-  const limited = rateLimitResponse(rateLimit("refresh:global", 120, 60_000));
+export async function POST(req: Request) {
+  const xf = clientIp(req);
+  const limited = rateLimitResponse(rateLimit(`refresh:ip:${hashIp(xf)}`, 60, 60_000));
   if (limited) return limited;
 
   const token = await getRefreshToken();
@@ -19,10 +22,15 @@ export async function POST() {
     await setAuthCookies(pair.accessToken, pair.refreshToken, env.REFRESH_TOKEN_TTL_DAYS * 86400);
     return Response.json({ ok: true });
   } catch (error) {
-    await clearAuthCookies();
+    // Samo dokazana ponovna upotreba briše kolačiće; privremena greška ne
+    // sme da odjavi korisnika (npr. trka između dva taba).
     if (error instanceof SessionReuseError) {
+      await clearAuthCookies();
       return Response.json({ error: error.message }, { status: 401 });
     }
-    return Response.json({ error: "Sesija je istekla. Prijavi se ponovo." }, { status: 401 });
+    return Response.json(
+      { error: "Sesiju nije moguće osvežiti. Prijavi se ponovo." },
+      { status: 401 },
+    );
   }
 }

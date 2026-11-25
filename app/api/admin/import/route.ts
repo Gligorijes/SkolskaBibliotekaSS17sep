@@ -5,7 +5,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { books, auditLogs, importBatches, operationSnapshots } from "@/db/schema";
 import { requireUserWithPermission } from "@/lib/auth";
-import { hasRecentStepUp } from "@/lib/step-up";
+import { consumeStepUp } from "@/lib/step-up";
 import { apiError, stepUpResponse } from "@/lib/api";
 import { analyzeImport, previewImport, bookValuesFromRow, BOOK_IMPORT_FIELDS, type ColumnMapping } from "@/services/import";
 
@@ -48,7 +48,7 @@ export async function POST(req: Request) {
     }
 
     if (mode === "commit") {
-      const blocked = stepUpResponse(await hasRecentStepUp(user));
+      const blocked = stepUpResponse(await consumeStepUp(user));
       if (blocked) return blocked;
     }
 

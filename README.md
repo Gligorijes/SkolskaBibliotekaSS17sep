@@ -10,7 +10,7 @@ Kompletan web sistem za upravljanje školskom bibliotekom (katalog, pozajmice, r
 
 - **Frontend i backend:** Next.js 16.4.6 (App Router, Turbopack) + TypeScript, React 19
 - **Baza:** PostgreSQL 17 + Drizzle ORM (migracije i seed)
-- **Autentikacija:** JWT (EdDSA, httpOnly kolačići, rotacija refresh tokena, reuse detekcija), argon2id, TOTP 2FA
+- **Autentikacija:** JWT (EdDSA, httpOnly kolačići, rotacija refresh tokena u transakciji sa novim ID sesije, reuse detekcija, provera revokacije sesije pri svakom zahtevu, heševi tokena razdvojeni po domenu: `ip`/`token`/`stepup`/`csrf` iz iste tajne, uz čitljivost legacy heševa), argon2id, TOTP 2FA (zaštita od ponovne upotrebe koraka, rezervni kodovi se troše atomički)
 - **UI:** Tailwind CSS + komponente po stilu shadcn/ui, responzivan dizajn (360px+), PWA manifest
 - **Ostalo:** Zod, Nodemailer/SMTP, Vitest, Playwright, Docker
 
@@ -25,21 +25,36 @@ Autorizacija se proverava **isključivo na serveru** (API rute i server komponen
 
 ## Funkcionalnosti
 
-- **Katalog:** knjiga i primerak odvojeni entiteti, inventarni broj i barkod/QR, pretraga tolerantna na greške i ćirilica/latinica (`pg_trgm`), filteri, paginacija, ISBN autopopunjavanje, uvoz CSV/XLSX sa pregledom, štampa nalepnica (PDF), otpis uz čuvanje istorije. Fond se podrazumevano ne seeduje – knjige ručno unosi bibliotekar/administrator.
+- **Katalog:** knjiga i primerak odvojeni entiteti, inventarni broj i barkod/QR, pretraga tolerantna na greške i ćirilica/latinica (`pg_trgm`), filteri, paginacija, ISBN autopopunjavanje, uvoz CSV/XLSX sa pregledom, štampa nalepnica (PDF), otpis uz čuvanje istorije. Fond se podrazumevano ne seeduje – knjige ručno unosi bibliotekar/administrator. Filteri „dostupno“ i „u čitanju“ primenjuju se pre paginacije i brojanja, pa broj rezultata odgovara prikazanom fondu; pretraga koristi GIN FTS indeks (`books_search_fts_idx`) uz `pg_trgm` podršku za pretragu sa greškama.
 - **Ručno upravljanje fondom** (`/bibliotekar/knjige`, admin i bibliotekar): unos nove knjige (i po ISBN-u), izmena podataka, dodavanje fizičkih primeraka, promena statusa primerka, otpis (soft delete) i trajno brisanje knjige. Pražnjenje celog fonda traži step-up i kucanu potvrdu `OBRIŠI SVE`; jednokratni reset se može uraditi i skriptom `npm run db:purge-books -- --force`. Sve purge akcije se evidentiraju u audit logu (`book.purged` / `fond.purged`).
-- **Pozajmice:** izdavanje i razduženje skeniranjem (kamera ili USB čitač), rezervacije sa redom čekanja, produženje (prema pravilima), podsetnici 2 dana pre/dan isteka/kašnjenje, blokada pri kašnjenju (podesivo).
+- **Pozajmice:** izdavanje i razduženje skeniranjem (kamera ili USB čitač), rezervacije sa redom čekanja, produženje (prema pravilima), podsetnici 2 dana pre/dan isteka/kašnjenje, blokada pri kašnjenju (podesivo). Izdavanje i rezervacije izvode se transakciono, uz zaključavanje redova baze; jedan primerak može imati samo jednu aktivnu pozajmicu. Rezervacija zadržava određeni primerak (dodeljen `copyId`, status „rezervisana“), a po isteku roka preuzimanja sledeći u redu čekanja se promoviše.
 - **Promena ličnih podataka** (`/profil` → „Promena ličnih podataka“, `/bibliotekar/zahtevi`): učenici i nastavnici traže izmenu imena, prezimena, razreda ili odeljenja. Zahtev se evidentira u bazi sa audit zapisom, ali se podaci **ne menjaju odmah** – izmenu primenjuje bibliotekar (ili administrator) tek po odobrenju, uz step-up potvrdu. Email, članski broj i uloga su zaključani i njih menja škola. Odbijeno je samoodobrenje sopstvenog zahteva; stroga `zod` `.strict()` šema sprečava izmenu neovlašćenih polja. Odluka upisuje `profile_change.approved` / `profile_change.rejected` u neizmenjiv audit log.
 - **Školske godine:** prelazak učenika uz podršku trajanja profila (Bravar-zavarivač 3 godine, ostali 4), pregled pre potvrde, undo 24h i audit; arhiviranje maturanata tek posle razduženja.
 - **Pismo i lokalizacija:** prekidač ćirilica/latinica (pamćenje), datumi `DD.MM.YYYY.`, zona `Europe/Belgrade`.
-- **Bezbednost i privatnost:** minimalizacija podataka (bez JMBG/adrese/telefona roditelja), CSP sa nonce-om, sigurni headeri, CSRF zaštita OAuth toka, rate limiting, step-up potvrda za osetljive operacije, hešovan IP u auditu, SSRF zaštita za spoljne URL-ove, zaštita od CSV formula injection.
+- **Bezbednost i privatnost:** minimalizacija podataka (bez JMBG/adrese/telefona roditelja), CSP sa nonce-om, sigurni headeri, CSRF zaštita OAuth toka, rate limiting (DB evidencija prijava + proxy-aware IP), jednokratna step-up potvrda u bazi, redakcija ličnih podataka u auditu pri anonimizaciji, ograničenje broja redova uvoza, hešovan IP u auditu, SSRF zaštita za spoljne URL-ove, zaštita od CSV formula injection.
 - **Lako korišćenje:** dugme „A+“ u zaglavlju uvećava tekst i dodirne zone na celom sajtu; izbor se pamti u kolačiću. Panel bibliotekara ima korake 1–4 i stranicu `/bibliotekar/pomoc` sa uputstvom.
 - **Nadzor:** `GET /api/health` proverava aplikaciju i bazu; svaki odgovor ima `x-request-id` zaglavlje, a greške se upisuju kao struktuirani JSON log.
+
+## Životni ciklus naloga, maturanti i retencija
+
+- Statusi naloga su `active` → `graduate` → `archived` → `anonymized`; dodatni status je `withdrawn` (korisnik je napustio školu).
+- Maturanti (`graduate`) mogu da se prijave i da razduže knjige, ali ne mogu da pozajmljuju nove. Posao `archiveGraduates` arhivira ih nakon 90 dana ako nemaju otvorenih pozajmica.
+- Rok retencije prenosi se parametrom `retentionDays`: podrazumevana vrednost u aplikaciji je 365 dana, dok produkcijski cron iz `docs/deploy.md` eksplicitno koristi 1825 dana (5 godina). Nalozi osoblja (administrator i bibliotekar) se nikada ne anonimiziraju.
+- Filter „maturanti sa dugom“, PDF potvrda o razduženju, podsetnici u maju/junu za maturante i režim inventure (skener, audit samo za čitanje) uvode se u ovoj fazi; videti `docs/korisnicko-uputstvo.md`.
+
+## Nalozi, pristup i uvoz podataka
+
+- Naloge uspostavlja škola (ručno ili pozivnicom); prijava Google nalogom ne kreira nove naloge i ne zaobilazi obaveznu 2FA. Dozvoljeni domeni za email i Google prijavu podesivi su u administraciji (`allowed_email_domains`, `allowed_google_domains`), podrazumevano `ss17sep.edu.rs`.
+- Uvoz CSV/XLSX prolazi kroz analizu i pregled pre upisa; upis potvrđuje jednokratna step-up potvrda, a ćelije koje počinju sa `=`, `+`, `-`, `@` sanitizuju se protiv formula injection. Pravila šablona su u `docs/priprema-podataka.md`.
+- Postojeći administratorski i bibliotekarski nalozi se **nikada** ne menjaju uvozom, seed skriptom ni alatom za oporavak.
+- Step-up potvrda (lozinka ili TOTP) koristi se jednokratno i važi kratko (5 minuta): traži se za upis uvoza, undo, purge, retenciju/anonimizaciju, izmenu podešavanja, prelazak školske godine, odluke o zahtevima za izmenu podataka i isključivanje 2FA.
+- Neuspešne prijave ne zaključuju nalog na osnovu predvidivih email adresa; umesto toga primenjuju se ograničenja po IP adresi, po korisniku i po kombinaciji IP/korisnik, uz upozorenja administratore.
 
 ## Šta se dobija kloniranjem repozitorijuma
 
 Git sadrži izvorni kod, šeme baze i migracije, seed skriptu, šablon za uvoz knjiga (`templates/import-knjiga.csv`) i dokumentaciju. **Ne sadrži `.env.local`, lozinke, sadržaj baze ni rezervne kopije** – oni su namerno ignorirani.
 
-Novo okruženje se priprema ovim redosledom: baza/role → `.env.local` → `npm.cmd install` → `npm.cmd run db:migrate` → `npm.cmd run db:seed` → uvoz fonda. `db:seed` kreira probne korisnike i podešavanja, ne prave knjige; detalji su u `docs/priprema-podataka.md`.
+Novo okruženje se priprema ovim redosledom: baza/role → `.env.local` → `npm.cmd install` → `npm.cmd run db:migrate` → `npm.cmd run db:seed` → uvoz fonda. `db:seed` kreira probne korisnike i podešavanja, ne prave knjige; detalji su u `docs/priprema-podataka.md`. Seed zahteva `ALLOW_DESTRUCTIVE_SEED=1` (briše postojeće tabele) i `SEED_PASSWORD` od najmanje 12 znakova, a `mustChangePassword` je podrazumevano uključen (CI koristi `SEED_MUST_CHANGE_PASSWORD=0` za E2E).
 
 ## Instalacija (razvojno okruženje)
 
@@ -115,7 +130,7 @@ Provera: `npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd test` (34/34), `n
 
 ### 5. Automatska provera (CI)
 
-`.github/workflows/ci.yml` na svaki push na `main` i na pull request pokreće: `typecheck`, `lint`, `npm audit --omit=dev` (bezbednosni gate za produkcijske zavisnosti), unit testove, migracije i seed na privremenoj PostgreSQL bazi, `build` i Playwright E2E. Ako E2E padne, izveštaj se čuva kao artefakt (`playwright-report`).
+`.github/workflows/ci.yml` na svaki push na `main` i na pull request pokreće: `typecheck`, `lint`, `npm audit --omit=dev` (bezbednosni gate za produkcijske zavisnosti), unit testove, migracije i seed na privremenoj PostgreSQL bazi, `build` i Playwright E2E. Ako E2E padne, izveštaj se čuva kao artefakt (`playwright-report`). U CI-u se za seed postavlja `SEED_MUST_CHANGE_PASSWORD=0` da bi E2E testovi mogli da se prijave; ostali uslovi seed-a (`ALLOW_DESTRUCTIVE_SEED=1`, `SEED_PASSWORD` od najmanje 12 znakova) važe i tamo.
 
 Isti spisak se može pustiti lokalno:
 
@@ -140,7 +155,9 @@ npm.cmd run start:lan -- --qr    # ispiše i QR kod u terminalu
 Skripta postavlja `LAN_DEMO=1`, ispiše `localhost` i LAN adrese (npr. `http://<IP-računara>:3000`) i zahteva da build već postoji (`npm.cmd run build`).
 
 - Sajt je dostupan na `http://<IP-računara>:3000` (IP se prikaže u `next start` izlazu kao „Network").
-- `LAN_DEMO=1` isključuje `Secure`/`__Host-` kolačiće i `upgrade-insecure-requests` **samo za taj proces**; ne koristiti u produkciji.
+- `LAN_DEMO=1` isključuje `Secure`/`__Host-` kolačiće i `upgrade-insecure-requests` **samo za taj proces**; vredi samo za HTTP na `localhost`/privatnoj adresi, ne koristi se u produkciji.
+- `TRUST_PROXY=1` postavlja se **samo** iza reverse proxy-ja koji prepisuje `X-Forwarded-For`; inače se klijentska adresa ne uzima iz zaglavlja, a rate limiting se oslanja na korisničke ključeve i DB evidenciju neuspešnih prijava.
+- `ALLOW_DESTRUCTIVE_PURGE=1` je „break-glass" prekidač za pražnjenje celog fonda; uključuje se ručno tek pošto je napravljena i proverena rezervna kopija (`docs/runbook-oporavak.md`).
 - Windows firewall mora da dozvoli dolazni TCP 3000, ograničeno na lokalnu mrežu:
 
   ```powershell
@@ -154,7 +171,7 @@ Skripta postavlja `LAN_DEMO=1`, ispiše `localhost` i LAN adrese (npr. `http://<
 
 ### Testni nalozi (seed)
 
-Lozinka za sve: `Biblioteka2026!`
+Lozinka za sve u primeru: `Biblioteka2026!` (seed koristi `SEED_PASSWORD`, najmanje 12 znakova).
 - Administratori: `admin@biblioteka.ss17sep.edu.rs`, `admin2@biblioteka.ss17sep.edu.rs`
 - Bibliotekar: `bibliotekar@biblioteka.ss17sep.edu.rs`
 - Nastavnici: `nastavnik1@biblioteka.ss17sep.edu.rs`, `nastavnik2@biblioteka.ss17sep.edu.rs`
@@ -171,13 +188,13 @@ copy .env.example .env.local
 docker compose --env-file .env.local up -d --build
 ```
 
-Migracije se primenjuju automatski kroz jednokratni `migrate` servis (dodeljuje i prava aplikacionoj roli). Aplikacija nije javno izložena na portu 3000 – saobraćaj ide kroz Caddy, koji izdaje Let's Encrypt sertifikat.
+Migracije se primenjuju automatski kroz jednokratni `migrate` servis (dodeljuje i prava aplikacionoj roli). Migracija `0003` dodaje status naloga, `last_totp_step`, oznake za mature/odjavljene korisnike i izuzetak prelaska godine, parcijalne jedinstvene indekse i FTS indeks `books_search_fts_idx`. Slika aplikacije sadrži `data/common-passwords.txt`, koji se koristi pri proveri čestih lozinki. Aplikacija nije javno izložena na portu 3000 – saobraćaj ide kroz Caddy, koji izdaje Let's Encrypt sertifikat.
 
 Detalji (DNS zapisi, varijante hostinga, cron, backup i probni restore): `docs/deploy.md`.
 
 ### Zakazani poslovi (cron)
 
-Endpoint `/api/cron` pokreće podsetnike, istek rezervacija, obradu/red čišćenje mejlova i retenciju tokena/sesija. Zahteva zaglavlje `Authorization: Bearer <CRON_SECRET>`.
+Endpoint `/api/cron` pokreće podsetnike, istek rezervacija, obradu/red čišćenje mejlova, retenciju tokena/sesija i arhiviranje maturanata (`archiveGraduates`, posle 90 dana bez otvorenih pozajmica). Zahteva zaglavlje `Authorization: Bearer <CRON_SECRET>`.
 
 `cron` servis u `docker-compose.yml` poziva ga svakih 15 minuta, a retenciju (`?retentionDays=1825`) jednom dnevno. Bez Docker-a koristiti crontab/Task Scheduler (primer u `docs/deploy.md`).
 
@@ -195,7 +212,8 @@ Endpoint `/api/cron` pokreće podsetnike, istek rezervacija, obradu/red čišće
 
 - Klasifikacija, politika privatnosti, DPIA nacrt, evidencija obrade i prava lica: `docs/`.
 - Audit log je neizmenjiv za aplikacionog korisnika; pretraga tuđih profila se evidentira.
-- Step-up potvrda je obavezna za prelazak godine, promenu podešavanja, retenciju/anonimizaciju, uvoz i brisanje iz fonda (pojedinačno i celog fonda).
-- Tajne su u `.env` (bez commitovanja); transport mora biti HTTPS; kolačići su httpOnly/SameSite.
+- Step-up potvrda je jednokratna i obavezna za prelazak godine, promenu podešavanja, retenciju/anonimizaciju, uvoz, undo, odluke o zahtevima za izmenu podataka, isključivanje 2FA i brisanje iz fonda (pojedinačno i celog fonda).
+- Google prijava proverava CSRF state i dozvoljeni domen, ne kreira naloge i ne zaobilazi obaveznu 2FA; sesija se proverava pri svakom zahtevu, a refresh token se rotira u transakciji. Umesto zaključavanja naloga zbog predvidivih email adresa koriste se ograničenja po IP adresi, korisniku i njihovoj kombinaciji, uz upozorenja administratore.
+- Tajne su u `.env` (bez commitovanja); transport mora biti HTTPS; kolačići su httpOnly/SameSite i `Secure` u produkciji (`LAN_DEMO=1` samo za lokalnu HTTP demonstraciju). CSP koristi nonce bez inline stilova, QR kodovi se štampaju na beloj podlozi, a podaci ostaju u Srbiji/EU.
 
 Poznata ograničenja i rizici: `docs/poznata-ogranicenja-i-rizici.md`. Pregled bezbednosti: `docs/izvestaj-bezbednosnog-pregleda.md`. Oporavak: `docs/runbook-oporavak.md`.

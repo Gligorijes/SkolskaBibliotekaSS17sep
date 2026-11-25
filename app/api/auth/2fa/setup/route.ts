@@ -15,9 +15,9 @@ export const runtime = "nodejs";
 
 export async function POST() {
   try {
-    const limited = rateLimitResponse(rateLimit("2fa:setup:global", 10, 15 * 60_000));
-    if (limited) return limited;
     const user = await requireAuth();
+    const limited = rateLimitResponse(rateLimit(`2fa:setup:${user.id}`, 5, 15 * 60_000));
+    if (limited) return limited;
     if (user.twoFactorEnabled) {
       return Response.json({ error: "Dvofaktorska autentikacija je već uključena." }, { status: 409 });
     }
@@ -25,7 +25,7 @@ export async function POST() {
     const secret = generateTotpSecret();
     await db
       .update(users)
-      .set({ twoFactorSecret: encryptField(secret), updatedAt: new Date() })
+      .set({ twoFactorSecret: encryptField(secret), lastTotpStep: null, updatedAt: new Date() })
       .where(eq(users.id, user.id));
 
     const backupCodes = Array.from({ length: 8 }, () => randomBytes(4).toString("hex").toUpperCase());

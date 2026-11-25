@@ -116,7 +116,7 @@ export function BookCover({
             {display(book.title, script)}
           </span>
           {authors.length > 0 && (
-            <span className={cn("mt-1.5 block truncate font-medium opacity-80", palette.muted, scale.author)}>
+            <span className={cn("mt-1.5 block truncate font-medium", palette.muted, scale.author)}>
               {display(authors.join(", "), script)}
             </span>
           )}

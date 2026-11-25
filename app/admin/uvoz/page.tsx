@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireAdminPage } from "@/lib/admin-page";
 import { display } from "@/lib/translit";
 import { ImportPanel } from "@/components/import-panel";
+import { UsersPanel } from "@/components/users-panel";
 
 export const dynamic = "force-dynamic";
 
@@ -26,6 +27,7 @@ export default async function UvozPage() {
         </Link>
       </div>
       <ImportPanel script={script} />
+      <UsersPanel script={script} canManageStaff={ctx.user.role === "admin"} />
     </div>
   );
 }

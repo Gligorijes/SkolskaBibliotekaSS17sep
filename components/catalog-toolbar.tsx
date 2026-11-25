@@ -138,7 +138,7 @@ export function CatalogToolbar({
           </Link>
           <Link
             href={href({ available: base.available === "true" ? "" : "true" })}
-            aria-pressed={base.available === "true"}
+            aria-current={base.available === "true" ? "true" : undefined}
             className={cn("chip shrink-0", base.available === "true" && "chip-active")}
           >
             <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
@@ -146,7 +146,7 @@ export function CatalogToolbar({
           </Link>
           <Link
             href={href({ reading: base.reading === "true" ? "" : "true" })}
-            aria-pressed={base.reading === "true"}
+            aria-current={base.reading === "true" ? "true" : undefined}
             className={cn("chip shrink-0", base.reading === "true" && "chip-active")}
           >
             {display("Lektira", script)}

@@ -36,15 +36,16 @@ export async function dodajDemoKnjige(page: Page, broj: number): Promise<string[
   return ids;
 }
 
-/** Trajno uklanja knjige koje je test kreirao (step-up + purge endpoint). */
+/**
+ * Otpisuje knjige koje je test kreirao (soft delete).
+ * Step-up je jednokratan i ograničen, pa se za čišćenje velikog broja redova
+ * koristi redovni otpis koji ih uklanja iz kataloga, a čuva istoriju.
+ */
 export async function ukloniDemoKnjige(page: Page, ids: string[]) {
-  const step = await page.request.post("/api/auth/step-up", {
-    data: { password: TEST_PASSWORD },
-  });
   for (const id of ids) {
-    const res = step.ok()
-      ? await page.request.delete(`/api/books/${id}/purge`)
-      : await page.request.delete(`/api/books/${id}`, { data: { reason: "E2E cleanup" } });
+    const res = await page.request.delete(`/api/books/${id}`, {
+      data: { reason: "E2E cleanup" },
+    });
     expect(res.ok()).toBeTruthy();
   }
 }

@@ -5,8 +5,9 @@ import { db } from "@/db";
 import { users, auditLogs } from "@/db/schema";
 import { requireAuth } from "@/lib/auth";
 import { decryptField } from "@/lib/crypto";
-import { verifyTotpCode } from "@/lib/totp";
+import { claimTotpStep } from "@/lib/totp";
 import { apiError } from "@/lib/api";
+import { rateLimit, rateLimitResponse } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 
@@ -15,6 +16,8 @@ const schema = z.object({ code: z.string().regex(/^\d{6}$/, "Unesite šestocifre
 export async function POST(req: Request) {
   try {
     const user = await requireAuth();
+    const limited = rateLimitResponse(rateLimit(`2fa:confirm:${user.id}`, 10, 15 * 60_000));
+    if (limited) return limited;
     if (user.twoFactorEnabled) return Response.json({ ok: true });
     if (!user.twoFactorSecret) {
       return Response.json({ error: "Prvo pokrenite podešavanje." }, { status: 400 });
@@ -22,12 +25,13 @@ export async function POST(req: Request) {
     const parsed = schema.safeParse(await req.json());
     if (!parsed.success) return Response.json({ error: "Neispravan kod." }, { status: 400 });
 
-    let valid = false;
-    try {
-      valid = verifyTotpCode(decryptField(user.twoFactorSecret), parsed.data.code);
-    } catch {
-      valid = false;
-    }
+    // I pri uključivanju 2FA kod se troši atomarno (replay zaštita).
+    const valid = await claimTotpStep(
+      user.id,
+      decryptField(user.twoFactorSecret),
+      parsed.data.code,
+      user.lastTotpStep,
+    );
     if (!valid) return Response.json({ error: "Kod nije tačan." }, { status: 401 });
 
     await db

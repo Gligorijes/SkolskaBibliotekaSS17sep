@@ -1,8 +1,12 @@
 /**
  * Rate limiting.
- * - prijava/reset: DB evidencija (vidi login_attempts) – radi i više instanci
- * - ostale API rute: in-memory (za više instanci zameniti Redis/Upstash)
+ * - kritične rute (prijava, reset): DB evidencija u login_attempts – radi i više instanci
+ * - ostale API rute: in-memory dopuna (ključevi su po korisniku/tokenu, ne po XFF-u)
  */
+import { and, count, eq, gte } from "drizzle-orm";
+import { db } from "@/db";
+import { loginAttempts } from "@/db/schema";
+
 interface Bucket {
   count: number;
   resetAt: number;
@@ -27,6 +31,36 @@ export function rateLimit(key: string, limit: number, windowMs: number): RateLim
     return { ok: false, retryAfter: Math.ceil((entry.resetAt - now) / 1000) };
   }
   return { ok: true, retryAfter: 0 };
+}
+
+/**
+ * DB consult + upis neuspešnog pokušaja. Koristi se tamo gde je bitno da
+ * ograničenje važi i posle restarta i na više instanci.
+ */
+export async function dbRateLimit(
+  key: string,
+  limit: number,
+  windowMs: number,
+  recordAttempt = true,
+): Promise<RateLimitResult> {
+  const since = new Date(Date.now() - windowMs);
+  const [{ value }] = await db
+    .select({ value: count() })
+    .from(loginAttempts)
+    .where(
+      and(
+        eq(loginAttempts.key, key.slice(0, 320)),
+        eq(loginAttempts.success, false),
+        gte(loginAttempts.createdAt, since),
+      ),
+    );
+  if (recordAttempt) {
+    await db.insert(loginAttempts).values({ key: key.slice(0, 320), success: false });
+  }
+  return {
+    ok: value < limit,
+    retryAfter: value >= limit ? Math.ceil(windowMs / 1000) : 0,
+  };
 }
 
 /** Brzi helper za API rute: vraća 429 odgovor ili null. */

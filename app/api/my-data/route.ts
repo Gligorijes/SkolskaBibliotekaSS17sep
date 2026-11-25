@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { loans, reservations, purchaseSuggestions, bookCopies, books, auditLogs } from "@/db/schema";
 import { requireAuth } from "@/lib/auth";
+import { apiError } from "@/lib/api";
 
 export const runtime = "nodejs";
 
@@ -52,6 +53,6 @@ export async function GET() {
       },
     });
   } catch (error) {
-    return Response.json({ error: (error as Error).message }, { status: 401 });
+    return apiError(error);
   }
 }

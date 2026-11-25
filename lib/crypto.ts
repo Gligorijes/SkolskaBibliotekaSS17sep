@@ -1,14 +1,25 @@
 /**
  * Kriptografske pomoćne funkcije:
- * - AES-256-GCM šifrovanje na nivou polja (TOTP tajne, refresh tokeni ako se čuvaju)
+ * - AES-256-GCM šifrovanje na nivou polja (TOTP tajne)
  * - HMAC hešovanje IP adresa (audit log ne čuva sirovi IP)
- * - generisanje bezbednih tokena
+ * - generisanje bezbednih tokena i njihovo hešovanje za bazu
+ *
+ * Jedan tajni ključ iz okruženja se koristi samo kao koren. Za svaku namenu
+ * izvodi se poseban potključ (domain separation), pa heš IP-a, heš tokena i
+ * potpis step-up kolačića ne dele isti HMAC ključ.
  */
 import { createCipheriv, createDecipheriv, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { getEnv } from "./env";
 
 function key(): Buffer {
   return Buffer.from(getEnv().FIELD_ENCRYPTION_KEY, "base64");
+}
+
+/** Izvodi namenski potključ iz korenske tajne (bez novih env promenljivih). */
+export function derivedKey(purpose: "ip" | "token" | "stepup" | "csrf"): Buffer {
+  return createHmac("sha256", getEnv().IP_HASH_SECRET)
+    .update(`skolska-biblioteka/${purpose}/v1`)
+    .digest();
 }
 
 /** Šifruje string. Format: base64(iv):base64(authTag):base64(ciphertext) */
@@ -35,20 +46,31 @@ export function decryptField(payload: string): string {
 /** Jednosmerni HMAC heš IP adrese – ne može se rekonstruisati, ali se mogu porediti. */
 export function hashIp(ip: string | null | undefined): string | null {
   if (!ip) return null;
-  return createHmac("sha256", getEnv().IP_HASH_SECRET).update(ip).digest("hex");
+  return createHmac("sha256", derivedKey("ip")).update(ip).digest("hex");
 }
 
-/** Kriptografski nasumičan token (256 bita) za reset lozinke. */
+/** Kriptografski nasumičan token (256 bita) za reset lozinke i pozivnice. */
 export function randomToken(bytes = 32): string {
   return randomBytes(bytes).toString("base64url");
 }
 
-/** SHA-256 heš tokena za čuvanje u bazi. */
-export function sha256(value: string): string {
+/** Heš tokena koji se čuva u bazi (namenski ključ, različit od IP heša). */
+export function tokenHash(value: string): string {
+  return createHmac("sha256", derivedKey("token")).update(value).digest("hex");
+}
+
+/**
+ * Stari heš tokena. Koristi se SAMO za čitanje tokena izdatih pre uvođenja
+ * domenski razdvojenih ključeva, da se aktivne sesije ne bi prekidale.
+ */
+export function legacyTokenHash(value: string): string {
   return createHmac("sha256", getEnv().IP_HASH_SECRET).update(value).digest("hex");
 }
 
-/** Konstantno-vremensko poređenje (npr. za TOTP/backup kodove). */
+/** Kompatibilni alias za stari heš (ne koristiti za nove zapise). */
+export const sha256 = legacyTokenHash;
+
+/** Konstantno-vremensko poređenje (npr. za OAuth state i potpise). */
 export function safeEqual(a: string, b: string): boolean {
   const ba = Buffer.from(a);
   const bb = Buffer.from(b);

@@ -1,0 +1,27 @@
+import Link from "next/link";
+import { requireAdminPage } from "@/lib/admin-page";
+import { display } from "@/lib/translit";
+import { InventoryPanel } from "@/components/inventory-panel";
+
+export const dynamic = "force-dynamic";
+
+export default async function InventuraPage() {
+  const ctx = await requireAdminPage("copies:write");
+  if (!ctx) {
+    return <p className="card p-6">{display("Pristup je dozvoljen samo administratorima.", "latin")}</p>;
+  }
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="eyebrow">{display("Administracija", ctx.script)}</p>
+          <h1 className="page-title mt-1">{display("Inventura", ctx.script)}</h1>
+        </div>
+        <Link href="/admin" className="text-sm link-brand">
+          ← {display("Nazad na administraciju", ctx.script)}
+        </Link>
+      </div>
+      <InventoryPanel script={ctx.script} />
+    </div>
+  );
+}

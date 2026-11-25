@@ -128,7 +128,8 @@ export default async function KnjigePage({ searchParams }: { searchParams: Searc
         <BookManager items={items} script={script} />
       </section>
 
-      <FondPurge script={script} bookCount={totalBooks} />
+      {/* Pražnjenje celog fonda je isključivo administratorska radnja. */}
+      {user.role === "admin" && <FondPurge script={script} bookCount={totalBooks} />}
     </div>
   );
 }

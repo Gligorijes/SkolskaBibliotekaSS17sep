@@ -2,19 +2,22 @@
  * POST /api/auth/forgot-password.
  * Uvek vraća istu poruku (bez otkrivanja da li nalog postoji).
  * Token: 256 bita, u bazi se čuva samo heš, važi 1h, jednokratan.
+ * Novi zahtev poništava sve prethodne važeće tokene tog korisnika.
  */
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { users, passwordResetTokens, auditLogs } from "@/db/schema";
 import { forgotPasswordSchema } from "@/lib/validation";
-import { randomToken, sha256, hashIp } from "@/lib/crypto";
+import { randomToken, tokenHash, hashIp } from "@/lib/crypto";
+import { clientIp } from "@/lib/client-ip";
 import { sendPasswordReset } from "@/services/mail";
-import { rateLimit, rateLimitResponse } from "@/lib/rate-limit";
+import { dbRateLimit, rateLimit, rateLimitResponse } from "@/lib/rate-limit";
 import { getEnv } from "@/lib/env";
 
 export async function POST(req: Request) {
-  const limited = rateLimitResponse(rateLimit("forgot:global", 10, 15 * 60_000));
-  if (limited) return limited;
+  const xf = clientIp(req);
+  const ipLimit = rateLimitResponse(rateLimit(`forgot:ip:${hashIp(xf)}`, 5, 15 * 60_000));
+  if (ipLimit) return ipLimit;
 
   const GENERIC = "Ako nalog postoji, poslali smo link za promenu lozinke.";
   try {
@@ -23,18 +26,36 @@ export async function POST(req: Request) {
     if (!parsed.success) return Response.json({ message: GENERIC });
 
     const email = parsed.data.email.trim().toLowerCase();
+    const emailLimit = rateLimitResponse(
+      rateLimit(`forgot:email:${tokenHash(email)}`, 3, 60 * 60_000),
+    );
+    if (emailLimit) return Response.json({ message: GENERIC });
+    const dbLimited = await dbRateLimit(`forgot:${tokenHash(email)}`, 5, 60 * 60_000);
+    if (!dbLimited.ok) return Response.json({ message: GENERIC });
+
     const [user] = await db.select().from(users).where(eq(users.email, email)).limit(1);
     if (user && user.isActive) {
       const token = randomToken(32);
       const expiresAt = new Date(Date.now() + 60 * 60 * 1000);
-      await db.insert(passwordResetTokens).values({
-        userId: user.id,
-        tokenHash: sha256(token),
-        expiresAt,
+      await db.transaction(async (tx) => {
+        await tx
+          .update(passwordResetTokens)
+          .set({ usedAt: new Date() })
+          .where(
+            and(
+              eq(passwordResetTokens.userId, user.id),
+              isNull(passwordResetTokens.usedAt),
+            ),
+          );
+        await tx.insert(passwordResetTokens).values({
+          userId: user.id,
+          tokenHash: tokenHash(token),
+          expiresAt,
+        });
       });
+
       const link = `${getEnv().APP_URL}/promena-lozinke?token=${encodeURIComponent(token)}`;
       await sendPasswordReset(user.email, link);
-      const xf = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
       await db.insert(auditLogs).values({
         actorId: user.id,
         action: "auth.password_reset_requested",

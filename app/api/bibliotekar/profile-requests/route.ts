@@ -9,7 +9,8 @@ import { auditLogs, profileChangeRequests, users, type User } from "@/db/schema"
 import { requireUserWithPermission } from "@/lib/auth";
 import { apiError, forbid, stepUpResponse } from "@/lib/api";
 import { hashIp } from "@/lib/crypto";
-import { hasRecentStepUp } from "@/lib/step-up";
+import { clientIp } from "@/lib/client-ip";
+import { consumeStepUp } from "@/lib/step-up";
 import { parseChanges } from "@/lib/profile-change";
 import { profileRequestDecisionSchema } from "@/lib/validation";
 
@@ -45,7 +46,7 @@ export async function GET() {
 export async function PATCH(req: Request) {
   try {
     const reviewer = await requireUserWithPermission("users:write");
-    const blocked = stepUpResponse(await hasRecentStepUp(reviewer));
+    const blocked = stepUpResponse(await consumeStepUp(reviewer));
     if (blocked) return blocked;
 
     const parsed = profileRequestDecisionSchema.safeParse(await req.json());
@@ -96,7 +97,7 @@ export async function PATCH(req: Request) {
       }
     }
 
-    const ipHash = hashIp(req.headers.get("x-forwarded-for")?.split(",")[0]?.trim());
+    const ipHash = hashIp(clientIp(req));
     await db.transaction(async (tx) => {
       if (decision === "approved") {
         await tx
@@ -118,8 +119,11 @@ export async function PATCH(req: Request) {
         action: decision === "approved" ? "profile_change.approved" : "profile_change.rejected",
         entityType: "profile_change_request",
         entityId: row.id,
-        oldValue: decision === "approved" ? (before as never) : null,
-        newValue: decision === "approved" ? (changes as never) : ({ decisionNote: decisionNote || null } as never),
+        // Ne upisujemo lične podatke u append-only audit log – samo imena polja.
+        oldValue: decision === "approved" ? ({ fields: Object.keys(before ?? {}) } as never) : null,
+        newValue: decision === "approved"
+          ? ({ fields: Object.keys(changes ?? {}) } as never)
+          : ({ hasNote: Boolean(decisionNote) } as never),
         ipHash,
       });
     });

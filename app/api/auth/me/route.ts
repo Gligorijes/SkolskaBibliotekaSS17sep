@@ -1,9 +1,10 @@
 /** GET /api/auth/me – podaci o prijavljenom korisniku. */
 import { requireAuth } from "@/lib/auth";
+import { apiError } from "@/lib/api";
 
 export async function GET() {
   try {
-    const user = await requireAuth();
+    const user = await requireAuth({ allowWhenLocked: true, allowWithoutPasswordChange: true });
     return Response.json({
       user: {
         id: user.id,
@@ -21,7 +22,6 @@ export async function GET() {
       },
     });
   } catch (error) {
-    const status = (error as Error & { status?: number }).status ?? 500;
-    return Response.json({ error: (error as Error).message }, { status });
+    return apiError(error);
   }
 }

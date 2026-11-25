@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { users, twoFactorBackupCodes, auditLogs } from "@/db/schema";
 import { requireAuth } from "@/lib/auth";
-import { hasRecentStepUp } from "@/lib/step-up";
+import { consumeStepUp } from "@/lib/step-up";
 import { apiError, stepUpResponse } from "@/lib/api";
 
 export const runtime = "nodejs";
@@ -11,12 +11,17 @@ export const runtime = "nodejs";
 export async function POST() {
   try {
     const user = await requireAuth();
-    const blocked = stepUpResponse(await hasRecentStepUp(user));
+    const blocked = stepUpResponse(await consumeStepUp(user));
     if (blocked) return blocked;
 
     await db
       .update(users)
-      .set({ twoFactorEnabled: false, twoFactorSecret: null, updatedAt: new Date() })
+      .set({
+        twoFactorEnabled: false,
+        twoFactorSecret: null,
+        lastTotpStep: null,
+        updatedAt: new Date(),
+      })
       .where(eq(users.id, user.id));
     await db.delete(twoFactorBackupCodes).where(eq(twoFactorBackupCodes.userId, user.id));
     await db.insert(auditLogs).values({

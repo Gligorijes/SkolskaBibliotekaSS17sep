@@ -7,6 +7,7 @@ import { db } from "@/db";
 import { users, settings, type User } from "@/db/schema";
 import { getAccessToken } from "./cookies";
 import { verifyAccessToken } from "./jwt";
+import { isSessionActive } from "./session";
 import { can, requirePermission, type Permission } from "./rbac";
 
 export class AuthError extends Error {
@@ -24,6 +25,8 @@ export async function getCurrentUser(): Promise<User | null> {
 
   try {
     const payload = await verifyAccessToken(token);
+    // Access token po važenju proverava i sesiju – odjava/rotacija stupa na snagu odmah.
+    if (!(await isSessionActive(payload.sessionId, payload.sub))) return null;
     const [user] = await db.select().from(users).where(eq(users.id, payload.sub)).limit(1);
     if (!user || !user.isActive) return null;
     return user;
@@ -32,35 +35,40 @@ export async function getCurrentUser(): Promise<User | null> {
   }
 }
 
-/** Obavezna prijava. Baca AuthError(401). */
-export async function requireAuth(): Promise<User> {
-  const user = await getCurrentUser();
-  if (!user) throw new AuthError("Morate se prijaviti.", 401);
-  if (user.mustChangePassword) {
-    // Prijava je dozvoljena, ali se korisnik usmerava na promenu lozinke.
-    // Rutama koje menjaju stanje može se dodatno zabraniti pristup.
-  }
-  return user;
-}
-
-/** Obavezna prijava + dozvola. Baca AuthError(401/403). */
-export async function requireUserWithPermission(permission: Permission): Promise<User> {
-  const user = await requireAuth();
-  if (!can(user.role, permission)) throw new AuthError("Nemaš ovlašćenje za ovu radnju.", 403);
-  return user;
-}
-
-/** Ponovna potvrda identiteta za osetljive radnje (lozinka ili TOTP). */
-export async function requireStepUp(user: User, password?: string, totp?: string) {
-  // Implementacija: vidi app/api/auth/step-up/route.ts
-  if (!password && !totp) throw new AuthError("Potrebna je ponovna potvrda identiteta.", 403);
-  return true;
+export interface AuthGuardOptions {
+  /** Dozvoli rutama za otključavanje/odjavu da rade i u read-only režimu. */
+  allowWhenLocked?: boolean;
+  /** Dozvoli promenu lozinke i prikaz sopstvenih podataka pre promene lozinke. */
+  allowWithoutPasswordChange?: boolean;
 }
 
 /** Provera da li je sistem zaključan (read-only režim). */
 export async function isSystemLocked(): Promise<boolean> {
   const [row] = await db.select().from(settings).where(eq(settings.key, "system_locked")).limit(1);
   return row?.value === true;
+}
+
+/** Obavezna prijava. Baca AuthError(401/403/423/503). */
+export async function requireAuth(options: AuthGuardOptions = {}): Promise<User> {
+  const user = await getCurrentUser();
+  if (!user) throw new AuthError("Morate se prijaviti.", 401);
+  if (user.mustChangePassword && !options.allowWithoutPasswordChange) {
+    throw new AuthError("Pre korišćenja naloga morate promeniti privremenu lozinku.", 423);
+  }
+  if (!options.allowWhenLocked && (await isSystemLocked())) {
+    throw new AuthError("Sistem je privremeno zaključan. Pokušaj ponovo kasnije.", 503);
+  }
+  return user;
+}
+
+/** Obavezna prijava + dozvola. Baca AuthError(401/403/423/503). */
+export async function requireUserWithPermission(
+  permission: Permission,
+  options: AuthGuardOptions = {},
+): Promise<User> {
+  const user = await requireAuth(options);
+  if (!can(user.role, permission)) throw new AuthError("Nemaš ovlašćenje za ovu radnju.", 403);
+  return user;
 }
 
 export { requirePermission };

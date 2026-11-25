@@ -3,8 +3,10 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { books, bookCopies, auditLogs } from "@/db/schema";
 import { requireAuth } from "@/lib/auth";
+import { apiError } from "@/lib/api";
 import { z } from "zod";
 import { hashIp } from "@/lib/crypto";
+import { clientIp } from "@/lib/client-ip";
 
 const schema = z.object({
   inventoryNumber: z.string().min(1).max(64),
@@ -29,7 +31,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       .insert(bookCopies)
       .values({ bookId: id, ...parsed.data })
       .returning();
-    const xf = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+    const xf = clientIp(req);
     await db.insert(auditLogs).values({
       actorId: user.id,
       action: "copy.created",
@@ -40,7 +42,6 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     });
     return Response.json(copy, { status: 201 });
   } catch (error) {
-    const status = (error as Error & { status?: number }).status ?? 500;
-    return Response.json({ error: (error as Error).message }, { status });
+    return apiError(error);
   }
 }

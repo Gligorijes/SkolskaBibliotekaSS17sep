@@ -61,6 +61,7 @@ export function SettingsPanel({ script }: { script: Script }) {
   const [items, setItems] = useState<SettingRow[]>([]);
   const [rules, setRules] = useState<LoanRules>(DEFAULT_LOAN_RULES);
   const [domains, setDomains] = useState("ss17sep.edu.rs");
+  const [emailDomains, setEmailDomains] = useState("ss17sep.edu.rs");
   const [message, setMessage] = useState("");
 
   const load = useCallback(async () => {
@@ -74,6 +75,8 @@ export function SettingsPanel({ script }: { script: Script }) {
       if (found) setRules({ ...DEFAULT_LOAN_RULES, ...asRecord(found.value) });
       const dom = rows.find((r) => r.key === "allowed_google_domains");
       if (dom && Array.isArray(dom.value)) setDomains((dom.value as string[]).join(", "));
+      const mailDom = rows.find((r) => r.key === "allowed_email_domains");
+      if (mailDom && Array.isArray(mailDom.value)) setEmailDomains((mailDom.value as string[]).join(", "));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Greška.");
     }
@@ -186,6 +189,34 @@ export function SettingsPanel({ script }: { script: Script }) {
             save(
               "allowed_google_domains",
               domains.split(",").map((d) => d.trim().toLowerCase()).filter(Boolean),
+            )
+          }
+          disabled={busy}
+        >
+          {display("Sačuvaj domene", script)}
+        </Button>
+      </section>
+
+      <section className="card p-5">
+        <h2 className="text-lg font-bold">{display("Dozvoljeni domeni za školske mejlove", script)}</h2>
+        <p className="mt-1 text-sm text-navy-500 dark:text-navy-400">
+          {display("Važi za nove naloge i uvoz iz CSV-a. Postojeći nalozi se ne menjaju.", script)}
+        </p>
+        <div className="mt-4">
+          <Label htmlFor="emailDomains">{display("Domeni", script)}</Label>
+          <Input
+            id="emailDomains"
+            value={emailDomains}
+            onChange={(e) => setEmailDomains(e.target.value)}
+            placeholder="ss17sep.edu.rs"
+          />
+        </div>
+        <Button
+          className="mt-4"
+          onClick={() =>
+            save(
+              "allowed_email_domains",
+              emailDomains.split(",").map((d) => d.trim().toLowerCase()).filter(Boolean),
             )
           }
           disabled={busy}

@@ -19,6 +19,15 @@ Osoba koja preuzme repozitorijum mora sama da:
 
 Dakle: **kloniranjem gita ne dobija se kompletna baza podataka**, već sve što je potrebno da se ona kreira i popuni na kontrolisan način.
 
+## Pravila uvoza i novi nalozi
+
+- Šablon `templates/import-knjiga.csv` odnosi se isključivo na fond knjiga; lični podaci učenika se u njega ne unose.
+- Fajl mora imati zaglavlje; sistem prepoznaje srpska i engleska imena kolona. Pre upisa obavezno pokrenuti **Analizu** i **Pregled** i proveriti broj validnih redova i greške.
+- Upis potvrđuje jednokratna step-up potvrda identiteta: potvrda se troši pri prvoj upotrebi i važi kratko (5 minuta).
+- Ćelije koje počinju sa `=`, `+`, `-`, `@` sanitizuju se protiv CSV formula injection.
+- Nove naloge uspostavlja škola (ručno ili pozivnicom); Google prijava ne kreira naloge automatski. Dozvoljeni domeni podesivi su u administraciji (`allowed_email_domains`, `allowed_google_domains`), podrazumevano `ss17sep.edu.rs`.
+- Postojeći administratorski i bibliotekarski nalozi se **nikada** ne menjaju uvozom ni bilo kojim alatom; ako uvoz nije ispravan, koristiti Undo ili rezervnu kopiju iz `docs/runbook-oporavak.md`.
+
 ## Pre uvoza
 
 1. Napravite rezervnu kopiju:
@@ -67,7 +76,7 @@ Sistem prepoznaje i engleska zaglavlja (`title`, `authors`, `publisher`, `publis
 2. Otvorite **Administracija → Uvoz i izvoz podataka** (`/admin/uvoz`).
 3. Priložite fajl i pokrenite **Analizu** – sistem predlaže mapiranje kolona.
 4. Pokrenite **Pregled** – proverite broj validnih redova i eventualne greške.
-5. Potvrdite identitet (step-up) i izvršite **Uvoz**.
+5. Potvrdite identitet (step-up; potvrda važi 5 minuta i jednokratno se troši) i izvršite **Uvoz**.
 6. Nakon uvoza dodajte fizičke primerke (inventarni broj i barkod) preko stranice knjige i odštampajte nalepnice sa QR kodom.
 7. Proverite katalog (`/katalog`) i nekoliko naslova nasumično.
 
@@ -76,6 +85,7 @@ Ako uvoz nije ispravan, koristite **Undo** iz istorije uvoza ili vraćanje iz re
 ## Napomene
 
 - Uvoz štiti od CSV formula injection (ćelije koje počinju sa `=`, `+`, `-`, `@` dobijaju vodeći apostrof).
-- `npm.cmd run db:seed` briše postojeće tabele – ne pokrećite ga na bazi sa stvarnim podacima.
+- `npm.cmd run db:seed` briše postojeće tabele i zato zahteva `ALLOW_DESTRUCTIVE_SEED=1` i `SEED_PASSWORD` od najmanje 12 znakova – ne pokrećite ga na bazi sa stvarnim podacima. `mustChangePassword` je podrazumevano uključen; CI postavlja `SEED_MUST_CHANGE_PASSWORD=0` za E2E testove.
 - `npm.cmd run db:purge-books` prazni fond i zahteva `--force`; koristiti samo uz potvrdu bibliotekara.
-- Stavke koje se tiču SMTP/Google OAuth podešavanja i bezbednosnog pregleda se u ovoj fazi ne diraju.
+- Provera čestih lozinki koristi listu `data/common-passwords.txt` (kopira se u Docker sliku). Migracija `0003` primenjuje se automatski preko `db:migrate`: statusi naloga, `last_totp_step`, oznake za mature/odjavljene korisnike i izuzetak prelaska godine, parcijalni jedinstveni indeksi i FTS indeks `books_search_fts_idx`.
+- Ostale stavke koje se tiču SMTP/Google OAuth kredencijala i bezbednosnog pregleda se u ovoj fazi ne diraju; izuzetak su dozvoljeni domeni navedeni u odeljku „Pravila uvoza i novi nalozi“.

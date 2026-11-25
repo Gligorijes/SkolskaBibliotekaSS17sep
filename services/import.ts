@@ -10,6 +10,16 @@ import { parse } from "csv-parse/sync";
 import { z } from "zod";
 import { searchKey } from "@/lib/translit";
 
+/** Tvrdo ograničenje broja redova (zaštita od memory/DB DoS). */
+export const MAX_IMPORT_ROWS = 10_000;
+
+function rowLimitError(): Error & { status: number } {
+  return Object.assign(
+    new Error(`Fajl ima previše redova. Maksimalno ${MAX_IMPORT_ROWS}.`),
+    { status: 400 },
+  );
+}
+
 export const BOOK_IMPORT_FIELDS = [
   "title", "authors", "publisher", "publishYear", "isbn",
   "udk", "category", "pages", "description", "language",
@@ -117,6 +127,7 @@ async function parseRows(
     await wb.xlsx.load(buffer as unknown as Parameters<typeof wb.xlsx.load>[0]);
     const sheet = wb.worksheets[0];
     if (!sheet) return { headers: [], rows: [] };
+    if (sheet.rowCount > MAX_IMPORT_ROWS + 1) throw rowLimitError();
     const seen = new Set<string>();
     const headers: ImportHeader[] = [];
     const rows: Array<Record<string, string>> = [];
@@ -154,6 +165,7 @@ async function parseRows(
     trim: true,
     bom: true,
     relax_column_count: true,
+    to_line: MAX_IMPORT_ROWS + 1,
   }) as Array<Record<string, unknown>>;
   const seen = new Set<string>();
   const headers: ImportHeader[] = originals

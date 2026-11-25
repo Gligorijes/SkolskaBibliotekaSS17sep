@@ -27,10 +27,11 @@ ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV PORT=3000
 RUN groupadd -r nodeapp && useradd -r -g nodeapp nodeapp \
-  && mkdir -p .next static public && chown -R nodeapp:nodeapp /app
+  && mkdir -p .next static public data && chown -R nodeapp:nodeapp /app
 COPY --from=builder --chown=nodeapp:nodeapp /app/.next/standalone ./
 COPY --from=builder --chown=nodeapp:nodeapp /app/.next/static ./.next/static
 COPY --from=builder --chown=nodeapp:nodeapp /app/public ./public
+COPY --from=builder --chown=nodeapp:nodeapp /app/data ./data
 USER nodeapp
 EXPOSE 3000
 CMD ["node", "server.js"]

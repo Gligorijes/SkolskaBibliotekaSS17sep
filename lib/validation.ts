@@ -24,6 +24,8 @@ export const resetPasswordSchema = z.object({
 export const changePasswordSchema = z.object({
   currentPassword: z.string().min(1),
   newPassword: passwordSchema,
+  // Obavezan kada je 2FA uključena (proverava se u ruti).
+  totp: z.string().optional(),
 });
 
 export const bookSchema = z.object({

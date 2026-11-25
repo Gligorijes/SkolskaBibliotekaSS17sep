@@ -7,6 +7,7 @@ import type { Role } from "@/db/schema";
 export type Permission =
   | "catalog:read"
   | "catalog:write"
+  | "catalog:purge"
   | "copies:write"
   | "loan:create"
   | "loan:return"
@@ -75,6 +76,7 @@ const rolePermissions: Record<Role, ReadonlySet<Permission>> = {
   admin: new Set<Permission>([
     "catalog:read",
     "catalog:write",
+    "catalog:purge",
     "copies:write",
     "loan:create",
     "loan:return",

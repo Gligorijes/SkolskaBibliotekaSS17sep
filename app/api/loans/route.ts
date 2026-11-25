@@ -6,9 +6,11 @@ import { and, desc, eq, isNull, sql, count } from "drizzle-orm";
 import { db } from "@/db";
 import { loans, bookCopies, books, users } from "@/db/schema";
 import { requireAuth } from "@/lib/auth";
+import { apiError } from "@/lib/api";
 import { loanSchema } from "@/lib/validation";
 import { issueLoan, LoanError } from "@/services/loans";
 import { hashIp } from "@/lib/crypto";
+import { clientIp } from "@/lib/client-ip";
 import { can } from "@/lib/rbac";
 import { z } from "zod";
 
@@ -22,13 +24,12 @@ export async function POST(req: Request) {
     }
     const parsed = loanSchema.safeParse(await req.json());
     if (!parsed.success) return Response.json({ error: "Skeniraj člansku karticu i barkod primerka." }, { status: 400 });
-    const xf = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+    const xf = clientIp(req);
     const result = await issueLoan(parsed.data.memberNumber, parsed.data.barcode, user, hashIp(xf));
     return Response.json(result, { status: 201 });
   } catch (error) {
     if (error instanceof LoanError) return Response.json({ error: error.message }, { status: error.status });
-    const status = (error as Error & { status?: number }).status ?? 500;
-    return Response.json({ error: (error as Error).message }, { status });
+    return apiError(error);
   }
 }
 
@@ -92,7 +93,6 @@ export async function GET(req: Request) {
 
     return Response.json({ items, total, page: q.data.page, pages: Math.ceil(total / q.data.limit) });
   } catch (error) {
-    const status = (error as Error & { status?: number }).status ?? 500;
-    return Response.json({ error: (error as Error).message }, { status });
+    return apiError(error);
   }
 }

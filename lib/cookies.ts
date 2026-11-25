@@ -9,7 +9,13 @@
 import { cookies } from "next/headers";
 
 const lanDemo = process.env.LAN_DEMO === "1";
-const secure = process.env.NODE_ENV === "production" && !lanDemo;
+/** Secure se izvodi iz poverljivog HTTPS ulaza, ne samo iz NODE_ENV. */
+export const cookiesSecure =
+  process.env.NODE_ENV === "production" &&
+  process.env.APP_URL?.startsWith("https://") === true &&
+  !lanDemo;
+const secure = cookiesSecure;
+// __Host- prefiks zahteva Secure; na lokalnom HTTP-u se koristi običan naziv.
 const prefix = secure ? "__Host-" : "";
 
 export const ACCESS_COOKIE = `${prefix}access_token`;

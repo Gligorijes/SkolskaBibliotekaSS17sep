@@ -37,11 +37,40 @@ const schema = z.object({
 
   APP_URL: z.string().url().default("http://localhost:3000"),
 
+  // Samo za lokalnu LAN demonstraciju preko običnog HTTP-a (localhost/private IP).
+  LAN_DEMO: bool,
+
+  // X-Forwarded-For se koristi samo iza pouzdanog reverse proxy-ja koji ga prepisuje.
+  TRUST_PROXY: bool,
+
   // Zaštita cron endpointa (Bearer token)
   CRON_SECRET: z.string().default(""),
 
   // Opciono: Cloudflare Turnstile nakon više neuspešnih prijava
   TURNSTILE_SECRET: z.string().optional(),
+}).superRefine((env, ctx) => {
+  if (!env.LAN_DEMO) return;
+  let localHttp = false;
+  try {
+    const url = new URL(env.APP_URL);
+    const host = url.hostname;
+    localHttp =
+      url.protocol === "http:" &&
+      (host === "localhost" ||
+        host === "127.0.0.1" ||
+        /^192\.168\./.test(host) ||
+        /^10\./.test(host) ||
+        /^172\.(1[6-9]|2\d|3[01])\./.test(host));
+  } catch {
+    localHttp = false;
+  }
+  if (!localHttp) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["LAN_DEMO"],
+      message: "LAN_DEMO=1 je dozvoljen samo za lokalnu demonstraciju preko HTTP-a na localhost/privatnoj adresi; u produkciji kolačići moraju biti Secure.",
+    });
+  }
 });
 
 export type Env = z.infer<typeof schema>;

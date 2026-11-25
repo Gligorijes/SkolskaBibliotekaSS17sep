@@ -4,9 +4,11 @@ import { db } from "@/db";
 import { books, bookCopies, users } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { requireAuth } from "@/lib/auth";
+import { apiError } from "@/lib/api";
 import { returnLoan, LoanError } from "@/services/loans";
 import { can } from "@/lib/rbac";
 import { hashIp } from "@/lib/crypto";
+import { clientIp } from "@/lib/client-ip";
 
 const schema = z.object({ barcode: z.string().min(3).max(64) });
 
@@ -18,7 +20,7 @@ export async function POST(req: Request) {
     }
     const parsed = schema.safeParse(await req.json());
     if (!parsed.success) return Response.json({ error: "Skeniraj barkod primerka." }, { status: 400 });
-    const xf = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+    const xf = clientIp(req);
     const result = await returnLoan(parsed.data.barcode, user, hashIp(xf));
 
     const [copy] = await db.select().from(bookCopies).where(eq(bookCopies.barcode, parsed.data.barcode)).limit(1);
@@ -33,7 +35,6 @@ export async function POST(req: Request) {
     return Response.json({ ...result, title, borrower });
   } catch (error) {
     if (error instanceof LoanError) return Response.json({ error: error.message }, { status: error.status });
-    const status = (error as Error & { status?: number }).status ?? 500;
-    return Response.json({ error: (error as Error).message }, { status });
+    return apiError(error);
   }
 }

@@ -1,30 +1,45 @@
 /** GET /api/auth/google/callback – provera ID tokena, domena i postojećeg naloga. */
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { createRemoteJWKSet, jwtVerify } from "jose";
+import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { db } from "@/db";
 import { users, auditLogs } from "@/db/schema";
 import { getEnv } from "@/lib/env";
 import { createSession } from "@/lib/session";
+import { ACCESS_COOKIE, REFRESH_COOKIE, cookiesSecure } from "@/lib/cookies";
+import { clientIp } from "@/lib/client-ip";
 import { getAllowedGoogleDomains } from "@/services/settings";
 import { hashIp, safeEqual } from "@/lib/crypto";
+import { rateLimit, rateLimitResponse } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const JWKS = createRemoteJWKSet(new URL("https://www.googleapis.com/oauth2/v3/certs"));
 
-function errorRedirect(envUrl: string, reason: string): Response {
-  const res = Response.redirect(new URL(`/prijava?error=${reason}`, envUrl), 302);
-  res.headers.set("Set-Cookie", "sb_oauth_state=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0");
+function errorRedirect(env: ReturnType<typeof getEnv>, reason: string): NextResponse {
+  const res = NextResponse.redirect(new URL(`/prijava?error=${reason}`, env.APP_URL), 302);
+  res.cookies.set("sb_oauth_state", "", {
+    httpOnly: true,
+    secure: cookiesSecure,
+    sameSite: "lax",
+    path: "/",
+    maxAge: 0,
+  });
   return res;
 }
 
 export async function GET(req: Request) {
   const env = getEnv();
+  const xf = clientIp(req);
+  const limited = rateLimitResponse(rateLimit(`google:callback:${hashIp(xf)}`, 20, 15 * 60_000));
+  if (limited) return limited;
+
   if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) {
-    return errorRedirect(env.APP_URL, "google_nedostupno");
+    return errorRedirect(env, "google_nedostupno");
   }
+
   const url = new URL(req.url);
   const code = url.searchParams.get("code");
   const state = url.searchParams.get("state");
@@ -33,7 +48,7 @@ export async function GET(req: Request) {
 
   // CSRF zaštita: state mora da se poklapa.
   if (!code || !state || !savedState || !safeEqual(state, savedState)) {
-    return errorRedirect(env.APP_URL, "google_state");
+    return errorRedirect(env, "google_state");
   }
 
   try {
@@ -49,9 +64,9 @@ export async function GET(req: Request) {
       }),
       cache: "no-store",
     });
-    if (!tokenRes.ok) return errorRedirect(env.APP_URL, "google_token");
+    if (!tokenRes.ok) return errorRedirect(env, "google_token");
     const tokens = (await tokenRes.json()) as { id_token?: string };
-    if (!tokens.id_token) return errorRedirect(env.APP_URL, "google_token");
+    if (!tokens.id_token) return errorRedirect(env, "google_token");
 
     const { payload } = await jwtVerify(tokens.id_token, JWKS, {
       issuer: "https://accounts.google.com",
@@ -64,21 +79,28 @@ export async function GET(req: Request) {
     const allowed = await getAllowedGoogleDomains();
 
     if (!verified || !email || !subject || !allowed.some((d) => d.toLowerCase() === domain)) {
-      return errorRedirect(env.APP_URL, "google_domen");
+      return errorRedirect(env, "google_domen");
     }
 
     // Namerno: nema automatskog kreiranja naloga.
     const [user] = await db.select().from(users).where(eq(users.email, email)).limit(1);
-    if (!user || !user.isActive) return errorRedirect(env.APP_URL, "google_nalog");
+    if (!user || !user.isActive) return errorRedirect(env, "google_nalog");
     if (user.googleSubject && user.googleSubject !== subject) {
-      return errorRedirect(env.APP_URL, "google_nalog");
+      return errorRedirect(env, "google_nalog");
     }
+    // Google prijava ne sme da zaobiđe TOTP.
+    if (user.twoFactorEnabled) return errorRedirect(env, "google_2fa");
+
     if (!user.googleSubject) {
-      await db.update(users).set({ googleSubject: subject, updatedAt: new Date() }).where(eq(users.id, user.id));
+      const [bound] = await db
+        .update(users)
+        .set({ googleSubject: subject, updatedAt: new Date() })
+        .where(and(eq(users.id, user.id), isNull(users.googleSubject)))
+        .returning({ id: users.id });
+      if (!bound) return errorRedirect(env, "google_nalog");
     }
 
-    const xf = req.headers.get("x-forwarded-for");
-    const ipHash = hashIp(xf?.split(",")[0]?.trim() ?? null);
+    const ipHash = hashIp(xf);
     const session = await createSession(user, "Google prijava", ipHash);
     await db
       .update(users)
@@ -92,15 +114,18 @@ export async function GET(req: Request) {
       ipHash,
     });
 
-    const res = Response.redirect(new URL("/", env.APP_URL), 302);
-    const secure = env.NODE_ENV === "production" && process.env.LAN_DEMO !== "1" ? "Secure; " : "";
-    res.headers.set("Set-Cookie", [
-      `sb_oauth_state=; HttpOnly; ${secure}SameSite=Lax; Path=/; Max-Age=0`,
-      `${secure ? "__Host-" : ""}access_token=${session.accessToken}; HttpOnly; ${secure}SameSite=Lax; Path=/; Max-Age=900`,
-      `${secure ? "__Host-" : ""}refresh_token=${session.refreshToken}; HttpOnly; ${secure}SameSite=Lax; Path=/; Max-Age=${env.REFRESH_TOKEN_TTL_DAYS * 86400}`,
-    ].join(", "));
+    const res = NextResponse.redirect(new URL("/", env.APP_URL), 302);
+    const secure = cookiesSecure;
+    res.cookies.set("sb_oauth_state", "", { httpOnly: true, secure, sameSite: "lax", path: "/", maxAge: 0 });
+    res.cookies.set(ACCESS_COOKIE, session.accessToken, {
+      httpOnly: true, secure, sameSite: "lax", path: "/", maxAge: 15 * 60,
+    });
+    res.cookies.set(REFRESH_COOKIE, session.refreshToken, {
+      httpOnly: true, secure, sameSite: "lax", path: "/",
+      maxAge: env.REFRESH_TOKEN_TTL_DAYS * 86400,
+    });
     return res;
   } catch {
-    return errorRedirect(env.APP_URL, "google_greska");
+    return errorRedirect(env, "google_greska");
   }
 }

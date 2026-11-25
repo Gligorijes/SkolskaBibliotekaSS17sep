@@ -5,6 +5,7 @@ import { users, educationalProfiles } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
 import { can } from "@/lib/rbac";
 import { display, type Script } from "@/lib/translit";
+import { UsersPanel } from "@/components/users-panel";
 
 export const dynamic = "force-dynamic";
 
@@ -41,6 +42,7 @@ export default async function UsersPage() {
           <span key={role} className="badge badge-neutral">{display(role, script)}: {n}</span>
         ))}
       </div>
+      <UsersPanel script={script} canManageStaff={false} />
       <div className="card divide-y divide-navy-100 dark:divide-navy-800">
         {rows.map(({ user, profile }) => (
           <div key={user.id} className="flex flex-wrap items-center justify-between gap-2 p-4 text-sm">

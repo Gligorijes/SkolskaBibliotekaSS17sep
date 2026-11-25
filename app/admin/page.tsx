@@ -20,6 +20,7 @@ const links: Array<{ href: string; label: string; desc: string; permission: Para
   { href: "/admin/incidenti", label: "Registar incidenata", desc: "ZZPL član 33. i 34.", permission: "incidents:manage" },
   { href: "/admin/zahtevi", label: "Zahtevi lica", desc: "Pristup, ispravka, brisanje", permission: "data:export:all" },
   { href: "/admin/uvoz", label: "Uvoz i izvoz podataka", desc: "CSV/Excel, zaštita od formula", permission: "users:import" },
+  { href: "/admin/inventura", label: "Inventura", desc: "Skeniranje bez izmene stanja fonda", permission: "copies:write" },
   { href: "/admin/retencija", label: "Retencija i anonimizacija", desc: "Brisanje po rokovima", permission: "settings:write" },
 ];
 

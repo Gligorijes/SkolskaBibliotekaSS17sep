@@ -1,6 +1,6 @@
 /** POST /api/admin/transition – potvrda i izvršavanje prelaska (step-up obavezan). */
 import { requireUserWithPermission } from "@/lib/auth";
-import { hasRecentStepUp } from "@/lib/step-up";
+import { consumeStepUp } from "@/lib/step-up";
 import { executeTransition } from "@/services/year-transition";
 import { apiError, stepUpResponse } from "@/lib/api";
 import { desc } from "drizzle-orm";
@@ -12,7 +12,7 @@ export const runtime = "nodejs";
 export async function POST() {
   try {
     const user = await requireUserWithPermission("year:manage");
-    const blocked = stepUpResponse(await hasRecentStepUp(user));
+    const blocked = stepUpResponse(await consumeStepUp(user));
     if (blocked) return blocked;
 
     const result = await executeTransition(user);

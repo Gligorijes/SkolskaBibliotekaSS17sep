@@ -3,74 +3,84 @@
  * pre osetljivih operacija (prelazak godine, izmena podešavanja, brisanje,
  * anonimizacija, izvoz svih podataka).
  *
- * Potvrda se pamti u kratkotrajnom httpOnly kolačiću koji je HMAC-potpisan
- * (5 minuta). Kolačić ne sadrži lozinku ni TOTP tajnu.
+ * Potvrda je jednokratna: kolačić sadrži samo nasumični nonce, a trošenje se
+ * događa atomarnim UPDATE-om u bazi. Dva istovremena zahteva ne mogu oba da
+ * iskoriste istu potvrdu. Kolačić ne sadrži lozinku ni TOTP tajnu.
  */
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { cookies } from "next/headers";
-import type { User } from "@/db/schema";
-import { getEnv } from "./env";
+import { db } from "@/db";
+import { operationSnapshots, type User } from "@/db/schema";
+import { cookiesSecure } from "./cookies";
+import { randomToken } from "./crypto";
 import { verifyPassword } from "./password";
 import { verifyTwoFactor } from "./totp";
 
 export const STEPUP_COOKIE = "sb_stepup";
 export const STEPUP_TTL_SECONDS = 5 * 60;
+const STEP_UP_OPERATION = "stepup";
 
-function sign(payload: string): string {
-  return createHmac("sha256", getEnv().IP_HASH_SECRET).update(payload).digest("base64url");
-}
-
-/** Proverava lozinku i/ili TOTP kod korisnika. */
+/**
+ * Proverava step-up kredencijal.
+ * Kada je 2FA uključena, važi SAMO TOTP/rezervni kod – lozinka sama ne sme
+ * da otključa osetljivu radnju niti da isključi 2FA.
+ */
 export async function verifyStepUpCredential(
   user: User,
   password?: string,
   totp?: string,
 ): Promise<boolean> {
-  let ok = false;
-  if (user.twoFactorEnabled && totp) {
-    ok = (await verifyTwoFactor(user, totp)) || ok;
+  if (user.twoFactorEnabled) {
+    return totp ? verifyTwoFactor(user, totp) : false;
   }
-  if (password && user.passwordHash) {
-    ok = (await verifyPassword(user.passwordHash, password)) || ok;
-  }
-  return ok;
+  return Boolean(password && user.passwordHash && (await verifyPassword(user.passwordHash, password)));
 }
 
-function createToken(userId: string): string {
-  const expiresAt = Date.now() + STEPUP_TTL_SECONDS * 1000;
-  const payload = `${userId}.${expiresAt}`;
-  return `${payload}.${sign(payload)}`;
-}
-
-function verifyToken(token: string, userId: string): boolean {
-  const parts = token.split(".");
-  if (parts.length !== 3) return false;
-  const [uid, expRaw, signature] = parts;
-  if (uid !== userId) return false;
-  const expiresAt = Number(expRaw);
-  if (!Number.isFinite(expiresAt) || expiresAt < Date.now()) return false;
-  const expected = sign(`${uid}.${expRaw}`);
-  const a = Buffer.from(signature);
-  const b = Buffer.from(expected);
-  if (a.length !== b.length) return false;
-  return timingSafeEqual(a, b);
-}
-
-export async function grantStepUp(userId: string): Promise<void> {
-  const store = await cookies();
-  store.set(STEPUP_COOKIE, createToken(userId), {
+function cookieOptions() {
+  return {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production" && process.env.LAN_DEMO !== "1",
-    sameSite: "strict",
+    secure: cookiesSecure,
+    sameSite: "strict" as const,
     path: "/",
     maxAge: STEPUP_TTL_SECONDS,
+  };
+}
+
+/** Kreira novu jednokratnu potvrdu u bazi i upisuje njen nonce u kolačić. */
+export async function grantStepUp(userId: string): Promise<void> {
+  const nonce = randomToken(24);
+  await db.insert(operationSnapshots).values({
+    operation: STEP_UP_OPERATION,
+    payload: { nonce } as never,
+    createdBy: userId,
+    expiresAt: new Date(Date.now() + STEPUP_TTL_SECONDS * 1000),
   });
+  const store = await cookies();
+  store.set(STEPUP_COOKIE, nonce, cookieOptions());
+}
+
+async function activeStepUp(user: User) {
+  const store = await cookies();
+  const nonce = store.get(STEPUP_COOKIE)?.value;
+  if (!nonce || nonce.length < 20) return null;
+  const [row] = await db
+    .select({ id: operationSnapshots.id })
+    .from(operationSnapshots)
+    .where(
+      and(
+        eq(operationSnapshots.operation, STEP_UP_OPERATION),
+        eq(operationSnapshots.createdBy, user.id),
+        isNull(operationSnapshots.undoneAt),
+        sql`${operationSnapshots.payload} @> ${JSON.stringify({ nonce })}::jsonb`,
+        sql`${operationSnapshots.expiresAt} > now()`,
+      ),
+    )
+    .limit(1);
+  return row ?? null;
 }
 
 export async function hasRecentStepUp(user: User): Promise<boolean> {
-  const store = await cookies();
-  const token = store.get(STEPUP_COOKIE)?.value;
-  return token ? verifyToken(token, user.id) : false;
+  return Boolean(await activeStepUp(user));
 }
 
 /** Koristi se u API rutama; baca grešku sa statusom 403 ako potvrda nedostaje. */
@@ -82,6 +92,28 @@ export async function requireRecentStepUp(user: User): Promise<void> {
     err.status = 403;
     throw err;
   }
+}
+
+/**
+ * Jednokratno troši potvrdu. Atomarni UPDATE garantuje da će samo jedan
+ * zahtev uspeti čak i pri istovremenim pozivima.
+ */
+export async function consumeStepUp(user: User): Promise<boolean> {
+  const active = await activeStepUp(user);
+  if (!active) return false;
+  const [claimed] = await db
+    .update(operationSnapshots)
+    .set({ undoneAt: new Date() })
+    .where(
+      and(
+        eq(operationSnapshots.id, active.id),
+        isNull(operationSnapshots.undoneAt),
+      ),
+    )
+    .returning({ id: operationSnapshots.id });
+  if (!claimed) return false;
+  await revokeStepUp();
+  return true;
 }
 
 /** Briše potvrdu (npr. posle izvršene osetljive operacije). */

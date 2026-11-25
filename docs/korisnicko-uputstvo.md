@@ -10,10 +10,12 @@ Ovo uputstvo pokriva svakodnevne radnje bibliotekara u sistemu „Školska bibli
   - Skenirajte QR kod u aplikaciji (Google Authenticator, Authy i sl.).
   - Sačuvajte rezervne kodove na bezbednom mestu – svaki se koristi jednom.
 - Ako ste zaboravili lozinku, koristite **„Zaboravljena lozinka“**. Link za reset važi 1 sat.
-- Lozinka mora imati najmanje 10 znakova i sadržati slovo i broj; česte lozinke nisu dozvoljene.
-- Odjava sa svih uređaja dostupna je na profilu. Sesija ističe automatski posle perioda neaktivnosti/isteka tokena.
+- Lozinka mora imati najmanje 10 znakova i sadržati slovo i broj; česte lozinke nisu dozvoljene (provera se vrši prema održavanoj listi čestih lozinki).
+- Google prijava dostupna je samo za već postojeće naloge odobrenog školskog domena i ne zaobilazi obaveznu 2FA. Neuspešni pokušaji prijave ne zaključuju nalog na osnovu predvidive email adrese; ograničavaju se po IP adresi, po korisniku i po kombinaciji IP/korisnik, uz upozorenje administratoru.
+- Odjava sa svih uređaja dostupna je na profilu. Sesija ističe automatski posle perioda neaktivnosti/isteka tokena, a revokacija se proverava pri svakom zahtevu.
 - **Članska kartica** je na **Profil** (`/profil`): prikazuje ime, članski broj, razred/odeljenje, ulogu i QR kod na beloj podlozi. Dugme **„Štampaj karticu (PDF)“** otvara brendiranu PDF karticu za štampu (`/api/member-card/pdf`).
 - **Promena ličnih podataka** se traži na **Profil → „Promena ličnih podataka“**. Mogu se tražiti izmene imena, prezimena, razreda i odeljenja; email, članski broj i uloga su zaključani (menja ih škola). Podaci se menjaju **tek po odobrenju bibliotekara** – vidi odeljak 10.
+- **Jednokratna potvrda identiteta (step-up):** osetljive radnje traže ponovu potvrdu lozinkom ili TOTP kodom. Potvrda važi 5 minuta i **troši se jednom** – posle upotrebe traži se nova. Koristi se za upis uvoza, undo, pražnjenje fonda i brisanje knjige, retenciju/anonimizaciju, izmenu podešavanja, prelazak školske godine, odluke o zahtevima za izmenu podataka i isključivanje 2FA.
 
 ## 2. Panel bibliotekara
 
@@ -32,7 +34,7 @@ Panel (`/bibliotekar`) prikazuje:
    - da li korisnik ima kašnjenja (blokada ako je uključena u podešavanjima),
    - da li je dostignut maksimalan broj knjiga,
    - da li je primerak dostupan i da li je rezervisan za drugog korisnika.
-   - Po potvrdi pozajmica se evidentira, rok se računa po pravilima, a akcija se upisuje u audit log.
+   - Po potvrdi pozajmica se evidentira, rok se računa po pravilima, a akcija se upisuje u audit log. Upis je transakcioni, sa zaključavanjem redova baze; jedan primerak može imati samo jednu aktivnu pozajmicu.
 
 Napomena: isti čitač može raditi kao tastatura (USB HID) – fokusirajte polje za unos i skenirajte.
 
@@ -40,12 +42,14 @@ Napomena: isti čitač može raditi kao tastatura (USB HID) – fokusirajte polj
 
 - Na panelu ili u brzim akcijama skenirajte/unesite **barkod primerka**.
 - Primerak se označava kao dostupan, osim ako postoji rezervacija u redu čekanja – tada prelazi u status **„spreman za preuzimanje“** i čeka rok preuzimanja.
+- Maturanti se mogu prijaviti i razdužiti knjige, ali ne mogu uzimati nove. Na izveštajima postoji filter **„maturanti sa dugom“** i PDF **potvrda o razduženju**; podsetnici se šalju u maju/junu, a arhiviranje se pokreće nakon 90 dana bez otvorenih pozajmica.
 
 ## 5. Rezervacije i red čekanja
 
 - Korisnici rezervišu nedostupne knjige iz kataloga.
 - Kada se primerak vrati, prvi u redu dobija obaveštenje/status „spreman za preuzimanje“ i rok za preuzimanje (podesivo, podrazumevano 3 dana).
-- Ne preuzete rezervacije automatski ističu (cron).
+- Rezervacija zadržava određeni primerak (dodeljen je `copyId` i status „rezervisana“), pa se taj primerak ne nudi drugom korisniku dok rok ne istekne.
+- Ne preuzete rezervacije automatski ističu (cron), a primerak se nudi sledećem u redu čekanja.
 
 ## 6. Ručno upravljanje fondom
 
@@ -62,14 +66,15 @@ Napomena: isti čitač može raditi kao tastatura (USB HID) – fokusirajte polj
 - **„Dodaj primerak“** – ručno dodaje fizički primerak (inventarni broj, barkod, napomena); novi primerak je odmah dostupan.
 - Promena statusa primerka iz padajuće liste: dostupna, pozajmljena, rezervisana, na popravci, izgubljena, otpisana.
 - **„Obriši“** trajno briše knjigu i sve njene primerke, pozajmice i rezervacije; traži **ponovnu potvrdu identiteta** (lozinka ili TOTP). Otpis koji zadržava istoriju je posebna radnja na API-ju (`DELETE /api/books/[id]`).
-- **„Isprazni fond“** (akcija u panelu, dostupna i bibliotekaru i administratoru) briše ceo fond uz step-up i kucanje tačnog teksta `OBRIŠI SVE`. Korisnici, podešavanja i audit log ostaju; u auditu se vidi `fond.purged`. Ista operacija iz komandne linije: `npm run db:purge-books -- --force`. Ovo je nepovratno – raditi samo po odobrenju škole.
+- **„Isprazni fond“** je isključivo administratorska radnja. Briše ceo fond uz step-up i kucanje tačnog teksta `OBRIŠI SVE`, ali samo kada je prethodno napravljena rezervna kopija i uključen `ALLOW_DESTRUCTIVE_PURGE=1`. Korisnici, podešavanja i audit log ostaju; u auditu se vidi `fond.purged`. Ista operacija iz komandne linije: `npm run db:purge-books -- --force`. Ovo je nepovratno – raditi samo po odobrenju škole.
+- **Režim inventure** (`/admin/inventura`): skener se koristi za kontrolu stanja fonda bez izmene podataka; rezultat se evidentira u audit logu namenjenom samo za čitanje.
 
 ## 7. Uvoz i izvoz podataka
 
 **Administracija → Uvoz** (`/admin/uvoz`) – dostupno bibliotekaru/administratoru prema dozvolama:
 - Podržani formati: **CSV** i **XLSX**. Prvi red je zaglavlje (srpski ili engleski nazivi kolona).
 - Koraci: izbor fajla → **Analiza** (predlog mapiranja kolona) → **Pregled** (validacija i prikaz grešaka/redova) → **Potvrda identiteta** (step-up) → **Upis**.
-- Šablon i opis polja: `templates/import-knjiga.csv` i `docs/priprema-podataka.md`.
+- Šablon i opis polja: `templates/import-knjiga.csv` i `docs/priprema-podataka.md`. Upis se izvodi tek po jednokratnoj step-up potvrdi; uvoz, seed skripta i alati za oporavak ne smeju menjati postojeće administratorske i bibliotekarske naloge.
 - Pre uvoza pokrenite `npm.cmd run db:backup`; posle uvoza dodajte primerke i odštampajte nalepnice.
 - Zaštita od CSV formula injection primenjuje se pri uvozu i izvozu.
 - Izvoz kataloga i izveštaja je dostupan kao CSV (bez osetljivih ličnih podataka).
@@ -83,7 +88,8 @@ Napomena: isti čitač može raditi kao tastatura (USB HID) – fokusirajte polj
 ## 9. Korisnici
 
 - Pregled korisnika na `/bibliotekar/korisnici` (prema ovlašćenjima). Pretraga i uvid u tuđe podatke se evidentiraju u audit logu.
-- Ručno kreirani nalozi moraju promeniti lozinku pri prvoj prijavi. Pristup sistemu imaju samo postojeći nalozi (Google prijava ne kreira nalog).
+- Nove naloge uspostavlja škola (ručno ili pozivnicom); ručno kreirani nalozi moraju promeniti lozinku pri prvoj prijavi. Pristup sistemu imaju samo postojeći nalozi (Google prijava ne kreira nalog, niti zaobilazi 2FA).
+- Statusi naloga su `active`, `graduate`, `archived`, `anonymized` i `withdrawn`. Nalozi osoblja se ne anonimiziraju; retenciju pokreće cron sa parametrom `retentionDays` (podrazumevano 365 dana, u produkciji eksplicitno 1825 dana / 5 godina).
 
 ## 10. Zahtevi za izmenu ličnih podataka
 
@@ -100,7 +106,7 @@ Napomena: isti čitač može raditi kao tastatura (USB HID) – fokusirajte polj
 1. Otvorite **`/bibliotekar/zahtevi`** (ulaz je i u panelu bibliotekara, odnosno administratorskoj pločici).
 2. U odeljku **„Za odobrenje“** vidi se podnosilac, članski broj i pregled: stara vrednost → predložena vrednost za svako polje, uz obrazloženje.
 3. Kliknite **„Odobri izmenu“** ili **„Odbij zahtev“**; možete dodati napomenu uz odluku.
-4. Sistem traži **ponovnu potvrdu identiteta** (lozinka ili TOTP kod). Potvrda važi 5 minuta.
+4. Sistem traži **ponovnu potvrdu identiteta** (lozinka ili TOTP kod). Potvrda važi 5 minuta i jednokratno se troši.
 5. Tek po odobrenju podaci se menjaju u bazi; učenik ih vidi na profilu i članskoj kartici. Sopstveni zahtev ne možete sami da odobrite.
 6. Svaka odluka se upisuje u audit log (`profile_change.approved` / `profile_change.rejected`) sa starim i novim vrednostima i hešovanom IP adresom.
 
@@ -111,7 +117,8 @@ Napomena: isti čitač može raditi kao tastatura (USB HID) – fokusirajte polj
 - Katalog pamti poslednje filtere dugmetom **„Sačuvaj“**; dugme **„Moji filteri“** ih vraća jednim klikom.
 - Datumi su u formatu `DD.MM.YYYY.`, vremenska zona `Europe/Belgrade`.
 - Interfejs je prilagođen telefonu (360px+), sa donjom navigacijom i dugmadima pogodnim za dodir (min 44px). Skeniranje radi i kamerom i USB čitačem.
-- Dizajn koristi ujednačene, mirne površine (`.card`, `.surface`), statičku teksturu i kratke tranzicije – bez animiranih blur orbova, shimmer teksta i 3D efekata.
+- Dizajn koristi ujednačene, mirne površine (`.card`, `.surface`), statičku teksturu i kratke tranzicije – bez animiranih blur orbova, shimmer teksta i 3D efekata. Ne koriste se inline stilovi; prikaz je u skladu sa CSP-om sa nonce-om, a QR kodovi se štampaju na beloj podlozi.
+- `LAN_DEMO=1` namenjen je samo lokalnoj demonstraciji preko HTTP-a; u produkciji su kolačići `Secure`, a podaci ostaju u Srbiji/EU.
 
 ## 12. Podrška i problemi
 

@@ -1,10 +1,9 @@
 /** POST /api/auth/logout – poništava tekuću sesiju i briše kolačiće. */
+import { inArray } from "drizzle-orm";
 import { clearAuthCookies, getRefreshToken } from "@/lib/cookies";
-import { revokeFamily } from "@/lib/session";
-import { sha256 } from "@/lib/crypto";
+import { hashesFor, revokeFamily } from "@/lib/session";
 import { db } from "@/db";
 import { sessions } from "@/db/schema";
-import { eq } from "drizzle-orm";
 
 export async function POST() {
   const token = await getRefreshToken();
@@ -12,7 +11,7 @@ export async function POST() {
     const [session] = await db
       .select()
       .from(sessions)
-      .where(eq(sessions.tokenHash, sha256(token)))
+      .where(inArray(sessions.tokenHash, hashesFor(token)))
       .limit(1);
     if (session) await revokeFamily(session.familyId);
   }

@@ -7,10 +7,16 @@ import { changePasswordSchema } from "@/lib/validation";
 import { verifyPassword, hashPassword } from "@/lib/password";
 import { revokeAllUserSessions } from "@/lib/session";
 import { hashIp } from "@/lib/crypto";
+import { clientIp } from "@/lib/client-ip";
+import { verifyTwoFactor } from "@/lib/totp";
+import { apiError } from "@/lib/api";
+import { rateLimit, rateLimitResponse } from "@/lib/rate-limit";
 
 export async function POST(req: Request) {
   try {
-    const user = await requireAuth();
+    const user = await requireAuth({ allowWhenLocked: true, allowWithoutPasswordChange: true });
+    const limited = rateLimitResponse(rateLimit(`password:user:${user.id}`, 5, 15 * 60_000));
+    if (limited) return limited;
     const body = await req.json();
     const parsed = changePasswordSchema.safeParse(body);
     if (!parsed.success) {
@@ -22,6 +28,15 @@ export async function POST(req: Request) {
     if (await verifyPassword(user.passwordHash, parsed.data.newPassword)) {
       return Response.json({ error: "Nova lozinka mora se razlikovati od trenutne." }, { status: 400 });
     }
+    // Promena lozinke je osetljiva radnja: uz 2FA je obavezan sveži TOTP/rezervni kod.
+    if (user.twoFactorEnabled) {
+      if (!parsed.data.totp || !(await verifyTwoFactor(user, parsed.data.totp))) {
+        return Response.json(
+          { error: "Unesite važeći TOTP kod ili rezervni kod." },
+          { status: 401 },
+        );
+      }
+    }
 
     const hash = await hashPassword(parsed.data.newPassword);
     await db
@@ -30,7 +45,7 @@ export async function POST(req: Request) {
       .where(eq(users.id, user.id));
     await revokeAllUserSessions(user.id);
 
-    const xf = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+    const xf = clientIp(req);
     await db.insert(auditLogs).values({
       actorId: user.id,
       action: "auth.password_changed",
@@ -41,7 +56,6 @@ export async function POST(req: Request) {
 
     return Response.json({ ok: true, message: "Lozinka je promenjena. Prijavi se ponovo." });
   } catch (error) {
-    const status = (error as Error & { status?: number }).status ?? 500;
-    return Response.json({ error: (error as Error).message }, { status });
+    return apiError(error);
   }
 }

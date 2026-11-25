@@ -25,21 +25,15 @@ const axePath = path.resolve(process.cwd(), "node_modules", "axe-core", "axe.min
 const axeSource = readFileSync(axePath, "utf8");
 
 /**
- * CSP ostaje uključen (produkcijsko ponašanje). Axe se učitava kao obična
- * istoporeklosna skripta, koju `script-src 'self'` već dozvoljava.
+ * CSP ostaje uključen (produkcijsko ponašanje). Axe se ubacuje pre učitavanja
+ * dokumenta kroz Playwrightov init script, koji ne podleže `script-src`
+ * direktivi – time se ne mora slabljati CSP ni koristiti unsafe-inline.
  */
-async function loadAxe(page: import("@playwright/test").Page) {
-  await page.route("**/__axe.js", (route) =>
-    route.fulfill({ status: 200, contentType: "application/javascript", body: axeSource }),
-  );
-}
-
 test("javne stranice nemaju ozbiljne axe povrede", async ({ page }) => {
-  await loadAxe(page);
+  await page.addInitScript({ content: axeSource });
 
   for (const url of ["/", "/katalog", "/prijava", "/o-biblioteci"]) {
     await page.goto(url);
-    await page.addScriptTag({ url: "/__axe.js" });
     const result = await page.evaluate(async () => {
       if (!window.axe) throw new Error("axe nije učitan");
       return window.axe.run(document, {

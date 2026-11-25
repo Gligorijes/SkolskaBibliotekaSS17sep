@@ -3,6 +3,7 @@ import { desc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { purchaseSuggestions } from "@/db/schema";
 import { requireAuth } from "@/lib/auth";
+import { apiError } from "@/lib/api";
 import { suggestionSchema } from "@/lib/validation";
 
 export async function POST(req: Request) {
@@ -16,7 +17,7 @@ export async function POST(req: Request) {
       .returning();
     return Response.json(row, { status: 201 });
   } catch (error) {
-    return Response.json({ error: (error as Error).message }, { status: 401 });
+    return apiError(error);
   }
 }
 
@@ -31,6 +32,6 @@ export async function GET() {
       .limit(100);
     return Response.json({ items: rows, total: rows.length });
   } catch (error) {
-    return Response.json({ error: (error as Error).message }, { status: 401 });
+    return apiError(error);
   }
 }

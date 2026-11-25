@@ -15,6 +15,10 @@ export async function undoImportBatch(actor: User, batchId: string) {
   return db.transaction(async (tx) => {
     const [batch] = await tx.select().from(importBatches).where(eq(importBatches.id, batchId)).limit(1);
     if (!batch) fail("Uvoz nije pronađen.", 404);
+    // Samo tvorac uvoza ili administrator sme da poništi tuđi uvoz.
+    if (batch.createdBy !== actor.id && actor.role !== "admin") {
+      fail("Nemaš ovlašćenje da poništiš tuđi uvoz.", 403);
+    }
     if (batch.undoneAt) fail("Uvoz je već poništen.", 409);
     if (batch.expiresAt < new Date()) fail("Rok od 24h za poništavanje je istekao.", 410);
     if (!batch.snapshotId) fail("Nema podataka za poništavanje ovog uvoza.", 409);
@@ -42,6 +46,21 @@ export async function undoImportBatch(actor: User, batchId: string) {
     }
 
     for (const item of updated) {
+      // Optimistička provera: ne vraćamo snapshot ako je knjiga posle uvoza izmenjena.
+      const [current] = await tx.select().from(books).where(eq(books.id, item.bookId)).limit(1);
+      if (current) {
+        const before = item.before as Record<string, unknown>;
+        const changed = Object.entries(before).some(([key, value]) => {
+          const nowValue = (current as unknown as Record<string, unknown>)[key];
+          return nowValue !== value && !(value == null && nowValue == null);
+        });
+        if (changed) {
+          fail(
+            "Poništavanje nije moguće jer su neke knjige izmenjene posle uvoza.",
+            409,
+          );
+        }
+      }
       await tx.update(books).set({ ...item.before, updatedAt: new Date() }).where(eq(books.id, item.bookId));
     }
 

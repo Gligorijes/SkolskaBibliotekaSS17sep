@@ -19,6 +19,7 @@ interface Status {
 export function RetentionPanel({ script }: { script: Script }) {
   const { request, challenge, confirm, cancel, busy, error, setError } = useStepUpRequest();
   const [status, setStatus] = useState<Status | null>(null);
+  const [days, setDays] = useState(365);
   const [message, setMessage] = useState("");
 
   const load = useCallback(async () => {
@@ -26,7 +27,9 @@ export function RetentionPanel({ script }: { script: Script }) {
       const res = await fetch("/api/admin/retention");
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Greška.");
-      setStatus(data as Status);
+      const next = data as Status;
+      setStatus(next);
+      setDays(next.retentionDays);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Greška.");
     }
@@ -41,7 +44,7 @@ export function RetentionPanel({ script }: { script: Script }) {
         fetch("/api/admin/retention", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ retentionDays: status?.retentionDays ?? 1825 }),
+          body: JSON.stringify({ retentionDays: days }),
         }),
       (data) => {
         setMessage(
@@ -63,8 +66,8 @@ export function RetentionPanel({ script }: { script: Script }) {
       <section className="card p-5 text-sm">
         <h2 className="text-lg font-bold">{display("Politika čuvanja", script)}</h2>
         <ul className="mt-3 list-inside list-disc space-y-1 text-navy-600 dark:text-navy-300">
-          <li>{display("Istorija pozajmica: 5 godina, zatim anonimizacija identiteta.", script)}</li>
-          <li>{display("Audit log: 5 godina (nepromenljiv).", script)}</li>
+          <li>{display("Istorija pozajmica: do razduženja i još godinu dana, zatim anonimizacija identiteta.", script)}</li>
+          <li>{display("Audit log: 1 godina (nepromenljiv).", script)}</li>
           <li>{display("Sesije i tokeni: do isteka (30 dana / 1 sat).", script)}</li>
           <li>{display("Pokušaji prijave: 30 dana.", script)}</li>
           <li>{display("Snapshot-i za undo: 24 sata.", script)}</li>
@@ -94,6 +97,20 @@ export function RetentionPanel({ script }: { script: Script }) {
         <p className="mt-1 text-sm text-navy-500 dark:text-navy-400">
           {display("Operacija je nepovratna i zahteva ponovnu potvrdu identiteta.", script)}
         </p>
+        <div className="mt-4 max-w-xs">
+          <label htmlFor="retentionDays" className="block text-sm font-medium">
+            {display("Rok čuvanja posle arhiviranja (dani)", script)}
+          </label>
+          <input
+            id="retentionDays"
+            type="number"
+            min={365}
+            max={3650}
+            value={days}
+            onChange={(e) => setDays(Number(e.target.value))}
+            className="mt-1 w-full rounded-lg border border-navy-300 bg-white p-3 text-base dark:border-navy-600 dark:bg-navy-900"
+          />
+        </div>
         <Button className="mt-4" variant="danger" onClick={run} disabled={busy}>
           {busy ? display("Čekam potvrdu...", script) : display("Anonimizuj i očisti isteklo", script)}
         </Button>

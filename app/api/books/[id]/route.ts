@@ -3,9 +3,12 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { books, bookCopies, auditLogs } from "@/db/schema";
 import { requireAuth } from "@/lib/auth";
+import { apiError } from "@/lib/api";
 import { bookSchema } from "@/lib/validation";
 import { searchKey } from "@/lib/translit";
 import { hashIp } from "@/lib/crypto";
+import { clientIp } from "@/lib/client-ip";
+import { safeExternalUrl, stripHtml } from "@/lib/sanitize";
 
 export const runtime = "nodejs";
 
@@ -15,7 +18,11 @@ export async function GET(_req: Request, { params }: Ctx) {
   const { id } = await params;
   const [book] = await db.select().from(books).where(eq(books.id, id)).limit(1);
   if (!book) return Response.json({ error: "Knjiga nije pronađena." }, { status: 404 });
-  const copies = await db.select().from(bookCopies).where(eq(bookCopies.bookId, id));
+  // Javni detalj ne izlaže inventarne brojeve, barkodove i interne napomene.
+  const copies = await db
+    .select({ id: bookCopies.id, status: bookCopies.status })
+    .from(bookCopies)
+    .where(eq(bookCopies.bookId, id));
   return Response.json({ ...book, copies });
 }
 
@@ -47,8 +54,10 @@ export async function PATCH(req: Request, { params }: Ctx) {
         category: d.category === undefined ? existing.category : d.category,
         language: d.language ?? existing.language,
         pages: d.pages === undefined ? existing.pages : d.pages,
-        description: d.description === undefined ? existing.description : d.description,
-        coverUrl: d.coverUrl === undefined ? existing.coverUrl : d.coverUrl,
+        description: d.description === undefined
+          ? existing.description
+          : d.description ? stripHtml(d.description) : null,
+        coverUrl: d.coverUrl === undefined ? existing.coverUrl : safeExternalUrl(d.coverUrl),
         tags: d.tags ? JSON.stringify(d.tags) : existing.tags,
         searchText: searchKey(`${d.title ?? existing.title} ${d.authors?.join(" ") ?? existing.authors}`),
         updatedAt: new Date(),
@@ -56,7 +65,7 @@ export async function PATCH(req: Request, { params }: Ctx) {
       .where(eq(books.id, id))
       .returning();
 
-    const xf = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+    const xf = clientIp(req);
     await db.insert(auditLogs).values({
       actorId: user.id,
       action: "book.updated",
@@ -68,8 +77,7 @@ export async function PATCH(req: Request, { params }: Ctx) {
     });
     return Response.json(updated);
   } catch (error) {
-    const status = (error as Error & { status?: number }).status ?? 500;
-    return Response.json({ error: (error as Error).message }, { status });
+    return apiError(error);
   }
 }
 
@@ -90,7 +98,7 @@ export async function DELETE(req: Request, { params }: Ctx) {
       .returning();
     if (!updated) return Response.json({ error: "Knjiga nije pronađena." }, { status: 404 });
 
-    const xf = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+    const xf = clientIp(req);
     await db.insert(auditLogs).values({
       actorId: user.id,
       action: "book.discarded",
@@ -101,7 +109,6 @@ export async function DELETE(req: Request, { params }: Ctx) {
     });
     return Response.json({ ok: true });
   } catch (error) {
-    const status = (error as Error & { status?: number }).status ?? 500;
-    return Response.json({ error: (error as Error).message }, { status });
+    return apiError(error);
   }
 }

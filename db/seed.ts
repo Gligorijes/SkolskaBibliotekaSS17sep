@@ -8,6 +8,10 @@
  * uključuje se sa SEED_DEMO_BOOKS=1.
  *
  * ŠIFRE SU SAMO ZA TEST I MORAJU SE PROMENITI PRE PRODUKCIJE.
+ *
+ * Bezbednosna vrata: skripta briše celu bazu. Pokretanje zahteva
+ * ALLOW_DESTRUCTIVE_SEED=1 i SEED_PASSWORD (bar 12 znakova). Nikad je ne
+ * pokretati nad stvarnim podacima.
  */
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
@@ -23,7 +27,17 @@ if (!url) throw new Error("DATABASE_URL_MIGRATIONS nije podešen.");
 const client = postgres(url, { max: 1 });
 const db = drizzle(client, { schema });
 
-const TEST_PASSWORD = "Biblioteka2026!";
+if (process.env.ALLOW_DESTRUCTIVE_SEED !== "1") {
+  throw new Error(
+    "Seed odbijen: postavite ALLOW_DESTRUCTIVE_SEED=1 samo u testnom okruženju. Ova skripta briše celu bazu.",
+  );
+}
+const TEST_PASSWORD = process.env.SEED_PASSWORD ?? "";
+if (TEST_PASSWORD.length < 12) {
+  throw new Error("Seed odbijen: SEED_PASSWORD mora imati bar 12 znakova i ne sme biti podrazumevana javna lozinka.");
+}
+// Podrazumevano je obavezna promena lozinke. CI postavlja 0 samo za stabilne E2E fixture.
+const SEED_MUST_CHANGE = process.env.SEED_MUST_CHANGE_PASSWORD !== "0";
 
 function pick<T>(arr: T[], i: number): T {
   return arr[i % arr.length];
@@ -78,7 +92,7 @@ async function main() {
         lastName: "Prvi",
         role: "admin",
         memberNumber: "ADM-0001",
-        mustChangePassword: false,
+        mustChangePassword: SEED_MUST_CHANGE,
         privacyNoticeAcceptedAt: new Date(),
         schoolYearId: year.id,
       },
@@ -89,7 +103,7 @@ async function main() {
         lastName: "Drugi",
         role: "admin",
         memberNumber: "ADM-0002",
-        mustChangePassword: false,
+        mustChangePassword: SEED_MUST_CHANGE,
         privacyNoticeAcceptedAt: new Date(),
         schoolYearId: year.id,
       },
@@ -100,7 +114,7 @@ async function main() {
         lastName: "Bibliotekar",
         role: "librarian",
         memberNumber: "LIB-0001",
-        mustChangePassword: false,
+        mustChangePassword: SEED_MUST_CHANGE,
         privacyNoticeAcceptedAt: new Date(),
         schoolYearId: year.id,
       },
@@ -111,7 +125,7 @@ async function main() {
         lastName: "Nastavnik",
         role: "teacher",
         memberNumber: "NAS-0001",
-        mustChangePassword: false,
+        mustChangePassword: SEED_MUST_CHANGE,
         privacyNoticeAcceptedAt: new Date(),
         schoolYearId: year.id,
       },
@@ -122,7 +136,7 @@ async function main() {
         lastName: "Nastavnik",
         role: "teacher",
         memberNumber: "NAS-0002",
-        mustChangePassword: false,
+        mustChangePassword: SEED_MUST_CHANGE,
         privacyNoticeAcceptedAt: new Date(),
         schoolYearId: year.id,
       },
@@ -160,7 +174,7 @@ async function main() {
       profileId: profile.id,
       schoolYearId: year.id,
       memberNumber: `UC-${String(i + 1).padStart(4, "0")}`,
-      mustChangePassword: false,
+      mustChangePassword: SEED_MUST_CHANGE,
       privacyNoticeAcceptedAt: new Date(),
       newBookEmailConsent: i % 3 === 0,
     };
@@ -297,6 +311,7 @@ async function main() {
       },
     },
     { key: "allowed_google_domains", value: ["ss17sep.edu.rs"] },
+    { key: "allowed_email_domains", value: ["ss17sep.edu.rs"] },
     {
       key: "library_hours",
       value: { ponedeljak: "08:00-15:00", utorak: "08:00-15:00", sreda: "08:00-15:00", cetvrtak: "08:00-15:00", petak: "08:00-14:00", subota: "Zatvoreno", nedelja: "Zatvoreno" },
@@ -307,7 +322,7 @@ async function main() {
   console.log(`
 ✓ Seed završen.
 
-  Test nalozi (lozinka za sve: ${TEST_PASSWORD}):
+  Test nalozi (lozinka za sve je iz SEED_PASSWORD; obavezna promena: ${SEED_MUST_CHANGE ? "da" : "ne (CI)"}):
     admin@biblioteka.ss17sep.edu.rs
     admin2@biblioteka.ss17sep.edu.rs
     bibliotekar@biblioteka.ss17sep.edu.rs

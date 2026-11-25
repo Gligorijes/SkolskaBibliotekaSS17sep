@@ -1,5 +1,6 @@
 /** GET /api/member-card/pdf – PDF članske kartice za štampu (A4). */
 import { requireAuth } from "@/lib/auth";
+import { apiError } from "@/lib/api";
 import type { Role } from "@/db/schema";
 import { toLatin } from "@/lib/translit";
 
@@ -110,6 +111,6 @@ export async function GET() {
       },
     });
   } catch (error) {
-    return Response.json({ error: (error as Error).message }, { status: 401 });
+    return apiError(error);
   }
 }

@@ -36,7 +36,11 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
   if (q) {
     const key = searchKey(q);
     conditions.push(
-      or(ilike(books.searchText, `%${key}%`), sql`similarity(coalesce(${books.searchText}, ''), ${key}) > 0.28`)!,
+      or(
+        sql`to_tsvector('simple', coalesce(${books.searchText}, '')) @@ websearch_to_tsquery('simple', ${key})`,
+        ilike(books.searchText, `%${key}%`),
+        sql`similarity(coalesce(${books.searchText}, ''), ${key}) > 0.28`,
+      )!,
     );
   }
   if (category) conditions.push(eq(books.category, category));

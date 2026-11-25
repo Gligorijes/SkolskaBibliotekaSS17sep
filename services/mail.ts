@@ -5,7 +5,7 @@
  * - sadržaj šablona dolazi iz baze (admin može da ih uredi)
  */
 import nodemailer, { type Transporter } from "nodemailer";
-import { eq, isNull, asc, lt } from "drizzle-orm";
+import { and, eq, gte, isNull, asc, lt } from "drizzle-orm";
 import { db } from "@/db";
 import { emailQueue, emailTemplates } from "@/db/schema";
 import { getEnv } from "@/lib/env";
@@ -122,6 +122,41 @@ export async function sendPasswordReset(email: string, link: string) {
     { link },
   );
   await queueEmail(email, subject, body, "password_reset");
+}
+
+/** Pozivnica za novi nalog – korisnik sam bira lozinku, nema privremene lozinke. */
+/** Da li je određeni šablon već slat ovom korisniku od zadatog datuma. */
+export async function hasRecentEmail(to: string, templateKey: string, since: Date): Promise<boolean> {
+  const matches = await db
+    .select({ id: emailQueue.id })
+    .from(emailQueue)
+    .where(and(
+      eq(emailQueue.toEmail, to),
+      eq(emailQueue.templateKey, templateKey),
+      gte(emailQueue.createdAt, since),
+    ))
+    .limit(1);
+  return matches.length > 0;
+}
+
+export async function sendGraduateReminder(email: string, name: string, openLoans: number) {
+  const { subject, body } = await render(
+    "graduate_reminder",
+    "Podsetnik za maturente – vraćanje knjiga",
+    `<p>Poštovani/a {{name}},</p><p>Kraj školske godine se bliži, a u evidenciji imate {{count}} nerazduženih primeraka. Molimo vas da ih vratite biblioteci pre završetka školovanja.</p>`,
+    { name, count: String(openLoans) },
+  );
+  await queueEmail(email, subject, body, "graduate_reminder");
+}
+
+export async function sendUserInvite(email: string, name: string, link: string) {
+  const { subject, body } = await render(
+    "user_invite",
+    "Pozivnica za Školsku biblioteku",
+    `<p>Poštovani/a {{name}},</p><p>Kreiran vam je članski nalog u Školskoj biblioteci. Lozinku izaberite sami putem linka: <a href="{{link}}">{{link}}</a></p><p>Link važi 7 dana i može se iskoristiti samo jednom.</p>`,
+    { name, link },
+  );
+  await queueEmail(email, subject, body, "user_invite");
 }
 
 export async function sendLoanReminder(email: string, name: string, title: string, due: string) {

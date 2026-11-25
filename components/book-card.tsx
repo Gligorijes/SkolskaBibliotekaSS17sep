@@ -58,7 +58,7 @@ export function BookCard({
   );
 
   const meta = (
-    <p className="text-xs text-navy-400 dark:text-navy-500">
+    <p className="text-xs text-navy-500 dark:text-navy-400">
       {book.publishYear ?? "—"}
       {book.category ? ` · ${display(book.category, script)}` : ""}
       {totalCount ? ` · ${totalCount} ${display(totalCount === 1 ? "primerak" : "primeraka", script)}` : ""}

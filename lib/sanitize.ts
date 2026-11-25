@@ -5,6 +5,36 @@
  */
 const PRIVATE_HOST = /^(localhost|127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|\[?::1\]?|\[?fc|\[?fd|\[?fe80)/i;
 
+/** Decimalni/oktalni IP literali (npr. http://2130706433/) takođe pokazuju na localhost. */
+function isPrivateIpLiteral(host: string): boolean {
+  const bare = host.replace(/^\[|\]$/g, "");
+  if (!/^[0-9.]+$/.test(bare)) return false;
+  const parts = bare.split(".");
+  if (parts.length > 4 || parts.some((p) => !/^[0-7]+$/.test(p) && !/^\d+$/.test(p))) return true;
+  const nums = parts.map((p) => (/^0[0-7]+$/.test(p) ? parseInt(p, 8) : Number(p)));
+  if (nums.some((n) => !Number.isFinite(n) || n < 0 || n > 255)) {
+    // Jedan broj = 32-bitni IP; proveri poslednji oktet.
+    const value = Number(bare);
+    if (!Number.isFinite(value)) return true;
+    const octets = [
+      (value >>> 24) & 255,
+      (value >>> 16) & 255,
+      (value >>> 8) & 255,
+      value & 255,
+    ];
+    return isPrivateIpLiteral(octets.join("."));
+  }
+  const [a, b] = nums;
+  return (
+    a === 127 ||
+    a === 10 ||
+    a === 0 ||
+    (a === 169 && b === 254) ||
+    (a === 192 && b === 168) ||
+    (a === 172 && b !== undefined && b >= 16 && b <= 31)
+  );
+}
+
 /** Uklanja HTML tagove i dekoduje osnovne entitete (opis knjige se prikazuje kao tekst). */
 export function stripHtml(value: string | null | undefined): string | null {
   if (!value) return null;
@@ -41,7 +71,7 @@ export function safeExternalUrl(
   if (url.protocol !== "https:") return null;
   if (url.username || url.password) return null;
   const host = url.hostname.toLowerCase();
-  if (PRIVATE_HOST.test(host) || host === "0.0.0.0" || host.endsWith(".local")) return null;
+  if (PRIVATE_HOST.test(host) || isPrivateIpLiteral(host) || host === "0.0.0.0" || host.endsWith(".local")) return null;
   if (allowedHosts && !allowedHosts.some((h) => host === h || host.endsWith(`.${h}`))) return null;
   return url.toString();
 }

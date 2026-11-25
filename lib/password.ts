@@ -40,11 +40,8 @@ function getCommonPasswords(): Set<string> {
         .filter(Boolean),
     );
   } catch {
-    // Ako fajl ne postoji, koristi minimalnu ugrađenu listu.
-    commonPasswords = new Set([
-      "password", "password123", "1234567890", "123456789", "qwerty12345",
-      "admin12345", "biblioteka", "skola2026", "lozinka123", "testtest123",
-    ]);
+    // Bez liste ne sme da se kreira nijedna lozinka; greška je konfiguracioni problem.
+    throw new Error("Nedostaje data/common-passwords.txt. Proveri da je fajl kopiran u produkcijski image.");
   }
   return commonPasswords;
 }

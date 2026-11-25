@@ -3,6 +3,7 @@ import { desc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { dataRequests, auditLogs } from "@/db/schema";
 import { requireAuth } from "@/lib/auth";
+import { apiError } from "@/lib/api";
 import { z } from "zod";
 
 const schema = z.object({
@@ -29,7 +30,7 @@ export async function POST(req: Request) {
     });
     return Response.json(row, { status: 201 });
   } catch (error) {
-    return Response.json({ error: (error as Error).message }, { status: 401 });
+    return apiError(error);
   }
 }
 
@@ -45,6 +46,6 @@ export async function GET() {
       .limit(50);
     return Response.json({ items: rows });
   } catch (error) {
-    return Response.json({ error: (error as Error).message }, { status: 401 });
+    return apiError(error);
   }
 }

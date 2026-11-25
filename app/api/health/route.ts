@@ -9,7 +9,9 @@ export const dynamic = "force-dynamic";
 const NO_STORE = { "Cache-Control": "no-store" };
 
 export async function GET(request: Request) {
-  const requestId = request.headers.get("x-request-id") ?? "local";
+  // Zaglavlje korisnika nikad se ne reflektuje sirovo (ograničeno i Validirano).
+  const rawId = request.headers.get("x-request-id");
+  const requestId = rawId && /^[A-Za-z0-9_-]{1,64}$/.test(rawId) ? rawId : "local";
   const started = Date.now();
 
   try {

@@ -74,6 +74,10 @@ jobs:
         run: npm run db:migrate
 
       - name: Seed test podataka
+        env:
+          ALLOW_DESTRUCTIVE_SEED: "1"
+          SEED_PASSWORD: "Biblioteka2026!"
+          SEED_MUST_CHANGE_PASSWORD: "0"
         run: npm run db:seed
 
       - name: Build

@@ -3,8 +3,10 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { bookCopies, auditLogs } from "@/db/schema";
 import { requireAuth } from "@/lib/auth";
+import { apiError } from "@/lib/api";
 import { z } from "zod";
 import { hashIp } from "@/lib/crypto";
+import { clientIp } from "@/lib/client-ip";
 
 const schema = z.object({
   status: z.enum(["available", "loaned", "reserved", "repair", "lost", "discarded"]),
@@ -28,7 +30,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       .set({ status: parsed.data.status, note: parsed.data.note ?? existing.note })
       .where(eq(bookCopies.id, id))
       .returning();
-    const xf = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+    const xf = clientIp(req);
     await db.insert(auditLogs).values({
       actorId: user.id,
       action: "copy.status_changed",
@@ -40,7 +42,6 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     });
     return Response.json(updated);
   } catch (error) {
-    const status = (error as Error & { status?: number }).status ?? 500;
-    return Response.json({ error: (error as Error).message }, { status });
+    return apiError(error);
   }
 }

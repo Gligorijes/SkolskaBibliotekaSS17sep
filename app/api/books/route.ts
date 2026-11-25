@@ -2,14 +2,16 @@
  * GET /api/books – pretraga kataloga sa filterima i server paginacijom.
  * POST /api/books – unos nove knjige (bibliotekar/admin).
  */
-import { and, asc, desc, eq, ilike, or, sql, count, isNull, inArray, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, exists, ilike, notExists, or, sql, count, isNull, type SQL } from "drizzle-orm";
 import { db } from "@/db";
 import { books, bookCopies, requiredReadings } from "@/db/schema";
 import { requireAuth } from "@/lib/auth";
+import { apiError } from "@/lib/api";
 import { catalogQuerySchema, bookSchema } from "@/lib/validation";
 import { searchKey } from "@/lib/translit";
 import { auditLogs } from "@/db/schema";
 import { hashIp } from "@/lib/crypto";
+import { clientIp } from "@/lib/client-ip";
 import { safeExternalUrl, stripHtml } from "@/lib/sanitize";
 import { z } from "zod";
 import { rateLimit, rateLimitResponse } from "@/lib/rate-limit";
@@ -17,7 +19,8 @@ import { rateLimit, rateLimitResponse } from "@/lib/rate-limit";
 export const runtime = "nodejs";
 
 export async function GET(req: Request) {
-  const limited = rateLimitResponse(rateLimit(`books:get:global`, 120, 60_000));
+  const xf = clientIp(req);
+  const limited = rateLimitResponse(rateLimit(`books:get:${hashIp(xf)}`, 120, 60_000));
   if (limited) return limited;
 
   const url = new URL(req.url);
@@ -31,6 +34,8 @@ export async function GET(req: Request) {
     // Trigram sličnost omogućava greške u kucanju (proširenje pg_trgm).
     conditions.push(
       or(
+        // GIN nad to_tsvector('simple', search_text) + trigram za greške u kucanju.
+        sql`to_tsvector('simple', coalesce(${books.searchText}, '')) @@ websearch_to_tsquery('simple', ${key})`,
         ilike(books.searchText, `%${key}%`),
         sql`similarity(coalesce(${books.searchText}, ''), ${key}) > 0.28`,
       )!,
@@ -42,6 +47,36 @@ export async function GET(req: Request) {
   if (q.yearTo) conditions.push(sql`${books.publishYear} <= ${q.yearTo}`);
   if (q.author) conditions.push(ilike(books.authors, `%${q.author}%`));
   conditions.push(isNull(books.discardedAt));
+
+  // Filteri se primenjuju pre count() i limit/offset, da broj stranica i
+  // broj rezultata budu tačni (ranije su se računali nakon paginacije).
+  const hasFreeCopy = exists(
+    db
+      .select({ id: bookCopies.id })
+      .from(bookCopies)
+      .where(and(eq(bookCopies.bookId, books.id), eq(bookCopies.status, "available"))),
+  );
+  if (q.available === "true") conditions.push(hasFreeCopy);
+  if (q.available === "false") conditions.push(notExists(
+    db
+      .select({ id: bookCopies.id })
+      .from(bookCopies)
+      .where(and(eq(bookCopies.bookId, books.id), eq(bookCopies.status, "available"))),
+  ));
+
+  const isReading = exists(
+    db
+      .select({ id: requiredReadings.id })
+      .from(requiredReadings)
+      .where(eq(requiredReadings.bookId, books.id)),
+  );
+  if (q.reading === "true") conditions.push(isReading);
+  if (q.reading === "false") conditions.push(notExists(
+    db
+      .select({ id: requiredReadings.id })
+      .from(requiredReadings)
+      .where(eq(requiredReadings.bookId, books.id)),
+  ));
 
   const where = conditions.length ? and(...conditions) : undefined;
 
@@ -57,38 +92,13 @@ export async function GET(req: Request) {
         ? desc(books.publishYear)
         : desc(books.createdAt);
 
-  let rows = await db
+  const rows = await db
     .select()
     .from(books)
     .where(where)
     .orderBy(orderBy)
     .limit(q.limit)
     .offset((q.page - 1) * q.limit);
-
-  if (q.available === "true") {
-    // Samo naslovi koji imaju bar jedan slobodan primerak.
-    const ids = rows.map((b) => b.id);
-    if (ids.length) {
-      const availableIds = await db
-        .selectDistinct({ bookId: bookCopies.bookId })
-        .from(bookCopies)
-        .where(and(eq(bookCopies.status, "available"), inArray(bookCopies.bookId, ids)));
-      const set = new Set(availableIds.map((r) => r.bookId));
-      rows = rows.filter((b) => set.has(b.id));
-    }
-  }
-
-  if (q.reading === "true") {
-    const ids = rows.map((b) => b.id);
-    if (ids.length) {
-      const readingIds = await db
-        .selectDistinct({ bookId: requiredReadings.bookId })
-        .from(requiredReadings)
-        .where(inArray(requiredReadings.bookId, ids));
-      const set = new Set(readingIds.map((r) => r.bookId));
-      rows = rows.filter((b) => set.has(b.id));
-    }
-  }
 
   return Response.json({
     items: rows,
@@ -143,7 +153,7 @@ export async function POST(req: Request) {
       })),
     );
 
-    const xf = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+    const xf = clientIp(req);
     await db.insert(auditLogs).values({
       actorId: user.id,
       action: "book.created",
@@ -155,7 +165,6 @@ export async function POST(req: Request) {
 
     return Response.json(book, { status: 201 });
   } catch (error) {
-    const status = (error as Error & { status?: number }).status ?? 500;
-    return Response.json({ error: (error as Error).message }, { status });
+    return apiError(error);
   }
 }

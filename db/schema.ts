@@ -21,8 +21,9 @@ import {
   jsonb,
   uniqueIndex,
   index,
+  bigint,
 } from "drizzle-orm/pg-core";
-import { relations } from "drizzle-orm";
+import { relations, sql } from "drizzle-orm";
 
 /* -------------------------------------------------------------------------- */
 /* Enumeracije                                                                 */
@@ -81,6 +82,19 @@ export const profileRequestStatusEnum = pgEnum("profile_request_status", [
   "rejected",
 ]);
 
+/**
+ * Eksplicitan status naloga. `active` je i dalje podrazumevani; `graduate`
+ * može da vrati knjige ali ne pozajmljuje nove, `archived` je posle roka,
+ * `anonymized` je nepovratan, a `withdrawn` za ispisane/prekid.
+ */
+export const accountStatusEnum = pgEnum("account_status", [
+  "active",
+  "graduate",
+  "archived",
+  "anonymized",
+  "withdrawn",
+]);
+
 /* -------------------------------------------------------------------------- */
 /* Obrazovni profili i školske godine                                         */
 /* -------------------------------------------------------------------------- */
@@ -105,6 +119,9 @@ export const schoolYears = pgTable(
   },
   (t) => ({
     labelIdx: uniqueIndex("school_years_label_idx").on(t.label),
+    activeIdx: uniqueIndex("school_years_active_idx")
+      .on(t.isActive)
+      .where(sql`${t.isActive} = true`),
   }),
 );
 
@@ -134,11 +151,16 @@ export const users = pgTable(
     mustChangePassword: boolean("must_change_password").notNull().default(true),
     twoFactorEnabled: boolean("two_factor_enabled").notNull().default(false),
     twoFactorSecret: text("two_factor_secret"), // AES-256-GCM šifrovano (vidi lib/crypto.ts)
+    lastTotpStep: bigint("last_totp_step", { mode: "number" }), // sprečava ponovnu upotrebu koda
     googleSubject: varchar("google_subject", { length: 255 }),
 
     // Stanje naloga
+    accountStatus: accountStatusEnum("account_status").notNull().default("active"),
     isActive: boolean("is_active").notNull().default(true),
     archivedAt: timestamp("archived_at", { withTimezone: true }),
+    graduatedAt: timestamp("graduated_at", { withTimezone: true }),
+    withdrawnAt: timestamp("withdrawn_at", { withTimezone: true }),
+    transitionExcluded: boolean("transition_excluded").notNull().default(false),
     anonymizedAt: timestamp("anonymized_at", { withTimezone: true }), // neopozivo anonimizovan
     lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
     failedLoginCount: integer("failed_login_count").notNull().default(0),
@@ -349,6 +371,9 @@ export const loans = pgTable(
     copyIdx: index("loans_copy_idx").on(t.copyId),
     userIdx: index("loans_user_idx").on(t.userId, t.returnedAt),
     dueIdx: index("loans_due_idx").on(t.dueAt, t.returnedAt),
+    activeCopyIdx: uniqueIndex("loans_active_copy_uniq")
+      .on(t.copyId)
+      .where(sql`${t.returnedAt} is null`),
   }),
 );
 
@@ -359,6 +384,7 @@ export const reservations = pgTable(
     bookId: uuid("book_id")
       .notNull()
       .references(() => books.id, { onDelete: "cascade" }),
+    copyId: uuid("copy_id").references(() => bookCopies.id), // konkretan primerak rezervisan za preuzimanje
     userId: uuid("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
@@ -373,6 +399,12 @@ export const reservations = pgTable(
   (t) => ({
     bookIdx: index("reservations_book_idx").on(t.bookId, t.status),
     userIdx: index("reservations_user_idx").on(t.userId, t.status),
+    activeBookIdx: uniqueIndex("reservations_active_user_book_uniq")
+      .on(t.userId, t.bookId)
+      .where(sql`${t.status} in ('waiting', 'ready')`),
+    heldCopyIdx: uniqueIndex("reservations_held_copy_uniq")
+      .on(t.copyId)
+      .where(sql`${t.status} = 'ready'`),
   }),
 );
 

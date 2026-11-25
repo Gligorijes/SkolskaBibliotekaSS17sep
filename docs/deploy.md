@@ -56,6 +56,8 @@ cd /opt/biblioteka
 cp .env.example .env.local
 # Popuniti tajne (JWT, FIELD_ENCRYPTION_KEY, IP_HASH_SECRET, CRON_SECRET,
 # POSTGRES_PASSWORD, APP_PASSWORD, MIGRATIONS_PASSWORD, APP_DOMAIN, ACME_EMAIL).
+# Dozvoljeni domeni za prijavu podešavaju se u administraciji
+# (allowed_email_domains, allowed_google_domains; podrazumevano ss17sep.edu.rs).
 ```
 
 Generisanje tajni:
@@ -77,7 +79,11 @@ docker compose --env-file .env.local up -d --build
 1. `db` – PostgreSQL 17, pri prvom pokretanju `scripts/postgres-init.sh` kreira
    role `sb_migrate` (DDL) i `sb_app` (DML).
 2. `migrate` – jednokratni kontejner primenjuje migracije i dodeljuje prava
-   aplikacionoj roli (uključujući nove tabele), pa izlazi.
+   aplikacionoj roli (uključujući nove tabele), pa izlazi. Migracija `0003`
+   dodaje status naloga, `last_totp_step`, oznake za mature/odjavljene korisnike
+   i izuzetak prelaska godine, parcijalne jedinstvene indekse i FTS indeks
+   `books_search_fts_idx`. Slika aplikacije sadrži `data/common-passwords.txt`
+   koji se koristi pri proveri čestih lozinki.
 3. `app` – Next.js standalone server, dostupan samo unutar Docker mreže.
 4. `caddy` – HTTPS reverse proxy, automatski Let's Encrypt sertifikat.
 5. `cron` – podsetnici/istek rezervacija svakih 15 min, retencija dnevno u 03:00.
@@ -96,7 +102,8 @@ curl -I https://biblioteka.tvoja-skola.edu.rs/katalog
 | Posao | Učestalost | Kako |
 |---|---|---|
 | Podsetnici, istek rezervacija, red mejlova | svakih 15 min | `cron` servis → `/api/cron` |
-| Retencija/anonimizacija | dnevno ~03:00 | `cron` servis → `/api/cron?retentionDays=1825` |
+| Retencija/anonimizacija | dnevno ~03:00 | `cron` servis → `/api/cron?retentionDays=1825` (podrazumevano 365 dana; ovde eksplicitno 1825 dana / 5 godina) |
+| Arhiviranje maturanata (`archiveGraduates`) | preko cron-a | `cron` servis → `/api/cron`, posle 90 dana bez otvorenih pozajmica |
 | Backup baze | dnevno | `backup` servis → `deploy/backup.sh` |
 
 Endpoint `/api/cron` zahteva `Authorization: Bearer <CRON_SECRET>`.
@@ -152,6 +159,9 @@ Detaljna procedura oporavka: `docs/runbook-oporavak.md`.
 - [ ] Port 3000 nije javno dostupan (samo Caddy).
 - [ ] Backup je prošao i probni restore je uspešan.
 - [ ] Prijava, 2FA, katalog, izdavanje i razduženje rade.
+- [ ] Dozvoljeni domeni u administraciji (`allowed_email_domains`, `allowed_google_domains`) odgovaraju školi (podrazumevano `ss17sep.edu.rs`); Google prijava ne kreira naloge i ne zaobilazi 2FA.
+- [ ] `LAN_DEMO=1` nije postavljen u produkciji; kolačići su `Secure`, a CSP koristi nonce bez inline stilova.
+- [ ] Seed nije pokrenut nad bazom sa stvarnim podacima; administratorski i bibliotekarski nalozi nisu menjani.
 - [ ] `/api/cron` vraća `ok: true` sa ispravnim tokenom.
 
 ## 8. Šta još treba popuniti (placeholders)
@@ -161,4 +171,5 @@ Detaljna procedura oporavka: `docs/runbook-oporavak.md`.
 - Ime i kontakt lica za zaštitu podataka (DPO) – vidi `docs/dpia.md` i
   `docs/evidencija-obrade.md`.
 - SMTP i Google OAuth kredencijali (svesno odloženo).
+- Odluka o roku retencije (podrazumevanih 365 dana naspram 1825 dana / 5 godina u produkcijskom cron-u).
 - Eksterni penetracioni test (svesno odloženo).

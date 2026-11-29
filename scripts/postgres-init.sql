@@ -7,7 +7,9 @@ CREATE ROLE sb_migrate LOGIN PASSWORD 'promeni_me_migracije';
 CREATE ROLE sb_app LOGIN PASSWORD 'promeni_me_app';
 
 GRANT CONNECT ON DATABASE biblioteka TO sb_migrate, sb_app;
--- Migracioni rola mora imati CREATE da bi mogao da napravi pg_trgm i FTS indekse.
+-- Drizzle migrator kreira šemu `drizzle` za evidenciju migracija, a pg_trgm je
+-- trusted ekstenzija – za oboje je potrebno CREATE pravo na nivou baze.
+GRANT CREATE ON DATABASE biblioteka TO sb_migrate;
 GRANT USAGE ON SCHEMA public TO sb_app;
 GRANT USAGE, CREATE ON SCHEMA public TO sb_migrate;
 -- DEFAULT PRIVILEGES važe za rolu koja ih postavlja; eksplicitno za sb_migrate.

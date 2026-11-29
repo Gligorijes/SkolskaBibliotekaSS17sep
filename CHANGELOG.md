@@ -12,3 +12,4 @@ Prva zvanična verzija sistema „Školska biblioteka SS17sep“.
 - Transakcijska zaštita prelaska školske godine, uvoza, rezervacija i redovanja mejlova; idempotentni cron poslovi.
 - CSP sa nonce-om, bez inline stilova, HTTPS `Secure` kolačići u produkciji i LAN demo samo za lokalni HTTP.
 - Validacija: typecheck, lint, 53 unit testa sa pragovima pokrivenosti, 19 E2E scenarija (uključujući axe), produkcijski `npm audit` sa 0 ranjivosti i LAN health provera.
+- Inicijalizacija baze daje migracionoj roli `CREATE` na nivou baze (potrebno za Drizzle šemu `drizzle` i `pg_trgm`), kako u Docker stack-u tako i u CI-u.

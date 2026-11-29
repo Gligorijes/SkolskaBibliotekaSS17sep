@@ -15,6 +15,9 @@ CREATE ROLE sb_migrate LOGIN PASSWORD :'mig_pw';
 CREATE ROLE sb_app LOGIN PASSWORD :'app_pw';
 
 GRANT CONNECT ON DATABASE :"dbname" TO sb_migrate, sb_app;
+-- Drizzle kreira šemu `drizzle`, a pg_trgm se instalira kao trusted ekstenzija;
+-- oboje zahteva CREATE pravo na nivou baze, ne samo na šemi public.
+GRANT CREATE ON DATABASE :"dbname" TO sb_migrate;
 GRANT USAGE, CREATE ON SCHEMA public TO sb_migrate;
 GRANT USAGE ON SCHEMA public TO sb_app;
 

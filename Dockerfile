@@ -11,6 +11,10 @@ WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
+# Sve rute su dinamičke; build samo čita konfiguraciju ruta, ne povezuje se
+# na bazu. Placeholder sprečava da modul baze odbije učitavanje bez tajni.
+# Vrednost postoji SAMO u builder fazi i ne prenosi se u finalnu sliku.
+ENV DATABASE_URL=postgres://build:build@127.0.0.1:5432/build
 RUN npm run build
 
 # Jednokratni kontejner za migracije (ima tsx i drizzle-kit iz dev zavisnosti).

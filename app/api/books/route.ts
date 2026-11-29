@@ -13,6 +13,7 @@ import { auditLogs } from "@/db/schema";
 import { hashIp } from "@/lib/crypto";
 import { clientIp } from "@/lib/client-ip";
 import { safeExternalUrl, stripHtml } from "@/lib/sanitize";
+import { auditJson } from "@/lib/audit";
 import { z } from "zod";
 import { rateLimit, rateLimitResponse } from "@/lib/rate-limit";
 
@@ -159,7 +160,7 @@ export async function POST(req: Request) {
       action: "book.created",
       entityType: "book",
       entityId: book.id,
-      newValue: book as never,
+      newValue: auditJson(book),
       ipHash: hashIp(xf),
     });
 

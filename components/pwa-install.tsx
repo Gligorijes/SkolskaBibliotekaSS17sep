@@ -80,7 +80,7 @@ export function PwaInstall({ script }: { script: Script }) {
         type="button"
         onClick={dismiss}
         aria-label={display("Zatvori ponudu", script)}
-        className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-navy-400 transition hover:bg-navy-50 hover:text-navy-700 dark:hover:bg-navy-800 dark:hover:text-navy-100"
+        className="grid h-11 w-11 shrink-0 place-items-center rounded-lg text-navy-400 transition hover:bg-navy-50 hover:text-navy-700 dark:hover:bg-navy-800 dark:hover:text-navy-100"
       >
         <X size={16} aria-hidden />
       </button>

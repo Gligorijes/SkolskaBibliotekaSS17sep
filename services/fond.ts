@@ -10,6 +10,7 @@
  * `db/purge-books.ts` za jednokratni reset fonda.
  */
 import { count, inArray } from "drizzle-orm";
+import { auditJson } from "@/lib/audit";
 import { db } from "@/db";
 import {
   auditLogs,
@@ -102,11 +103,11 @@ async function purge(
       action: onlyIds ? "book.purged" : "fond.purged",
       entityType: "book",
       entityId: onlyIds?.[0] ?? null,
-      newValue: {
+      newValue: auditJson({
         ...result,
         scope: onlyIds ? "single" : "all",
         bookIds: onlyIds ?? "all",
-      } as never,
+      }),
       ipHash,
     });
 

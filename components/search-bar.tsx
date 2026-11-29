@@ -59,7 +59,7 @@ export function SearchBar({
           type="button"
           onClick={() => setQ("")}
           aria-label={display("Obriši pretragu", script)}
-          className="grid h-9 w-9 shrink-0 place-items-center rounded-md text-navy-400 transition-colors hover:bg-navy-100 hover:text-navy-700 dark:hover:bg-navy-800"
+          className="grid h-11 w-11 shrink-0 place-items-center rounded-md text-navy-400 transition-colors hover:bg-navy-100 hover:text-navy-700 dark:hover:bg-navy-800"
         >
           <X size={16} aria-hidden />
         </button>

@@ -63,6 +63,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       lang={script === "cyrillic" ? "sr-Cyrl" : "sr-Latn"}
       className={`${dmSans.variable} ${arimo.variable} ${lora.variable} ${theme === "dark" ? "dark" : ""}`}
       data-comfort={comfort ? "on" : "off"}
+      data-scroll-behavior="smooth"
       suppressHydrationWarning
     >
       <body className="min-h-screen pb-20 font-sans md:pb-0">

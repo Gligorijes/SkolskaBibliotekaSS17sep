@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/metadata";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { ArrowRight, BookMarked, BookOpen, CalendarClock, Library } from "lucide-react";
@@ -14,6 +15,8 @@ import { BookCover } from "@/components/book-cover";
 import { CountUp } from "@/components/count-up";
 import { EmptyState } from "@/components/empty-state";
 import { cn } from "@/lib/utils";
+
+export const metadata = pageMetadata("Početna");
 
 export const dynamic = "force-dynamic";
 

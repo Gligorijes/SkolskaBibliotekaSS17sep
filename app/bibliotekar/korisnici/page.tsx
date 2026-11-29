@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/metadata";
 import { cookies } from "next/headers";
 import { desc, eq } from "drizzle-orm";
 import { db } from "@/db";
@@ -6,6 +7,8 @@ import { getCurrentUser } from "@/lib/auth";
 import { can } from "@/lib/rbac";
 import { display, type Script } from "@/lib/translit";
 import { UsersPanel } from "@/components/users-panel";
+
+export const metadata = pageMetadata("Korisnici");
 
 export const dynamic = "force-dynamic";
 

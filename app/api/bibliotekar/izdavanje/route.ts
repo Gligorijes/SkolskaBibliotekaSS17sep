@@ -7,7 +7,7 @@
  * Samo osoblje sa pravom čitanja korisnika sme da koristi rutu; učenici i
  * nastavnici nemaju uvid u tuđe podatke. Podaci su minimalni (bez emaila).
  */
-import { and, asc, count, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, count, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import { bookCopies, loans, users } from "@/db/schema";
@@ -56,7 +56,7 @@ export async function GET(req: Request) {
           isActive: users.isActive,
         })
         .from(users)
-        .where(sql`upper(${users.memberNumber}) = ${code}`)
+        .where(eq(users.memberNumber, code))
         .limit(1);
       if (!member) {
         return Response.json({ error: "Članska kartica nije pronađena." }, { status: 404 });

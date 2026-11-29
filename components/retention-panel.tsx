@@ -67,7 +67,7 @@ export function RetentionPanel({ script }: { script: Script }) {
         <h2 className="text-lg font-bold">{display("Politika čuvanja", script)}</h2>
         <ul className="mt-3 list-inside list-disc space-y-1 text-navy-600 dark:text-navy-300">
           <li>{display("Istorija pozajmica: do razduženja i još godinu dana, zatim anonimizacija identiteta.", script)}</li>
-          <li>{display("Audit log: 1 godina (nepromenljiv).", script)}</li>
+          <li>{display("Audit log: 24 meseca (nepromenljiv).", script)}</li>
           <li>{display("Sesije i tokeni: do isteka (30 dana / 1 sat).", script)}</li>
           <li>{display("Pokušaji prijave: 30 dana.", script)}</li>
           <li>{display("Snapshot-i za undo: 24 sata.", script)}</li>

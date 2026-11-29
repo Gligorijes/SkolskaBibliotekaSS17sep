@@ -20,6 +20,8 @@ import {
 } from "@/db/schema";
 import { isAllowedSchoolEmail } from "./settings";
 import { randomToken, tokenHash } from "@/lib/crypto";
+import { canonicalMemberNumber } from "@/lib/member-code";
+import { auditJson } from "@/lib/audit";
 
 /** Tvrdo ograničenje broja redova (zaštita od memory/DB DoS). */
 export const MAX_USER_IMPORT_ROWS = 10_000;
@@ -145,8 +147,9 @@ async function parseRows(
     trim: true,
     bom: true,
     relax_column_count: true,
-    to_line: MAX_USER_IMPORT_ROWS + 1,
+    to_line: MAX_USER_IMPORT_ROWS + 2,
   }) as Array<Record<string, unknown>>;
+  if (records.length > MAX_USER_IMPORT_ROWS) throw rowLimitError();
   const seen = new Set<string>();
   const headers = originals
     .map((label) => ({ key: normalizeHeader(label), label }))
@@ -282,7 +285,7 @@ export async function createInvite(input: InviteInput, actorRole: Role, actorId:
       .from(schoolYears)
       .where(eq(schoolYears.isActive, true))
       .limit(1);
-    let memberNumber = input.memberNumber?.trim() || generateMemberNumber();
+    let memberNumber = canonicalMemberNumber(input.memberNumber) || generateMemberNumber();
     const [taken] = await tx
       .select({ id: users.id })
       .from(users)
@@ -385,7 +388,7 @@ export async function commitUserImport(
         .from(schoolYears)
         .where(eq(schoolYears.isActive, true))
         .limit(1);
-      let memberNumber = row.memberNumber?.trim() || generateMemberNumber();
+      let memberNumber = canonicalMemberNumber(row.memberNumber) || generateMemberNumber();
       const [taken] = await tx
         .select({ id: users.id })
         .from(users)
@@ -450,7 +453,7 @@ export async function commitUserImport(
       action: "users.imported",
       entityType: "users",
       entityId: snap.id,
-      newValue: { created: createdIds.length, fileName } as never,
+      newValue: auditJson({ created: createdIds.length, fileName }),
     });
   });
 

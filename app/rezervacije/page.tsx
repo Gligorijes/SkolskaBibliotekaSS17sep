@@ -1,23 +1,19 @@
+import { pageMetadata } from "@/lib/metadata";
 import { cookies } from "next/headers";
 import { desc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { reservations, books } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
 import { display, type Script } from "@/lib/translit";
+import { statusLabel } from "@/lib/i18n";
 import { formatDate } from "@/lib/dates";
 import Link from "next/link";
 import { CancelReservationButton } from "@/components/cancel-reservation-button";
 import { EmptyState } from "@/components/empty-state";
 
-export const dynamic = "force-dynamic";
+export const metadata = pageMetadata("Moje rezervacije");
 
-const statusLabels: Record<string, string> = {
-  waiting: "U redu čekanja",
-  ready: "Spremno za preuzimanje",
-  fulfilled: "Preuzeto",
-  expired: "Isteklo",
-  cancelled: "Otkazano",
-};
+export const dynamic = "force-dynamic";
 
 export default async function ReservationsPage() {
   const store = await cookies();
@@ -59,7 +55,7 @@ export default async function ReservationsPage() {
               </div>
               <div className="flex flex-wrap items-center gap-3">
                 <span className="rounded-full bg-brand-50 px-2.5 py-1 text-xs text-brand-700 dark:bg-navy-800 dark:text-brand-300">
-                  {display(statusLabels[reservation.status] ?? reservation.status, script)}
+                  {statusLabel(reservation.status, script)}
                 </span>
                 {(reservation.status === "waiting" || reservation.status === "ready") && (
                   <CancelReservationButton id={reservation.id} script={script} />

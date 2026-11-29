@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/metadata";
 import { cookies } from "next/headers";
 import { and, count, eq, gte, isNull, lt, sql } from "drizzle-orm";
 import { db } from "@/db";
@@ -10,6 +11,8 @@ import { LoansChart } from "@/components/loans-chart";
 import { ReturnByBarcodeButton } from "@/components/return-by-barcode-button";
 import Link from "next/link";
 import { AlertTriangle, ArrowUpRight, BookCheck, BookUp, CalendarClock, CircleHelp, ClipboardCheck, Lightbulb } from "lucide-react";
+
+export const metadata = pageMetadata("Panel bibliotekara");
 
 export const dynamic = "force-dynamic";
 

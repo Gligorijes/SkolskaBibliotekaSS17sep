@@ -1,8 +1,11 @@
+import { pageMetadata } from "@/lib/metadata";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { requireAuth } from "@/lib/auth";
 import { display, type Script } from "@/lib/translit";
 import { TwoFactorPanel } from "@/components/two-factor-panel";
+
+export const metadata = pageMetadata("Bezbednost naloga");
 
 export const dynamic = "force-dynamic";
 

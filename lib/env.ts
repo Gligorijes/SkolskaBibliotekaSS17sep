@@ -50,9 +50,6 @@ const schema = z.object({
 
   // Zaštita cron endpointa (Bearer token)
   CRON_SECRET: z.string().default(""),
-
-  // Opciono: Cloudflare Turnstile nakon više neuspešnih prijava
-  TURNSTILE_SECRET: z.string().optional(),
 }).superRefine((env, ctx) => {
   if (!env.LAN_DEMO) return;
   let localHttp = false;

@@ -7,6 +7,7 @@ import { and, count, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { bookCopies, books, operationSnapshots, auditLogs, type User } from "@/db/schema";
 import { hashIp } from "@/lib/crypto";
+import { auditJson } from "@/lib/audit";
 
 const DAY = 86_400_000;
 
@@ -97,7 +98,7 @@ export async function scanInventory(
     action: duplicate ? "inventory.scan_duplicate" : "inventory.scan",
     entityType: "inventory",
     entityId: sessionId,
-    newValue: { barcode, known: Boolean(row), status: row?.status ?? null } as never,
+    newValue: auditJson({ barcode, known: Boolean(row), status: row?.status ?? null }),
     ipHash: hashIp(ip) ?? null,
   });
 

@@ -1,6 +1,9 @@
+import { pageMetadata } from "@/lib/metadata";
 import { cookies } from "next/headers";
 import { display, type Script } from "@/lib/translit";
 import { DataRequestForm } from "@/components/data-request-form";
+
+export const metadata = pageMetadata("Zahtev za ostvarivanje prava");
 
 export default async function RequestsPage() {
   const store = await cookies();

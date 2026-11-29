@@ -1,8 +1,11 @@
+import { pageMetadata } from "@/lib/metadata";
 import Link from "next/link";
 import { requireAdminPage } from "@/lib/admin-page";
 import { display } from "@/lib/translit";
 import { ImportPanel } from "@/components/import-panel";
 import { UsersPanel } from "@/components/users-panel";
+
+export const metadata = pageMetadata("Uvoz i izvoz podataka");
 
 export const dynamic = "force-dynamic";
 

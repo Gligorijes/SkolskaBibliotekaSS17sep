@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { auditLogs, users } from "@/db/schema";
 import { requireUserWithPermission } from "@/lib/auth";
 import { apiError } from "@/lib/api";
+import { auditValue } from "@/lib/audit";
 import { z } from "zod";
 
 export const runtime = "nodejs";
@@ -56,7 +57,13 @@ export async function GET(req: Request) {
       .limit(q.limit)
       .offset((q.page - 1) * q.limit);
 
-    return Response.json({ items: rows, total, page: q.page, pages: Math.ceil(total / q.limit) });
+    // Defanzivno čišćenje i starih redova (pre uvođenja helper-a pri upisu).
+    const items = rows.map((row) => ({
+      ...row,
+      oldValue: auditValue(row.oldValue),
+      newValue: auditValue(row.newValue),
+    }));
+    return Response.json({ items, total, page: q.page, pages: Math.ceil(total / q.limit) });
   } catch (error) {
     return apiError(error);
   }

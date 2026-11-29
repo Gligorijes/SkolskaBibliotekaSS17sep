@@ -1,8 +1,9 @@
+import { pageMetadata } from "@/lib/metadata";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { display, type Script } from "@/lib/translit";
 
-export const metadata = { title: "Nema konekcije" };
+export const metadata = pageMetadata("Nema konekcije");
 
 export default async function OfflinePage() {
   const store = await cookies();

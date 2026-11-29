@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/metadata";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { ChevronRight, Layers } from "lucide-react";
@@ -5,7 +6,7 @@ import { and, count, desc, eq, inArray, isNull, ne } from "drizzle-orm";
 import { db } from "@/db";
 import { books, bookCopies } from "@/db/schema";
 import { display, type Script } from "@/lib/translit";
-import { t } from "@/lib/i18n";
+import { t, statusLabel } from "@/lib/i18n";
 import { ReserveButton } from "@/components/reserve-button";
 import { BookCover } from "@/components/book-cover";
 import { BookCard } from "@/components/book-card";
@@ -14,16 +15,9 @@ import { getCurrentUser } from "@/lib/auth";
 import { can } from "@/lib/rbac";
 import { cn } from "@/lib/utils";
 
-export const dynamic = "force-dynamic";
+export const metadata = pageMetadata("Knjiga");
 
-const statusLabels: Record<string, string> = {
-  available: "Dostupan",
-  loaned: "Pozajmljen",
-  reserved: "Rezervisan",
-  repair: "U popravci",
-  lost: "Izgubljen",
-  discarded: "Otpisan",
-};
+export const dynamic = "force-dynamic";
 
 const statusTone: Record<string, string> = {
   available: "badge-ok",
@@ -238,7 +232,7 @@ export default async function BookDetail({ params }: { params: Promise<{ id: str
               <span className="font-mono text-navy-800 dark:text-navy-100">{copy.inventoryNumber}</span>
               <span className="text-navy-500 dark:text-navy-400">{copy.barcode}</span>
               <span className={`badge ${statusTone[copy.status] ?? "badge-neutral"}`}>
-                {display(statusLabels[copy.status] ?? copy.status, script)}
+                {statusLabel(copy.status, script)}
               </span>
             </div>
           ))}

@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/metadata";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { desc, eq } from "drizzle-orm";
@@ -9,6 +10,8 @@ import { display, type Script } from "@/lib/translit";
 import { listUserSessions } from "@/lib/session";
 import { Button } from "@/components/ui/button";
 import { ProfileChangeForm } from "@/components/profile-change-form";
+
+export const metadata = pageMetadata("Moj profil");
 
 export const dynamic = "force-dynamic";
 

@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/metadata";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import {
@@ -12,6 +13,8 @@ import {
 } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
 import { display, type Script } from "@/lib/translit";
+
+export const metadata = pageMetadata("Pomoć bibliotekaru");
 
 export const dynamic = "force-dynamic";
 
@@ -82,7 +85,7 @@ export default async function LibrarianHelpPage() {
 
   const tips = [
     display("Dugme „A+“ u zaglavlju uvećava tekst i dugmad. Povratak na manji prikaz je istim dugmetom.", script),
-    display("Dugme „Ћир“ prebacuje ceo sajt na ćirilicu; izbor se pamti posle odjave.", script),
+    `${display("Dugme „", script)}${script === "cyrillic" ? "Lat" : "Ћир"}${display("“ prebacuje ceo sajt na ", script)}${display(script === "cyrillic" ? "latinicu" : "ćirilicu", script)}${display("; izbor se pamti posle odjave.", script)}`,
     display("Ako skener ne očitava, unesite broj ručno u polje ispod kamere.", script),
     display("Nalepnice sa QR kodom štampaju se sa stranice knjige u katalogu.", script),
   ];

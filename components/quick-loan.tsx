@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Scanner } from "./scanner";
 import { Button } from "./ui/button";
@@ -51,7 +51,16 @@ export function QuickLoan({ script }: { script: Script }) {
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
   const [searching, setSearching] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [announcement, setAnnouncement] = useState("");
+  const searchRef = useRef<HTMLInputElement>(null);
+  const stepRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
+
+  // Fokus nikad ne sme da ostane na uklonjenom dugmetu (2. i 3. korak).
+  const selectedId = selected?.id;
+  useEffect(() => {
+    if (selectedId) stepRef.current?.focus();
+  }, [selectedId]);
 
   async function search(e: React.FormEvent) {
     e.preventDefault();
@@ -95,6 +104,7 @@ export function QuickLoan({ script }: { script: Script }) {
       });
       setBooks([]);
       setQuery("");
+      setAnnouncement(display("Knjiga je izabrana. Skenirajte člansku karticu.", script));
     } catch {
       setError(display("Ne mogu da učitam slobodne primerke. Pokušaj ponovo.", script));
     } finally {
@@ -118,6 +128,9 @@ export function QuickLoan({ script }: { script: Script }) {
         return;
       }
       setMember(data.member as Member);
+      setAnnouncement(
+        `${display("Pronađen član", script)}: ${(data.member as Member).firstName} ${(data.member as Member).lastName}`,
+      );
     } catch {
       setError(display("Provera članske karte nije uspela.", script));
       setMemberCode("");
@@ -142,13 +155,13 @@ export function QuickLoan({ script }: { script: Script }) {
         setError(data.error ?? display("Greška pri izdavanju.", script));
         return;
       }
-      setResult({
-        ok: true,
-        text: `${data.borrower} – ${data.book} · ${display("rok", script)} ${formatDate(data.dueAt)}`,
-      });
+      const successText = `${data.borrower} – ${data.book} · ${display("rok", script)} ${formatDate(data.dueAt)}`;
+      setResult({ ok: true, text: successText });
       setSelected(null);
       setMember(null);
       setMemberCode("");
+      setAnnouncement(`${display("Knjiga je izdata", script)}. ${successText}`);
+      requestAnimationFrame(() => searchRef.current?.focus());
       router.refresh();
     } catch {
       setError(display("Greška pri izdavanju.", script));
@@ -162,12 +175,13 @@ export function QuickLoan({ script }: { script: Script }) {
   return (
     <div className="space-y-3" aria-busy={busy}>
       <div className="flex flex-wrap items-center gap-2 text-sm font-medium">
-        <Step n={1} active={!selected} done={!!selected} label={display("Izaberi knjigu", script)} />
+        <Step script={script} n={1} active={!selected} done={!!selected} label={display("Izaberi knjigu", script)} />
         <span aria-hidden className="text-navy-300">→</span>
-        <Step n={2} active={!!selected && !memberValid} done={memberValid} label={display("Članska kartica", script)} />
+        <Step script={script} n={2} active={!!selected && !memberValid} done={memberValid} label={display("Članska kartica", script)} />
         <span aria-hidden className="text-navy-300">→</span>
-        <Step n={3} active={!!selected && memberValid} done={false} label={display("Izdaj", script)} />
+        <Step script={script} n={3} active={!!selected && memberValid} done={false} label={display("Izdaj", script)} />
       </div>
+      <p aria-live="polite" className="sr-only">{announcement}</p>
 
       {!selected ? (
         <div className="card space-y-3 p-4">
@@ -175,6 +189,7 @@ export function QuickLoan({ script }: { script: Script }) {
             <div className="min-w-0 flex-1">
               <Label htmlFor="izdavanje-pretraga">{display("Knjiga (naslov ili autor)", script)}</Label>
               <Input
+                ref={searchRef}
                 id="izdavanje-pretraga"
                 data-testid="izdavanje-pretraga"
                 value={query}
@@ -216,7 +231,7 @@ export function QuickLoan({ script }: { script: Script }) {
           )}
         </div>
       ) : (
-        <div className="card space-y-2 p-4">
+        <div ref={stepRef} tabIndex={-1} className="card space-y-2 p-4 outline-none">
           <p className="eyebrow">{display("Izabrana knjiga", script)}</p>
           <p className="font-medium text-navy-900 dark:text-navy-50">{display(selected.title, script)}</p>
           <p className="text-sm text-navy-500 dark:text-navy-400">
@@ -277,11 +292,12 @@ export function QuickLoan({ script }: { script: Script }) {
   );
 }
 
-function Step({ n, active, done, label }: { n: number; active: boolean; done: boolean; label: string }) {
+function Step({ n, active, done, label, script }: { n: number; active: boolean; done: boolean; label: string; script: Script }) {
+  const state = done ? "završeno" : active ? "trenutno" : "predstojeći";
   return (
     <span
       aria-current={active ? "step" : undefined}
-      aria-label={`${n}. ${label} – ${done ? "završeno" : active ? "trenutno" : "predstojeći"}`}
+      aria-label={`${n}. ${label} – ${display(state, script)}`}
       className={`flex items-center gap-1 rounded-full px-2 py-1 text-xs ${active ? "bg-school-700 text-white" : done ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200" : "bg-slate-100 text-navy-500 dark:text-navy-400 dark:bg-slate-800"}`}
     >
       {done ? "✓" : n}. <span aria-hidden>{label}</span>

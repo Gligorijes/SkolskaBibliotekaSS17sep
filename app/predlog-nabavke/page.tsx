@@ -1,8 +1,9 @@
+import { pageMetadata } from "@/lib/metadata";
 import { cookies } from "next/headers";
 import { display, type Script } from "@/lib/translit";
 import { SuggestionForm } from "@/components/suggestion-form";
 
-export const metadata = { title: "Predlog za nabavku" };
+export const metadata = pageMetadata("Predlog za nabavku");
 
 export default async function SuggestionPage() {
   const store = await cookies();

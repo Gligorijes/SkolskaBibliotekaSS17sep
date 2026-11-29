@@ -107,14 +107,14 @@ export function CatalogToolbar({
   }
 
   const active: Array<{ key: keyof CatalogParams; label: string }> = [];
-  if (base.q) active.push({ key: "q", label: `„${base.q}"` });
+  if (base.q) active.push({ key: "q", label: `„${base.q}“` });
   if (base.category) active.push({ key: "category", label: display(base.category, script) });
   if (base.author) active.push({ key: "author", label: display(base.author, script) });
   if (base.language) active.push({ key: "language", label: display(base.language, script) });
   if (base.available === "true") active.push({ key: "available", label: display("Samo dostupne", script) });
   if (base.reading === "true") active.push({ key: "reading", label: display("Samo lektira", script) });
   if (base.sort && base.sort !== "recent") {
-    active.push({ key: "sort", label: sortLabels.find((s) => s.value === base.sort)?.label ?? base.sort });
+    active.push({ key: "sort", label: display(sortLabels.find((s) => s.value === base.sort)?.label ?? base.sort, script) });
   }
 
   const hasFilters = active.length > 0;
@@ -174,7 +174,7 @@ export function CatalogToolbar({
             aria-label={display("Prikaz mreže", script)}
             aria-current={base.view !== "list" ? "true" : undefined}
             className={cn(
-              "grid h-8 w-8 place-items-center rounded-lg text-navy-500 transition hover:text-navy-900 dark:hover:text-navy-100",
+              "grid h-11 w-11 place-items-center rounded-lg text-navy-500 transition hover:text-navy-900 dark:hover:text-navy-100",
               base.view !== "list" && "bg-navy-900 text-white dark:bg-navy-100 dark:text-navy-900",
             )}
           >
@@ -185,7 +185,7 @@ export function CatalogToolbar({
             aria-label={display("Prikaz liste", script)}
             aria-current={base.view === "list" ? "true" : undefined}
             className={cn(
-              "grid h-8 w-8 place-items-center rounded-lg text-navy-500 transition hover:text-navy-900 dark:hover:text-navy-100",
+              "grid h-11 w-11 place-items-center rounded-lg text-navy-500 transition hover:text-navy-900 dark:hover:text-navy-100",
               base.view === "list" && "bg-navy-900 text-white dark:bg-navy-100 dark:text-navy-900",
             )}
           >
@@ -207,7 +207,7 @@ export function CatalogToolbar({
               onClick={saveFilters}
               aria-label={display("Sačuvaj ove filtere", script)}
               title={display("Sačuvaj ove filtere", script)}
-              className="flex min-h-0 items-center gap-1 rounded-lg border border-navy-200 bg-white px-2 py-1 text-xs font-medium text-navy-700 transition hover:border-brand-300 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-100"
+              className="flex min-h-touch items-center gap-1 rounded-lg border border-navy-200 bg-white px-2 py-1 text-xs font-medium text-navy-700 transition hover:border-brand-300 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-100"
             >
               <Bookmark size={13} aria-hidden />
               <span className="hidden sm:inline" aria-live="polite">
@@ -221,7 +221,7 @@ export function CatalogToolbar({
               onClick={restoreFilters}
               aria-label={display("Vrati sačuvane filtere", script)}
               title={display("Vrati sačuvane filtere", script)}
-              className="flex min-h-0 items-center gap-1 rounded-lg border border-navy-200 bg-white px-2 py-1 text-xs font-medium text-navy-700 transition hover:border-brand-300 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-100"
+              className="flex min-h-touch items-center gap-1 rounded-lg border border-navy-200 bg-white px-2 py-1 text-xs font-medium text-navy-700 transition hover:border-brand-300 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-100"
             >
               <RotateCcw size={13} aria-hidden />
               <span className="hidden sm:inline">{display("Moji filteri", script)}</span>
@@ -237,7 +237,7 @@ export function CatalogToolbar({
               const next = event.target.value;
               startTransition(() => router.push(href({ sort: next })));
             }}
-            className="min-h-0 rounded-lg border border-navy-200 bg-white px-2 py-1 text-xs font-medium text-navy-700 outline-none transition hover:border-brand-300 focus:border-brand-400 focus:ring-2 focus:ring-brand-500/20 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-100"
+            className="min-h-touch rounded-lg border border-navy-200 bg-white px-2 py-1 text-xs font-medium text-navy-700 outline-none transition hover:border-brand-300 focus:border-brand-400 focus:ring-2 focus:ring-brand-500/20 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-100"
           >
             {sortLabels.map((option) => (
               <option key={option.value} value={option.value}>
@@ -247,7 +247,7 @@ export function CatalogToolbar({
           </select>
 
           <details className="group/advanced relative">
-            <summary className="flex min-h-0 cursor-pointer list-none items-center gap-1 rounded-lg border border-navy-200 bg-white px-2 py-1 text-xs font-medium text-navy-700 transition hover:border-brand-300 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-100 [&::-webkit-details-marker]:hidden">
+            <summary className="flex min-h-touch cursor-pointer list-none items-center gap-1 rounded-lg border border-navy-200 bg-white px-2 py-1 text-xs font-medium text-navy-700 transition hover:border-brand-300 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-100 [&::-webkit-details-marker]:hidden">
               <SlidersHorizontal size={13} aria-hidden />
               {display("Više", script)}
             </summary>
@@ -275,10 +275,10 @@ export function CatalogToolbar({
                   {display("Jezik", script)}
                   <select name="language" defaultValue={base.language} className="input mt-1 py-2 text-sm">
                     <option value="">{display("Svi jezici", script)}</option>
-                    <option value="srpski">Srpski</option>
-                    <option value="engleski">Engleski</option>
-                    <option value="nemački">Nemački</option>
-                    <option value="francuski">Francuski</option>
+                    <option value="srpski">{display("Srpski", script)}</option>
+                    <option value="engleski">{display("Engleski", script)}</option>
+                    <option value="nemački">{display("Nemački", script)}</option>
+                    <option value="francuski">{display("Francuski", script)}</option>
                   </select>
                 </label>
               </div>
@@ -292,7 +292,7 @@ export function CatalogToolbar({
             <Link
               href="/katalog"
               aria-label={display("Obriši sve filtere", script)}
-              className="flex min-h-0 items-center gap-1 rounded-lg px-1.5 py-1 text-xs font-semibold text-brand-700 transition hover:bg-brand-50 dark:text-brand-300 dark:hover:bg-brand-500/10"
+              className="flex min-h-touch items-center gap-1 rounded-lg px-1.5 py-1 text-xs font-semibold text-brand-700 transition hover:bg-brand-50 dark:text-brand-300 dark:hover:bg-brand-500/10"
             >
               <X size={13} aria-hidden />
               {display("Obriši sve filtere", script)}
@@ -307,7 +307,7 @@ export function CatalogToolbar({
             <Link
               key={item.key}
               href={href({ [item.key]: "" } as Partial<CatalogParams>)}
-              className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-semibold text-brand-700 transition hover:bg-brand-100 dark:bg-brand-500/15 dark:text-brand-300"
+              className="inline-flex min-h-touch items-center gap-1 rounded-full bg-brand-50 px-2 text-[11px] font-semibold text-brand-700 transition hover:bg-brand-100 dark:bg-brand-500/15 dark:text-brand-300"
               aria-label={`${display("Ukloni filter", script)}: ${item.label}`}
             >
               {item.label}

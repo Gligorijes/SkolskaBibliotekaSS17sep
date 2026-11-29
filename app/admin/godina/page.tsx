@@ -1,7 +1,10 @@
+import { pageMetadata } from "@/lib/metadata";
 import Link from "next/link";
 import { requireAdminPage } from "@/lib/admin-page";
 import { display } from "@/lib/translit";
 import { YearTransition } from "@/components/year-transition";
+
+export const metadata = pageMetadata("Školska godina i prelazak");
 
 export const dynamic = "force-dynamic";
 

@@ -7,6 +7,7 @@
  * Napomena: u Next.js 16 `proxy` radi u Node.js runtime-u (edge nije podržan).
  */
 import { NextResponse, type NextRequest } from "next/server";
+import { requestIsSecure } from "@/lib/request-security";
 
 const PROTECTED_PREFIXES = [
   "/dashboard",
@@ -24,23 +25,8 @@ function nonce(): string {
   return btoa(String.fromCharCode(...bytes));
 }
 
-export function proxy(request: NextRequest) {
-  const n = nonce();
-  const requestId = request.headers.get("x-request-id") ?? crypto.randomUUID();
-  const isDev = process.env.NODE_ENV !== "production";
-
-  // `upgrade-insecure-requests` ima smisla samo kada je stranica već na HTTPS-u.
-  // Na lokalnom HTTP-u (localhost ili LAN, npr. test sa telefona) browser bi
-  // pokušao da sve podresurse podigne na https:// i stranica bi ostala bez CSS/JS.
-  const forwardedProto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
-  const isHttps = forwardedProto ? forwardedProto === "https" : request.nextUrl.protocol === "https:";
-
-  // Prosledi nonce Next.js serveru da ga ubaci u <script>/<style> tagove.
-  const requestHeaders = new Headers(request.headers);
-  requestHeaders.set("x-nonce", n);
-  requestHeaders.set("x-request-id", requestId);
-
-  const csp = [
+function cspFor(n: string, isDev: boolean, isHttps: boolean): string {
+  return [
     "default-src 'self'",
     `script-src 'self' 'nonce-${n}'${isDev ? " 'unsafe-eval'" : ""}`,
     `style-src 'self' 'nonce-${n}'`,
@@ -55,13 +41,45 @@ export function proxy(request: NextRequest) {
     "frame-ancestors 'none'",
     ...(isHttps ? ["upgrade-insecure-requests"] : []),
   ].join("; ");
+}
+
+export function proxy(request: NextRequest) {
+  const n = nonce();
+  const requestId = request.headers.get("x-request-id") ?? crypto.randomUUID();
+  const isDev = process.env.NODE_ENV !== "production";
+
+  // `upgrade-insecure-requests` ima smisla samo kada je stranica već na HTTPS-u.
+  // Na lokalnom HTTP-u (localhost ili LAN) browser bi podigao podresurse na
+  // https:// i stranica bi ostala bez CSS/JS.
+  const isHttps = requestIsSecure(request);
+  const path = request.nextUrl.pathname;
+  const csp = cspFor(n, isDev, isHttps);
+
+  // Brzi reject po Content-Length. Stvarno merenje bajtova rade API rute
+  // (`readJsonBody`), jer chunked zahtev može da izbegne ovo zaglavlje.
+  if (path.startsWith("/api/")) {
+    const contentLength = Number(request.headers.get("content-length") ?? "0");
+    const limit = path.includes("import") || path.includes("uvoz") ? 5 * 1024 * 1024 : 64 * 1024;
+    if (Number.isFinite(contentLength) && contentLength > limit) {
+      const tooLarge = Response.json({ error: "Zahtev je prevelik." }, { status: 413 });
+      tooLarge.headers.set("Content-Security-Policy", csp);
+      tooLarge.headers.set("x-request-id", requestId);
+      tooLarge.headers.set("Vary", "Cookie");
+      return tooLarge;
+    }
+  }
+
+  // Prosledi nonce Next.js serveru da ga ubaci u <script>/<style> tagove.
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set("x-nonce", n);
+  requestHeaders.set("x-request-id", requestId);
 
   const response = NextResponse.next({ request: { headers: requestHeaders } });
   response.headers.set("Content-Security-Policy", csp);
   response.headers.set("x-request-id", requestId);
+  response.headers.set("Vary", "Cookie");
 
   // Laka klijentska provera (server API rutе rade pravu proveru).
-  const path = request.nextUrl.pathname;
   if (PROTECTED_PREFIXES.some((p) => path.startsWith(p))) {
     const hasSession =
       request.cookies.has("__Host-access_token") || request.cookies.has("access_token") ||
@@ -73,6 +91,7 @@ export function proxy(request: NextRequest) {
       const redirect = NextResponse.redirect(url);
       redirect.headers.set("Content-Security-Policy", csp);
       redirect.headers.set("x-request-id", requestId);
+      redirect.headers.set("Vary", "Cookie");
       return redirect;
     }
   }

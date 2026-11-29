@@ -3,10 +3,12 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import { settings, auditLogs } from "@/db/schema";
+import { auditJson } from "@/lib/audit";
 import { DEFAULT_LOAN_RULES, parseLoanRules, type LoanRules } from "./loan-rules";
 
-/** Jedan kanonski podrazumevani domen – ostali se podešavaju u administraciji. */
+/** Kanonski domen i podrazumevani domeni – ostali se podešavaju u administraciji. */
 export const DEFAULT_EMAIL_DOMAIN = "ss17sep.edu.rs";
+export const DEFAULT_EMAIL_DOMAINS = [DEFAULT_EMAIL_DOMAIN, "skola.ss17sep.edu.rs"];
 
 /** Godina dana nakon arhiviranja – razumno za podatke maloletnih učenika. */
 export const DEFAULT_RETENTION_DAYS = 365;
@@ -41,7 +43,7 @@ export async function setSetting(key: string, value: unknown, actorId?: string) 
       action: "settings.updated",
       entityType: "settings",
       entityId: key,
-      newValue: { value } as never,
+      newValue: auditJson({ value }),
     });
   }
 }
@@ -53,17 +55,17 @@ export async function getLoanRules(): Promise<LoanRules> {
 /** Domeni dozvoljeni za Google prijavu – uvek validirani, nikad slepo povereni. */
 export async function getAllowedGoogleDomains(): Promise<string[]> {
   const parsed = domainsSchema.safeParse(
-    await getSetting("allowed_google_domains", [DEFAULT_EMAIL_DOMAIN]),
+    await getSetting("allowed_google_domains", DEFAULT_EMAIL_DOMAINS),
   );
-  return parsed.success ? parsed.data : [DEFAULT_EMAIL_DOMAIN];
+  return parsed.success ? parsed.data : DEFAULT_EMAIL_DOMAINS;
 }
 
 /** Domeni školskih mejlova za nove naloge i uvoz (stari nalozi se ne diraju). */
 export async function getAllowedEmailDomains(): Promise<string[]> {
   const parsed = domainsSchema.safeParse(
-    await getSetting("allowed_email_domains", [DEFAULT_EMAIL_DOMAIN]),
+    await getSetting("allowed_email_domains", DEFAULT_EMAIL_DOMAINS),
   );
-  return parsed.success ? parsed.data : [DEFAULT_EMAIL_DOMAIN];
+  return parsed.success ? parsed.data : DEFAULT_EMAIL_DOMAINS;
 }
 
 /** Stroga provera celog domena – `evil-ss17sep.edu.rs` ne prolazi. */
@@ -73,7 +75,7 @@ export async function isAllowedSchoolEmail(email: string): Promise<boolean> {
   return domains.includes(domain);
 }
 
-/**rok čuvanja ličnih podataka posle arhiviranja (u danima). */
+/** Rok čuvanja ličnih podataka posle arhiviranja (u danima). */
 export async function getRetentionDays(): Promise<number> {
   const parsed = retentionDaysSchema.safeParse(
     await getSetting("retention_days", DEFAULT_RETENTION_DAYS),

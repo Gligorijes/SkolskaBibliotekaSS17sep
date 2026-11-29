@@ -4,6 +4,8 @@ import { db } from "@/db";
 import { dataRequests, auditLogs } from "@/db/schema";
 import { requireAuth } from "@/lib/auth";
 import { apiError } from "@/lib/api";
+import { rateLimit, rateLimitResponse } from "@/lib/rate-limit";
+import { readJsonBody } from "@/lib/http";
 import { z } from "zod";
 
 const schema = z.object({
@@ -14,7 +16,11 @@ const schema = z.object({
 export async function POST(req: Request) {
   try {
     const user = await requireAuth();
-    const parsed = schema.safeParse(await req.json());
+    const limited = rateLimitResponse(rateLimit(`data-requests:${user.id}`, 10, 3_600_000));
+    if (limited) return limited;
+    const body = await readJsonBody(req);
+    if (!body.ok) return body.response;
+    const parsed = schema.safeParse(body.data);
     if (!parsed.success) return Response.json({ error: "Neispravan zahtev." }, { status: 400 });
     const dueAt = new Date(Date.now() + 30 * 86400000);
     const [row] = await db

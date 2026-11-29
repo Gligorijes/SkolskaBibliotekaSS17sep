@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/metadata";
 import { cookies } from "next/headers";
 import { and, eq, isNull, lt } from "drizzle-orm";
 import { db } from "@/db";
@@ -6,6 +7,8 @@ import { getCurrentUser } from "@/lib/auth";
 import { can } from "@/lib/rbac";
 import { display, type Script } from "@/lib/translit";
 import { formatDate, daysUntil } from "@/lib/dates";
+
+export const metadata = pageMetadata("Kašnjenja");
 
 export const dynamic = "force-dynamic";
 

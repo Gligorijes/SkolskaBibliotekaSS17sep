@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/metadata";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { count, desc, ilike, inArray, or } from "drizzle-orm";
@@ -10,6 +11,8 @@ import { Input, Label } from "@/components/ui/input";
 import { BookForm } from "@/components/book-form";
 import { BookManager, type ManagedBook, type ManagedCopy } from "@/components/book-manager";
 import { FondPurge } from "@/components/fond-purge";
+
+export const metadata = pageMetadata("Knjige");
 
 export const dynamic = "force-dynamic";
 

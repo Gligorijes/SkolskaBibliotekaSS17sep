@@ -1,7 +1,10 @@
+import { pageMetadata } from "@/lib/metadata";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { display, type Script } from "@/lib/translit";
 import { ForgotPasswordForm } from "@/components/password-forms";
+
+export const metadata = pageMetadata("Zaboravljena lozinka");
 
 export default async function ForgotPage() {
   const store = await cookies();

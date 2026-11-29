@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/metadata";
 import { cookies } from "next/headers";
 import { desc, eq } from "drizzle-orm";
 import { db } from "@/db";
@@ -7,6 +8,8 @@ import { display, type Script } from "@/lib/translit";
 import { formatDate, daysUntil } from "@/lib/dates";
 import Link from "next/link";
 import { RenewButton } from "@/components/renew-button";
+
+export const metadata = pageMetadata("Moje pozajmice");
 
 export const dynamic = "force-dynamic";
 

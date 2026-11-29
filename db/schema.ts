@@ -145,7 +145,10 @@ export const users = pgTable(
     profileId: uuid("profile_id").references(() => educationalProfiles.id),
     schoolYearId: uuid("school_year_id").references(() => schoolYears.id),
 
-    memberNumber: varchar("member_number", { length: 32 }).notNull(), // jedinstveni članski broj / QR
+    // Kanonski oblik: velika slova, bez `SB17SEP:` prefiksa. Funkcionalni
+    // unique indeks nad upper(member_number) se kreira migracijom 0004
+    // (izvan Drizzle snapshot-a, kao i FTS/trigram indeksi nad knjigama).
+    memberNumber: varchar("member_number", { length: 32 }).notNull(),
 
     // Bezbednost
     mustChangePassword: boolean("must_change_password").notNull().default(true),
@@ -536,6 +539,8 @@ export const emailQueue = pgTable(
     bodyHtml: text("body_html").notNull(),
     attempts: integer("attempts").notNull().default(0),
     sentAt: timestamp("sent_at", { withTimezone: true }),
+    /** Privremena oznaka da red obrađuje neki cron worker (stale se oslobađa). */
+    lockedAt: timestamp("locked_at", { withTimezone: true }),
     error: text("error"),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },

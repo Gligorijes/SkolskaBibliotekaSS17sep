@@ -1,10 +1,11 @@
+import { pageMetadata } from "@/lib/metadata";
 import { cookies } from "next/headers";
 import { BookMarked, BookOpen, ShieldCheck } from "lucide-react";
 import { display, type Script } from "@/lib/translit";
 import { LoginForm } from "@/components/login-form";
 import { getEnv } from "@/lib/env";
 
-export const metadata = { title: "Prijava" };
+export const metadata = pageMetadata("Prijava");
 
 const googleErrors: Record<string, string> = {
   google_domen: "Dozvoljeni su samo školski Google nalozi.",

@@ -50,7 +50,7 @@ export function QuickReserve({
       aria-label={`${label}: ${display("rezervacija knjige", script)}`}
       title={label}
       className={cn(
-        "grid h-9 w-9 place-items-center rounded-full border bg-white text-navy-700 shadow-card transition-colors",
+        "grid h-11 w-11 place-items-center rounded-full border bg-white text-navy-700 shadow-card transition-colors",
         "hover:border-brand-300 hover:text-brand-600 active:scale-95 disabled:opacity-70",
         "dark:border-navy-700 dark:bg-navy-900 dark:text-navy-100 dark:hover:text-brand-300",
         state === "done" && "border-emerald-300 text-emerald-600 dark:border-emerald-500/40 dark:text-emerald-300",

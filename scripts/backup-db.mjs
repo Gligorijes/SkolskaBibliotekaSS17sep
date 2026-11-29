@@ -7,7 +7,8 @@
  * Čita samo lokalni .env.local; tajne se ne ispisuju i ne commituju.
  */
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -52,7 +53,8 @@ if (!pgDump) {
   process.exit(1);
 }
 
-const stamp = new Date().toISOString().slice(0, 10);
+// Vremenska oznaka sprečava da drugi backup istog dana prepiše prvi.
+const stamp = new Date().toISOString().replace(/[:.]/g, "-");
 const output = process.argv[2]
   ? resolve(process.argv[2])
   : join(root, "backups", `backup_${stamp}.dump`);
@@ -69,4 +71,15 @@ if (result.error || result.status !== 0) {
   process.exit(1);
 }
 
+// Provera da je dump čitljiv (pg_restore --list) i SHA-256 otisak.
+const pgRestore = pgDump.replace(/pg_dump(\.exe)?$/, "pg_restore$1");
+const list = spawnSync(pgRestore, ["--list", output], { encoding: "utf8" });
+if (list.error || list.status !== 0) {
+  console.error("Rezervna kopija nije čitljiva pg_restore --list proverom.");
+  process.exit(1);
+}
+const checksum = createHash("sha256").update(readFileSync(output)).digest("hex");
+writeFileSync(`${output}.sha256`, `${checksum}  ${output}\n`);
+
 console.log(`Rezervna kopija je gotova: ${output}`);
+console.log(`SHA-256: ${checksum}`);

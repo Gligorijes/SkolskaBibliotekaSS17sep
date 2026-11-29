@@ -9,6 +9,7 @@ import { encryptField } from "@/lib/crypto";
 import { hashPassword } from "@/lib/password";
 import { generateTotpSecret, otpauthUrl } from "@/lib/totp";
 import { apiError } from "@/lib/api";
+import { requireRecentStepUp } from "@/lib/step-up";
 import { rateLimit, rateLimitResponse } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
@@ -16,6 +17,8 @@ export const runtime = "nodejs";
 export async function POST() {
   try {
     const user = await requireAuth();
+    // Enrollment sme da pokrene samo neko ko je upravo potvrdio identitet.
+    await requireRecentStepUp(user);
     const limited = rateLimitResponse(rateLimit(`2fa:setup:${user.id}`, 5, 15 * 60_000));
     if (limited) return limited;
     if (user.twoFactorEnabled) {

@@ -1,6 +1,9 @@
+import { pageMetadata } from "@/lib/metadata";
 import { cookies } from "next/headers";
 import { display, type Script } from "@/lib/translit";
 import { ResetPasswordForm, ChangePasswordForm } from "@/components/password-forms";
+
+export const metadata = pageMetadata("Promena lozinke");
 
 export default async function ChangePasswordPage({
   searchParams,

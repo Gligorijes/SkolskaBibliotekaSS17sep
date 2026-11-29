@@ -2,12 +2,14 @@
 /**
  * Service Worker za školsku biblioteku.
  * - Statički resursi (hashirani Next.js fajlovi, ikone, manifest): cache-first.
- * - Katalog: network-first, keš samo kao offline fallback poslednje posećene verzije.
+ * - HTML navigacija: uvek mreža; offline fallback je statična `/offline` stranica.
  * - API, auth i lične/dinamičke rute: uvek mreža, nikad keširano.
+ *
+ * HTML se namerno ne kešira: katalog se server-renderuje sa podacima prijavljenog
+ * korisnika, pa bi keširan odgovor na deljenom računaru mogao da prikaže tuđe ime.
  */
-const VERSION = "v2";
+const VERSION = "v3";
 const STATIC_CACHE = `sb-static-${VERSION}`;
-const PAGES_CACHE = `sb-pages-${VERSION}`;
 const OFFLINE_URL = "/offline";
 
 const PRECACHE_URLS = [
@@ -30,7 +32,7 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys()
       .then((keys) => Promise.all(
-        keys.filter((k) => ![STATIC_CACHE, PAGES_CACHE].includes(k)).map((k) => caches.delete(k)),
+        keys.filter((k) => k !== STATIC_CACHE).map((k) => caches.delete(k)),
       ))
       .then(() => self.clients.claim()),
   );
@@ -57,9 +59,9 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Samo javni katalog se kešira kao offline fallback (network-first).
-  if (request.mode === "navigate" && (url.pathname === "/katalog" || url.pathname.startsWith("/katalog/"))) {
-    event.respondWith(networkFirst(request, PAGES_CACHE));
+  // Navigacija uvek ide na mrežu. Offline prikazujemo samo statičnu stranicu.
+  if (request.mode === "navigate") {
+    event.respondWith(navigationOnly(request));
   }
 });
 
@@ -82,15 +84,10 @@ async function staleWhileRevalidate(request, cacheName) {
   return cached || network || fetch(request);
 }
 
-async function networkFirst(request, cacheName) {
-  const cache = await caches.open(cacheName);
+async function navigationOnly(request) {
   try {
-    const response = await fetch(request);
-    if (response && response.ok && response.type === "basic") cache.put(request, response.clone());
-    return response;
+    return await fetch(request);
   } catch {
-    const cached = await cache.match(request);
-    if (cached) return cached;
     const offline = await caches.match(OFFLINE_URL);
     if (offline) return offline;
     throw new Error("offline");

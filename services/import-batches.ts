@@ -1,7 +1,10 @@
 /** Poništavanje uvoza knjiga u roku od 24h (isti obrazac kao prelazak godine). */
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
-import { books, bookCopies, loans, importBatches, operationSnapshots, auditLogs, type User } from "@/db/schema";
+import {
+  books, bookCopies, loans, reservations, importBatches, operationSnapshots, auditLogs,
+  type User,
+} from "@/db/schema";
 
 type SnapshotItem =
   | { kind: "inserted"; bookId: string }
@@ -41,6 +44,21 @@ export async function undoImportBatch(actor: User, batchId: string) {
         .limit(1);
       if (blocked.length) {
         fail("Poništavanje nije moguće jer postoje povezane pozajmice za uvežene knjige.", 409);
+      }
+      // Rezervacija ne sme da nestane tiho kada se uvoz poništi.
+      const [held] = await tx
+        .select({ id: reservations.id })
+        .from(reservations)
+        .innerJoin(bookCopies, eq(reservations.copyId, bookCopies.id))
+        .where(
+          and(
+            inArray(bookCopies.bookId, insertedIds),
+            inArray(reservations.status, ["waiting", "ready"]),
+          ),
+        )
+        .limit(1);
+      if (held) {
+        fail("Poništavanje nije moguće jer uvezene knjige imaju aktivne rezervacije.", 409);
       }
       await tx.delete(books).where(inArray(books.id, insertedIds));
     }

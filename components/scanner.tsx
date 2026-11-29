@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { BrowserMultiFormatReader, type IScannerControls } from "@zxing/browser";
+import type { IScannerControls } from "@zxing/browser";
 import { Button } from "./ui/button";
 import { Input, Label } from "./ui/input";
 import { display, type Script } from "@/lib/translit";
@@ -27,10 +27,12 @@ export function Scanner({
   // ID mora biti jedinstven jer na panelu ima više skenera istovremeno.
   const inputId = useId();
   const videoRef = useRef<HTMLVideoElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const controlsRef = useRef<IScannerControls | null>(null);
   const [active, setActive] = useState(false);
   const [manual, setManual] = useState("");
   const [error, setError] = useState("");
+  const [announcement, setAnnouncement] = useState("");
 
   useEffect(() => {
     return () => controlsRef.current?.stop();
@@ -39,6 +41,8 @@ export function Scanner({
   async function start() {
     setError("");
     try {
+      // ZXing se učitava samo kada korisnik zaista pokrene kameru.
+      const { BrowserMultiFormatReader } = await import("@zxing/browser");
       const reader = new BrowserMultiFormatReader();
       const devices = await BrowserMultiFormatReader.listVideoInputDevices();
       const back = devices.find((d) => d.label.toLowerCase().includes("back")) ?? devices[0];
@@ -47,6 +51,8 @@ export function Scanner({
         videoRef.current!,
         (result) => {
           if (result) {
+            setAnnouncement(display("Kôd je očitan.", script));
+            inputRef.current?.focus();
             onScan(result.getText());
             stop();
           }
@@ -68,7 +74,7 @@ export function Scanner({
     <div className="card space-y-3 p-4">
       <Label htmlFor={inputId}>{display(label, script)}</Label>
       <div className={`relative ${active ? "" : "hidden"}`}>
-        <video ref={videoRef} className="w-full rounded-lg bg-black" playsInline muted aria-label="Prikaz kamere" />
+        <video ref={videoRef} className="w-full rounded-lg bg-black" playsInline muted aria-label={display("Prikaz kamere", script)} />
         <div className="pointer-events-none absolute inset-0 rounded-lg border-2 border-gold-400" />
       </div>
       <div className="flex flex-wrap gap-2">
@@ -87,6 +93,7 @@ export function Scanner({
         className="flex gap-2"
       >
         <Input
+          ref={inputRef}
           id={inputId}
           value={manual}
           disabled={disabled}
@@ -97,6 +104,7 @@ export function Scanner({
         />
         <Button type="submit" disabled={disabled}>{display("Potvrdi", script)}</Button>
       </form>
+      <p aria-live="polite" className="sr-only">{announcement}</p>
       {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
     </div>
   );

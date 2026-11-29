@@ -1,7 +1,10 @@
+import { pageMetadata } from "@/lib/metadata";
 import Link from "next/link";
 import { requireAdminPage } from "@/lib/admin-page";
 import { display } from "@/lib/translit";
 import { SettingsPanel } from "@/components/settings-panel";
+
+export const metadata = pageMetadata("Podešavanja i pravila");
 
 export const dynamic = "force-dynamic";
 

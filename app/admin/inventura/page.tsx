@@ -1,7 +1,10 @@
+import { pageMetadata } from "@/lib/metadata";
 import Link from "next/link";
 import { requireAdminPage } from "@/lib/admin-page";
 import { display } from "@/lib/translit";
 import { InventoryPanel } from "@/components/inventory-panel";
+
+export const metadata = pageMetadata("Inventura");
 
 export const dynamic = "force-dynamic";
 

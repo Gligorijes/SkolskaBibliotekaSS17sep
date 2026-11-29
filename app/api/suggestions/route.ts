@@ -5,11 +5,17 @@ import { purchaseSuggestions } from "@/db/schema";
 import { requireAuth } from "@/lib/auth";
 import { apiError } from "@/lib/api";
 import { suggestionSchema } from "@/lib/validation";
+import { rateLimit, rateLimitResponse } from "@/lib/rate-limit";
+import { readJsonBody } from "@/lib/http";
 
 export async function POST(req: Request) {
   try {
     const user = await requireAuth();
-    const parsed = suggestionSchema.safeParse(await req.json());
+    const limited = rateLimitResponse(rateLimit(`suggestions:${user.id}`, 10, 3_600_000));
+    if (limited) return limited;
+    const body = await readJsonBody(req);
+    if (!body.ok) return body.response;
+    const parsed = suggestionSchema.safeParse(body.data);
     if (!parsed.success) return Response.json({ error: "Proveri unete podatke." }, { status: 400 });
     const [row] = await db
       .insert(purchaseSuggestions)

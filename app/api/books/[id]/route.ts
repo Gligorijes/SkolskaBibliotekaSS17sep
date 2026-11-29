@@ -9,6 +9,7 @@ import { searchKey } from "@/lib/translit";
 import { hashIp } from "@/lib/crypto";
 import { clientIp } from "@/lib/client-ip";
 import { safeExternalUrl, stripHtml } from "@/lib/sanitize";
+import { auditJson } from "@/lib/audit";
 
 export const runtime = "nodejs";
 
@@ -71,8 +72,8 @@ export async function PATCH(req: Request, { params }: Ctx) {
       action: "book.updated",
       entityType: "book",
       entityId: id,
-      oldValue: existing as never,
-      newValue: updated as never,
+      oldValue: auditJson(existing),
+      newValue: auditJson(updated),
       ipHash: hashIp(xf),
     });
     return Response.json(updated);
@@ -104,7 +105,7 @@ export async function DELETE(req: Request, { params }: Ctx) {
       action: "book.discarded",
       entityType: "book",
       entityId: id,
-      newValue: { reason } as never,
+      newValue: auditJson({ reason }),
       ipHash: hashIp(xf),
     });
     return Response.json({ ok: true });

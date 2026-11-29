@@ -7,6 +7,7 @@ import { StepUpPrompt } from "@/components/step-up-prompt";
 import { BookForm, type BookFormValues } from "@/components/book-form";
 import { useStepUpRequest } from "@/lib/use-step-up";
 import { display, type Script } from "@/lib/translit";
+import { statusLabel } from "@/lib/i18n";
 
 export interface ManagedCopy {
   id: string;
@@ -22,12 +23,7 @@ export interface ManagedBook {
 }
 
 const STATUSES = [
-  ["available", "Dostupna"],
-  ["loaned", "Pozajmljena"],
-  ["reserved", "Rezervisana"],
-  ["repair", "Na popravci"],
-  ["lost", "Izgubljena"],
-  ["discarded", "Otpisana"],
+  "available", "loaned", "reserved", "repair", "lost", "discarded",
 ] as const;
 
 function newCopyDraft() {
@@ -42,7 +38,7 @@ function newCopyDraft() {
 export function BookManager({ items, script }: { items: ManagedBook[]; script: Script }) {
   const { request, challenge, confirm, cancel, busy, error } = useStepUpRequest();
   const [open, setOpen] = useState<string | null>(null);
-  const [draft, setDraft] = useState(newCopyDraft);
+  const [draft, setDraft] = useState({ inventoryNumber: "", barcode: "", note: "" });
   const [localError, setLocalError] = useState("");
 
   function close() {
@@ -184,10 +180,10 @@ export function BookManager({ items, script }: { items: ManagedBook[]; script: S
                           <select
                             value={copy.status}
                             onChange={(e) => changeStatus(copy.id, e.target.value)}
-                            className="rounded-lg border border-navy-200 bg-white px-2 py-1 text-xs text-navy-700 outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-100"
+                            className="min-h-touch rounded-lg border border-navy-200 bg-white px-2 text-xs text-navy-700 outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-100"
                           >
-                            {STATUSES.map(([value, label]) => (
-                              <option key={value} value={value}>{display(label, script)}</option>
+                            {STATUSES.map((value) => (
+                              <option key={value} value={value}>{statusLabel(value, script)}</option>
                             ))}
                           </select>
                         </label>

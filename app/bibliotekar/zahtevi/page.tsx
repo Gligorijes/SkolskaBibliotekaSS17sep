@@ -1,9 +1,12 @@
+import { pageMetadata } from "@/lib/metadata";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { ClipboardCheck } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
 import { display, type Script } from "@/lib/translit";
 import { ProfileRequestsManager } from "@/components/profile-requests-manager";
+
+export const metadata = pageMetadata("Zahtevi za izmenu podataka");
 
 export const dynamic = "force-dynamic";
 

@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/metadata";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { and, asc, count, desc, eq, exists, ilike, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
@@ -10,6 +11,8 @@ import { BookCard } from "@/components/book-card";
 import { CatalogToolbar } from "@/components/catalog-toolbar";
 import { EmptyState } from "@/components/empty-state";
 import { getCurrentUser } from "@/lib/auth";
+
+export const metadata = pageMetadata("Katalog");
 
 export const dynamic = "force-dynamic";
 

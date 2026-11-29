@@ -5,7 +5,7 @@
  * - sadržaj šablona dolazi iz baze (admin može da ih uredi)
  */
 import nodemailer, { type Transporter } from "nodemailer";
-import { and, eq, gte, isNull, asc, lt } from "drizzle-orm";
+import { and, eq, gte, inArray, isNull, or, asc, lt } from "drizzle-orm";
 import { db } from "@/db";
 import { emailQueue, emailTemplates } from "@/db/schema";
 import { getEnv } from "@/lib/env";
@@ -62,25 +62,42 @@ function escapeHtml(value: string): string {
     .replace(/'/g, "&#039;");
 }
 
-/** Prozira red mejlova (poziva se iz cron job-a). */
+/** Koliko dugo se zaglavljeni (stale) claim sme zadržati pre ponovnog slanja. */
+const CLAIM_STALE_MS = 10 * 60_000;
+
+/**
+ * Prozira red mejlova (poziva se iz cron job-a).
+ * Redovi se preuzimaju atomarnim `UPDATE ... WHERE locked_at IS NULL` u
+ * transakciji sa `SKIP LOCKED`, tako da dva istovremena workera ne šalju
+ * istu poruku dvaput. Ako worker pukne, claim ističe posle 10 minuta.
+ */
 export async function processEmailQueue(batchSize = 20) {
   const env = getEnv();
   const transport = getTransporter();
-  const rows = await db
-    .select()
-    .from(emailQueue)
-    .where(isNull(emailQueue.sentAt))
-    .orderBy(asc(emailQueue.createdAt))
-    .limit(batchSize);
+  const now = new Date();
+  const staleBefore = new Date(now.getTime() - CLAIM_STALE_MS);
+  const claimable = and(
+    isNull(emailQueue.sentAt),
+    lt(emailQueue.attempts, 5),
+    or(isNull(emailQueue.lockedAt), lt(emailQueue.lockedAt, staleBefore)),
+  );
+  const rows = await db.transaction(async (tx) => {
+    const candidates = await tx
+      .select({ id: emailQueue.id })
+      .from(emailQueue)
+      .where(claimable)
+      .orderBy(asc(emailQueue.createdAt))
+      .limit(batchSize)
+      .for("update", { skipLocked: true });
+    if (!candidates.length) return [];
+    return tx
+      .update(emailQueue)
+      .set({ lockedAt: now })
+      .where(and(inArray(emailQueue.id, candidates.map((r) => r.id)), claimable))
+      .returning();
+  });
 
   for (const row of rows) {
-    if (row.attempts >= 5) {
-      await db
-        .update(emailQueue)
-        .set({ error: "Previše neuspešnih pokušaja." })
-        .where(eq(emailQueue.id, row.id));
-      continue;
-    }
     try {
       if (!transport) {
         if (env.NODE_ENV !== "production") {
@@ -96,11 +113,18 @@ export async function processEmailQueue(batchSize = 20) {
           html: row.bodyHtml,
         });
       }
-      await db.update(emailQueue).set({ sentAt: new Date() }).where(eq(emailQueue.id, row.id));
+      await db
+        .update(emailQueue)
+        .set({ sentAt: new Date(), lockedAt: null, error: null })
+        .where(eq(emailQueue.id, row.id));
     } catch (error) {
       await db
         .update(emailQueue)
-        .set({ attempts: row.attempts + 1, error: String(error).slice(0, 500) })
+        .set({
+          attempts: row.attempts + 1,
+          error: String(error).slice(0, 500),
+          lockedAt: null,
+        })
         .where(eq(emailQueue.id, row.id));
     }
   }

@@ -4,29 +4,37 @@
  *
  * Zaštita: cron rutu zove samo server sa ispravnim CRON_SECRET (Bearer token).
  */
-import { and, eq, isNull, lt, lte, ne, or, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, lt, lte, ne, sql } from "drizzle-orm";
 import { db } from "@/db";
+import { getPrivilegedDb } from "@/db/privileged";
 import {
   loans,
   reservations,
-  bookCopies,
   users,
   educationalProfiles,
   loginAttempts,
   sessions,
   passwordResetTokens,
   operationSnapshots,
+  dataRequests,
+  profileChangeRequests,
+  emailQueue,
   auditLogs,
 } from "@/db/schema";
 import {
   processEmailQueue, pruneEmailQueue, sendLoanReminder, sendOverdueNotice,
   sendGraduateReminder, hasRecentEmail,
 } from "./mail";
-import { notifyNextReservation } from "./loans";
+import { notifyNextReservation, releaseHeldCopy } from "./loans";
 import { archiveGraduates } from "./year-transition";
 import { getRetentionDays } from "./settings";
 
 const DAY = 86_400_000;
+
+/** Jedan autoritativni režim čuvanja (vidi politiku privatnosti). */
+export const AUDIT_RETENTION_DAYS = 730; // 24 meseca
+export const RESERVATION_RETENTION_DAYS = 365; // 12 meseci
+export const EMAIL_QUEUE_RETENTION_DAYS = 90;
 
 export interface JobResult {
   job: string;
@@ -133,7 +141,8 @@ export async function expireReservations(now = new Date()): Promise<JobResult> {
         isNull(reservations.cancelledAt),
         lte(reservations.expiresAt, now),
       ),
-    );
+    )
+    .for("update");
   if (stale.length === 0) return { job: "reservation_expiry", processed: 0 };
 
   const expiredBookIds = new Set<string>();
@@ -146,10 +155,7 @@ export async function expireReservations(now = new Date()): Promise<JobResult> {
         .returning({ id: reservations.id });
       if (!updated) continue;
       if (reservation.copyId) {
-        await tx
-          .update(bookCopies)
-          .set({ status: "available" })
-          .where(eq(bookCopies.id, reservation.copyId));
+        await releaseHeldCopy(tx, reservation.copyId, reservation.id);
       }
       expiredBookIds.add(reservation.bookId);
     }
@@ -172,7 +178,7 @@ export async function anonymizeExpiredUsers(
   const days = retentionDays ?? (await getRetentionDays());
   const cutoff = new Date(now.getTime() - days * DAY);
   const rows = await db
-    .select({ id: users.id })
+    .select({ id: users.id, email: users.email })
     .from(users)
     .where(
       and(
@@ -185,35 +191,38 @@ export async function anonymizeExpiredUsers(
     );
   for (const row of rows) {
     const anon = `anon-${row.id.slice(0, 8)}`;
-    await db
-      .update(users)
-      .set({
-        email: `${anon}@anon.local`,
-        firstName: "Anonimizovan",
-        lastName: "korisnik",
-        memberNumber: `ANON-${row.id.slice(0, 8)}`,
-        passwordHash: null,
-        googleSubject: null,
-        twoFactorSecret: null,
-        newBookEmailConsent: false,
-        accountStatus: "anonymized",
-        anonymizedAt: now,
-      })
-      .where(eq(users.id, row.id));
+    // Audit log je append-only i aplikaciona rola nema UPDATE/DELETE nad njim.
+    // PII se zato ne uklanja naknadno iz zapisa, već se ne upisuje niti čuva
+    // u zavisnim tabelama koje su dostupne aplikaciji.
+    await db.transaction(async (tx) => {
+      await tx
+        .update(users)
+        .set({
+          email: `${anon}@anon.local`,
+          firstName: "Anonimizovan",
+          lastName: "korisnik",
+          memberNumber: `ANON-${row.id.slice(0, 8)}`,
+          passwordHash: null,
+          googleSubject: null,
+          twoFactorSecret: null,
+          newBookEmailConsent: false,
+          accountStatus: "anonymized",
+          anonymizedAt: now,
+        })
+        .where(eq(users.id, row.id));
 
-    // Append-only audit: ne brišemo zapise, već iz njih uklanjamo lične podatke.
-    await db
-      .update(auditLogs)
-      .set({
-        oldValue: null,
-        newValue: null,
-      })
-      .where(
-        or(
-          eq(auditLogs.actorId, row.id),
-          and(eq(auditLogs.entityType, "user"), eq(auditLogs.entityId, row.id)),
-        ),
-      );
+      await tx
+        .update(dataRequests)
+        .set({ detail: null })
+        .where(eq(dataRequests.userId, row.id));
+      await tx
+        .update(profileChangeRequests)
+        .set({ changes: {} as never, note: null })
+        .where(eq(profileChangeRequests.userId, row.id));
+      await tx
+        .delete(emailQueue)
+        .where(and(eq(emailQueue.toEmail, row.email), isNull(emailQueue.sentAt)));
+    });
   }
   return { job: "anonymize_users", processed: rows.length };
 }
@@ -225,6 +234,42 @@ export async function pruneExpiredRecords(now = new Date()): Promise<JobResult> 
   await db.delete(loginAttempts).where(lt(loginAttempts.createdAt, new Date(now.getTime() - 30 * DAY)));
   await db.delete(operationSnapshots).where(lt(operationSnapshots.expiresAt, now));
   return { job: "prune_expired", processed: 0, detail: "Istekli tokeni, sesije i snapshot-i su obrisani." };
+}
+
+/** Zatvorene rezervacije se brišu posle 12 meseci (lični podaci u redu čekanja). */
+export async function pruneReservations(now = new Date()): Promise<JobResult> {
+  const cutoff = new Date(now.getTime() - RESERVATION_RETENTION_DAYS * DAY);
+  const deleted = await db
+    .delete(reservations)
+    .where(
+      and(
+        inArray(reservations.status, ["fulfilled", "expired", "cancelled"]),
+        lt(reservations.createdAt, cutoff),
+      ),
+    )
+    .returning({ id: reservations.id });
+  return { job: "reservation_prune", processed: deleted.length };
+}
+
+/**
+ * Audit log se briše posle 24 meseca, ali isključivo privilegovanom rolom.
+ * `sb_app` nema pravo brisanja – to je deo zaštite append-only evidencije.
+ */
+export async function pruneAuditLogs(now = new Date()): Promise<JobResult> {
+  const maintenanceDb = getPrivilegedDb();
+  if (!maintenanceDb) {
+    return {
+      job: "audit_prune",
+      processed: 0,
+      detail: "Preskočeno: DATABASE_URL_MIGRATIONS nije podešen.",
+    };
+  }
+  const cutoff = new Date(now.getTime() - AUDIT_RETENTION_DAYS * DAY);
+  const deleted = await maintenanceDb
+    .delete(auditLogs)
+    .where(lt(auditLogs.createdAt, cutoff))
+    .returning({ id: auditLogs.id });
+  return { job: "audit_prune", processed: deleted.length };
 }
 
 /** Svi jobovi u jednom pozivu (cron svakih 15 minuta / dnevno za retenciju). */
@@ -239,6 +284,8 @@ export async function runAllJobs(options: { retentionDays?: number } = {}): Prom
   await pruneEmailQueue();
   results.push({ job: "email_prune", processed: 0, detail: "Stari mejlovi su obrisani." });
   results.push(await pruneExpiredRecords());
+  results.push(await pruneReservations());
+  results.push(await pruneAuditLogs());
   results.push(await anonymizeExpiredUsers(options.retentionDays));
   return results;
 }

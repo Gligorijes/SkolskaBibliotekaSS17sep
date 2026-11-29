@@ -4,7 +4,7 @@
  * transakciji, uz zaključavanje redova, da se ne može izdati isti primerak
  * dvaput niti produžiti već vraćena pozajmica.
  */
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
   users, bookCopies, books, loans, reservations, auditLogs,
@@ -14,6 +14,7 @@ import { borrowBlockReason, computeDueDate, isOverdue, renewedDueDate, canRenew 
 import { getLoanRules } from "./settings";
 import { sendReservationReady } from "./mail";
 import { normalizeMemberCode } from "@/lib/member-code";
+import { addSchoolDays } from "@/lib/dates";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -45,49 +46,90 @@ async function promoteReservation(
     .innerJoin(books, eq(reservations.bookId, books.id))
     .where(and(eq(reservations.bookId, bookId), eq(reservations.status, "waiting")))
     .orderBy(reservations.reservedAt)
-    .limit(1);
+    .limit(10)
+    .for("update");
   if (!waiting.length) return null;
 
-  const { reservation, user, book } = waiting[0];
-  const preferred = preferredCopyId
-    ? sql`case when ${bookCopies.id} = ${preferredCopyId} then 0 else 1 end`
-    : sql`0`;
+  for (const { reservation, user, book } of waiting) {
+    const preferred = preferredCopyId
+      ? sql`case when ${bookCopies.id} = ${preferredCopyId} then 0 else 1 end`
+      : sql`0`;
+    // SKIP LOCKED: paralelni return-i ne čekaju jedni na druge i ne promovišu
+    // isti primerak dvaput.
+    const [copy] = await tx
+      .select({ id: bookCopies.id })
+      .from(bookCopies)
+      .where(and(eq(bookCopies.bookId, bookId), eq(bookCopies.status, "available")))
+      .orderBy(preferred, bookCopies.createdAt)
+      .limit(1)
+      .for("update", { skipLocked: true });
+    if (!copy) break;
+
+    const [held] = await tx
+      .update(bookCopies)
+      .set({ status: "reserved" })
+      .where(and(eq(bookCopies.id, copy.id), eq(bookCopies.status, "available")))
+      .returning({ id: bookCopies.id });
+    if (!held) continue;
+
+    const readyAt = new Date();
+    const expiresAt = addSchoolDays(readyAt, rules.reservationPickupDays);
+    const [promoted] = await tx
+      .update(reservations)
+      .set({ status: "ready", readyAt, expiresAt, copyId: copy.id })
+      .where(and(eq(reservations.id, reservation.id), eq(reservations.status, "waiting")))
+      .returning({ id: reservations.id });
+    if (!promoted) {
+      await tx
+        .update(bookCopies)
+        .set({ status: "available" })
+        .where(and(eq(bookCopies.id, copy.id), eq(bookCopies.status, "reserved")));
+      continue;
+    }
+
+    return {
+      email: user.email,
+      name: `${user.firstName} ${user.lastName}`,
+      title: book.title,
+    };
+  }
+  return null;
+}
+
+/**
+ * Oslobađa primerak koji je držala rezervacija. Koristi se pri isteku,
+ * otkazivanju i ručnoj promeni statusa – uvek uslovno (`reserved`) i pod
+ * zaključavanjem reda.
+ */
+export async function releaseHeldCopy(
+  tx: Tx,
+  copyId: string,
+  reservationId?: string,
+): Promise<boolean> {
   const [copy] = await tx
-    .select({ id: bookCopies.id })
+    .select()
     .from(bookCopies)
-    .where(and(eq(bookCopies.bookId, bookId), eq(bookCopies.status, "available")))
-    .orderBy(preferred, bookCopies.createdAt)
+    .where(eq(bookCopies.id, copyId))
     .limit(1)
     .for("update");
-  if (!copy) return null;
+  if (!copy || copy.status !== "reserved") return false;
 
-  const [held] = await tx
-    .update(bookCopies)
-    .set({ status: "reserved" })
-    .where(and(eq(bookCopies.id, copy.id), eq(bookCopies.status, "available")))
-    .returning({ id: bookCopies.id });
-  if (!held) return null;
-
-  const readyAt = new Date();
-  const expiresAt = new Date(readyAt.getTime() + rules.reservationPickupDays * 86_400_000);
-  const [promoted] = await tx
-    .update(reservations)
-    .set({ status: "ready", readyAt, expiresAt, copyId: copy.id })
-    .where(and(eq(reservations.id, reservation.id), eq(reservations.status, "waiting")))
-    .returning({ id: reservations.id });
-  if (!promoted) {
-    await tx
-      .update(bookCopies)
-      .set({ status: "available" })
-      .where(eq(bookCopies.id, copy.id));
-    return null;
+  if (reservationId) {
+    const [reservation] = await tx
+      .select()
+      .from(reservations)
+      .where(eq(reservations.id, reservationId))
+      .limit(1)
+      .for("update");
+    if (!reservation || reservation.copyId !== copyId) return false;
   }
 
-  return {
-    email: user.email,
-    name: `${user.firstName} ${user.lastName}`,
-    title: book.title,
-  };
+  const [released] = await tx
+    .update(bookCopies)
+    .set({ status: "available" })
+    .where(and(eq(bookCopies.id, copyId), eq(bookCopies.status, "reserved")))
+    .returning({ id: bookCopies.id });
+  return Boolean(released);
 }
 
 /** Izdavanje knjige: skenirana članska kartica + barkod primerka. */
@@ -104,7 +146,7 @@ export async function issueLoan(
     const [borrower] = await tx
       .select()
       .from(users)
-      .where(sql`upper(${users.memberNumber}) = ${code}`)
+      .where(eq(users.memberNumber, code))
       .limit(1)
       .for("update");
     if (!borrower) throw new LoanError("Članska kartica nije pronađena.", 404);
@@ -113,6 +155,7 @@ export async function issueLoan(
       throw new LoanError("Član nije aktivan za nove pozajmice.", 403);
     }
 
+    const now = new Date();
     const [copy] = await tx
       .select()
       .from(bookCopies)
@@ -120,15 +163,9 @@ export async function issueLoan(
       .limit(1)
       .for("update");
     if (!copy) throw new LoanError("Primerak sa tim barkodom ne postoji.", 404);
-    if (copy.status !== "available") throw new LoanError("Primerak nije dostupan za pozajmicu.", 409);
 
-    const active = await tx
-      .select()
-      .from(loans)
-      .where(and(eq(loans.userId, borrower.id), isNull(loans.returnedAt)));
-    const block = borrowBlockReason(borrower.role, active, rules);
-    if (block) throw new LoanError(block, 409);
-
+    // Rezervisani primerak sme da preuzme samo član čija je rezervacija
+    // promovisana u `ready` za tačno taj primerak i koja nije istekla.
     const [ownReservation] = await tx
       .select()
       .from(reservations)
@@ -139,17 +176,34 @@ export async function issueLoan(
           eq(reservations.status, "ready"),
         ),
       )
-      .limit(1);
+      .limit(1)
+      .for("update");
+    const holdIsValid =
+      ownReservation?.expiresAt != null &&
+      ownReservation.expiresAt > now &&
+      ownReservation.copyId === copy.id;
     if (
-      ownReservation?.copyId &&
-      ownReservation.expiresAt &&
-      ownReservation.expiresAt > new Date() &&
+      ownReservation?.expiresAt &&
+      ownReservation.expiresAt > now &&
       ownReservation.copyId !== copy.id
     ) {
       throw new LoanError("Ovaj primerak nije rezervisan za vas.", 409);
     }
+    if (copy.status === "reserved" && !holdIsValid) {
+      throw new LoanError("Primerak nije rezervisan za vas.", 409);
+    }
+    if (copy.status !== "available" && copy.status !== "reserved") {
+      throw new LoanError("Primerak nije dostupan za pozajmicu.", 409);
+    }
 
-    const now = new Date();
+    const active = await tx
+      .select()
+      .from(loans)
+      .where(and(eq(loans.userId, borrower.id), isNull(loans.returnedAt)));
+    const block = borrowBlockReason(borrower.role, active, rules);
+    if (block) throw new LoanError(block, 409);
+    const fulfillReservation = Boolean(ownReservation && holdIsValid);
+
     const dueAt = computeDueDate(now, borrower.role, rules);
     const [loan] = await tx
       .insert(loans)
@@ -165,15 +219,22 @@ export async function issueLoan(
     const [updated] = await tx
       .update(bookCopies)
       .set({ status: "loaned" })
-      .where(and(eq(bookCopies.id, copy.id), eq(bookCopies.status, "available")))
+      .where(
+        and(
+          eq(bookCopies.id, copy.id),
+          inArray(bookCopies.status, ["available", "reserved"]),
+        ),
+      )
       .returning({ id: bookCopies.id });
     if (!updated) throw new LoanError("Primerak je upravo izdat drugom članu. Skenirajte ponovo.", 409);
 
-    if (ownReservation) {
-      await tx
+    if (fulfillReservation && ownReservation) {
+      const [fulfilled] = await tx
         .update(reservations)
         .set({ status: "fulfilled", fulfilledAt: now })
-        .where(eq(reservations.id, ownReservation.id));
+        .where(and(eq(reservations.id, ownReservation.id), eq(reservations.status, "ready")))
+        .returning({ id: reservations.id });
+      if (!fulfilled) throw new LoanError("Rezervacija se promenila. Skenirajte ponovo.", 409);
     }
 
     await tx.insert(auditLogs).values({

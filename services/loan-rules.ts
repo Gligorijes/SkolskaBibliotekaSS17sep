@@ -2,6 +2,8 @@
  * Čista poslovna logika pozajmica (bez baze) – lako testirati pravila.
  * Sve vrednosti dolaze iz admin podešavanja; podrazumevane su ispod.
  */
+import { z } from "zod";
+import { addSchoolDays } from "@/lib/dates";
 import type { Loan, Role } from "@/db/schema";
 
 export interface LoanRules {
@@ -26,9 +28,29 @@ export const DEFAULT_LOAN_RULES: LoanRules = {
   reservationPickupDays: 3,
 };
 
+/**
+ * Stroga provera svih polja. Neočekivani ključevi se odbacuju, a vrednosti
+ * moraju biti u razumnim granicama – admin greška ovde ne sme da isključi
+ * ograničenja pozajmica za cele škole.
+ */
+export const loanRulesSchema = z
+  .object({
+    studentDays: z.number().int().min(1).max(90),
+    studentMaxBooks: z.number().int().min(1).max(20),
+    teacherDays: z.number().int().min(1).max(180),
+    teacherMaxBooks: z.number().int().min(1).max(50),
+    maxRenewals: z.number().int().min(0).max(5),
+    renewalDays: z.number().int().min(1).max(90),
+    blockIfOverdue: z.boolean(),
+    reservationPickupDays: z.number().int().min(1).max(30),
+  })
+  .partial()
+  .strict();
+
 export function parseLoanRules(value: unknown): LoanRules {
-  if (!value || typeof value !== "object") return DEFAULT_LOAN_RULES;
-  return { ...DEFAULT_LOAN_RULES, ...(value as Partial<LoanRules>) };
+  const parsed = loanRulesSchema.safeParse(value);
+  if (!parsed.success) return DEFAULT_LOAN_RULES;
+  return { ...DEFAULT_LOAN_RULES, ...parsed.data };
 }
 
 /** Koliko knjiga korisnik sme istovremeno da ima. */
@@ -43,7 +65,7 @@ export function loanDaysForRole(role: Role, rules: LoanRules): number {
 
 /** Računa datum isteka od datuma pozajmice. */
 export function computeDueDate(loanedAt: Date, role: Role, rules: LoanRules): Date {
-  return new Date(loanedAt.getTime() + loanDaysForRole(role, rules) * 86400000);
+  return addSchoolDays(loanedAt, loanDaysForRole(role, rules));
 }
 
 /** Da li je pozajmica u kašnjenju. */
@@ -79,7 +101,7 @@ export function canRenew(loan: Pick<Loan, "renewalCount" | "returnedAt" | "dueAt
 
 /** Novi datum isteka nakon produženja. */
 export function renewedDueDate(loan: Pick<Loan, "dueAt">, rules: LoanRules): Date {
-  return new Date(loan.dueAt.getTime() + rules.renewalDays * 86400000);
+  return addSchoolDays(loan.dueAt, rules.renewalDays);
 }
 
 /** Redosled rezervacija: najstarija koja čeka je prva. */

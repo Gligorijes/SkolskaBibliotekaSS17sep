@@ -4,11 +4,12 @@
  *
  * Primer (crontab): svakih 15 minuta, plus dnevno u 2h za retenciju.
  *   curl -fsS -H "Authorization: Bearer $CRON_SECRET" https://domen/api/cron
- *   curl -fsS -H "Authorization: Bearer $CRON_SECRET" "https://domen/api/cron?retentionDays=1825"
+ *   curl -fsS -H "Authorization: Bearer $CRON_SECRET" "https://domen/api/cron?retentionDays=365"
  */
 import { timingSafeEqual } from "node:crypto";
 import { getEnv } from "@/lib/env";
 import { runAllJobs } from "@/services/jobs";
+import { retentionDaysSchema } from "@/services/settings";
 import { apiError } from "@/lib/api";
 
 export const runtime = "nodejs";
@@ -32,8 +33,15 @@ export async function GET(req: Request) {
     }
     const url = new URL(req.url);
     const retentionParam = url.searchParams.get("retentionDays");
-    const retentionDays = retentionParam ? Math.max(365, Number(retentionParam) || 1825) : undefined;
-    const results = await runAllJobs(retentionDays ? { retentionDays } : {});
+    let options: { retentionDays: number } | undefined;
+    if (retentionParam !== null) {
+      const parsed = retentionDaysSchema.safeParse(Number(retentionParam));
+      if (!parsed.success) {
+        return Response.json({ error: "Neispravan rok čuvanja." }, { status: 400 });
+      }
+      options = { retentionDays: parsed.data };
+    }
+    const results = await runAllJobs(options);
     return Response.json({ ok: true, results, ranAt: new Date().toISOString() });
   } catch (error) {
     return apiError(error);

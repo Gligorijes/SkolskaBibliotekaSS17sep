@@ -310,8 +310,8 @@ async function main() {
         reservationPickupDays: 3,
       },
     },
-    { key: "allowed_google_domains", value: ["ss17sep.edu.rs"] },
-    { key: "allowed_email_domains", value: ["ss17sep.edu.rs"] },
+    { key: "allowed_google_domains", value: ["ss17sep.edu.rs", "skola.ss17sep.edu.rs"] },
+    { key: "allowed_email_domains", value: ["ss17sep.edu.rs", "skola.ss17sep.edu.rs"] },
     {
       key: "library_hours",
       value: { ponedeljak: "08:00-15:00", utorak: "08:00-15:00", sreda: "08:00-15:00", cetvrtak: "08:00-15:00", petak: "08:00-14:00", subota: "Zatvoreno", nedelja: "Zatvoreno" },

@@ -165,8 +165,11 @@ async function parseRows(
     trim: true,
     bom: true,
     relax_column_count: true,
-    to_line: MAX_IMPORT_ROWS + 1,
+    // Čitamo jedan red više da bismo otkrili (ne samo tiho presekli) fajl
+    // koji prelazi limit.
+    to_line: MAX_IMPORT_ROWS + 2,
   }) as Array<Record<string, unknown>>;
+  if (records.length > MAX_IMPORT_ROWS) throw rowLimitError();
   const seen = new Set<string>();
   const headers: ImportHeader[] = originals
     .map((label) => ({ key: normalizeHeader(label), label }))

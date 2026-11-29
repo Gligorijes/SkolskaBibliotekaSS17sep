@@ -7,27 +7,30 @@ import { hashIp, legacyTokenHash, tokenHash } from "@/lib/crypto";
 import { clientIp } from "@/lib/client-ip";
 import { hashPassword } from "@/lib/password";
 import { dbRateLimit, rateLimit, rateLimitResponse } from "@/lib/rate-limit";
+import { readJsonBody } from "@/lib/http";
 
 export async function POST(req: Request) {
   const xf = clientIp(req);
   const limited = rateLimitResponse(rateLimit(`reset:ip:${hashIp(xf)}`, 10, 15 * 60_000));
   if (limited) return limited;
+  // DB evidencija radi i na više instanci; ključ je heš IP adrese, ne token.
+  const dbLimited = await dbRateLimit(`reset:ip:${hashIp(xf)}`, 10, 15 * 60_000);
+  if (!dbLimited.ok) {
+    return Response.json(
+      { error: "Previše pokušaja. Sačekaj malo pa zatraži novi link." },
+      { status: 429, headers: { "Retry-After": String(dbLimited.retryAfter) } },
+    );
+  }
 
   try {
-    const body = await req.json();
-    const parsed = resetPasswordSchema.safeParse(body);
+    const body = await readJsonBody(req);
+    if (!body.ok) return body.response;
+    const parsed = resetPasswordSchema.safeParse(body.data);
     if (!parsed.success) {
       return Response.json({ error: "Proveri unete podatke." }, { status: 400 });
     }
 
     const hashes = [...new Set([tokenHash(parsed.data.token), legacyTokenHash(parsed.data.token)])];
-    const dbLimited = await dbRateLimit(`reset:${hashes[0]}`, 10, 15 * 60_000, false);
-    if (!dbLimited.ok) {
-      return Response.json(
-        { error: "Previše pokušaja. Sačekaj malo pa zatraži novi link." },
-        { status: 429, headers: { "Retry-After": "900" } },
-      );
-    }
     const now = new Date();
     const [existing] = await db
       .select({ id: passwordResetTokens.id })

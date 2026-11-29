@@ -7,6 +7,7 @@ import { StepUpPrompt } from "@/components/step-up-prompt";
 import { useStepUpRequest } from "@/lib/use-step-up";
 import { display, type Script } from "@/lib/translit";
 import { useDeferredEffect } from "@/lib/use-deferred-effect";
+import { formatDateTime } from "@/lib/dates";
 
 type UserField = "firstName" | "lastName" | "email" | "memberNumber" | "role" | "grade" | "department" | "profile";
 
@@ -289,7 +290,7 @@ export function UsersPanel({ script, canManageStaff }: { script: Script; canMana
                 <div>
                   <p className="font-medium">{batch.fileName ?? display("Pojedinačna pozivnica", script)}</p>
                   <p className="text-xs text-navy-500 dark:text-navy-400">
-                    {new Date(batch.createdAt).toLocaleString("sr-RS")} · {batch.count} {display("naloga", script)}
+                    {formatDateTime(batch.createdAt)} · {batch.count} {display("naloga", script)}
                   </p>
                 </div>
                 {!batch.undoneAt && batch.count > 0 ? (

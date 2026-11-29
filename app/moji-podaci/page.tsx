@@ -1,7 +1,10 @@
+import { pageMetadata } from "@/lib/metadata";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { display, type Script } from "@/lib/translit";
 import { Button } from "@/components/ui/button";
+
+export const metadata = pageMetadata("Moji podaci");
 
 export default async function MyDataPage() {
   const store = await cookies();

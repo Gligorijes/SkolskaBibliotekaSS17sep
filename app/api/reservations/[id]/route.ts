@@ -1,35 +1,39 @@
 /** DELETE /api/reservations/[id] – otkazivanje rezervacije (vlasnik ili osoblje). */
 import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
-import { reservations, bookCopies, auditLogs } from "@/db/schema";
+import { reservations, auditLogs } from "@/db/schema";
 import { requireAuth } from "@/lib/auth";
 import { apiError } from "@/lib/api";
 import { can } from "@/lib/rbac";
-import { notifyNextReservation } from "@/services/loans";
+import { notifyNextReservation, releaseHeldCopy } from "@/services/loans";
 
 export async function DELETE(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const user = await requireAuth();
     const { id } = await params;
-    const [row] = await db.select().from(reservations).where(eq(reservations.id, id)).limit(1);
-    if (!row) return Response.json({ error: "Rezervacija nije pronađena." }, { status: 404 });
-    if (row.userId !== user.id && !can(user.role, "reservation:manage")) {
-      return Response.json({ error: "Nemaš pristup ovoj rezervaciji." }, { status: 403 });
-    }
 
-    const now = new Date();
-    await db.transaction(async (tx) => {
+    const result = await db.transaction(async (tx) => {
+      const [row] = await tx
+        .select()
+        .from(reservations)
+        .where(eq(reservations.id, id))
+        .limit(1)
+        .for("update");
+      if (!row) return { status: 404 as const, error: "Rezervacija nije pronađena." };
+      if (row.userId !== user.id && !can(user.role, "reservation:manage")) {
+        return { status: 403 as const, error: "Nemaš pristup ovoj rezervaciji." };
+      }
+
+      const now = new Date();
       const [cancelled] = await tx
         .update(reservations)
         .set({ status: "cancelled", cancelledAt: now })
         .where(and(eq(reservations.id, id), isNull(reservations.cancelledAt)))
-        .returning({ id: reservations.id });
-      if (!cancelled) return;
-      if (row.copyId) {
-        await tx
-          .update(bookCopies)
-          .set({ status: "available" })
-          .where(eq(bookCopies.id, row.copyId));
+        .returning({ id: reservations.id, bookId: reservations.bookId, copyId: reservations.copyId });
+      if (!cancelled) return { status: 409 as const, error: "Rezervacija je već otkazana." };
+
+      if (cancelled.copyId) {
+        await releaseHeldCopy(tx, cancelled.copyId, cancelled.id);
       }
       await tx.insert(auditLogs).values({
         actorId: user.id,
@@ -39,8 +43,13 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
         oldValue: { status: row.status } as never,
         newValue: { status: "cancelled" } as never,
       });
+      return { status: 200 as const, bookId: cancelled.bookId };
     });
-    await notifyNextReservation(row.bookId);
+
+    if (result.status !== 200) {
+      return Response.json({ error: result.error }, { status: result.status });
+    }
+    await notifyNextReservation(result.bookId);
     return Response.json({ ok: true });
   } catch (error) {
     return apiError(error);

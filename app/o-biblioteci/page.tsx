@@ -1,6 +1,9 @@
+import { pageMetadata } from "@/lib/metadata";
 import { cookies } from "next/headers";
 import { display, type Script } from "@/lib/translit";
 import { getSetting } from "@/services/settings";
+
+export const metadata = pageMetadata("O biblioteci");
 
 export const dynamic = "force-dynamic";
 

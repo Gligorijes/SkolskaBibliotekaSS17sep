@@ -14,3 +14,12 @@ export function normalizeMemberCode(raw: string): string {
     : trimmed;
   return withoutPrefix.trim().toUpperCase();
 }
+
+/**
+ * Kanonski oblik koji se čuva u bazi. Članski broj je velikim slovima i bez
+ * QR prefiksa; tako jedinstvenost i pretraga koriste istu vrednost.
+ */
+export function canonicalMemberNumber(raw: string | null | undefined): string {
+  if (!raw) return "";
+  return normalizeMemberCode(raw);
+}

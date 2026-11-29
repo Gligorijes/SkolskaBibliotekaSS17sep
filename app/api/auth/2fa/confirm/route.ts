@@ -7,6 +7,7 @@ import { requireAuth } from "@/lib/auth";
 import { decryptField } from "@/lib/crypto";
 import { claimTotpStep } from "@/lib/totp";
 import { apiError } from "@/lib/api";
+import { requireRecentStepUp } from "@/lib/step-up";
 import { rateLimit, rateLimitResponse } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
@@ -16,6 +17,7 @@ const schema = z.object({ code: z.string().regex(/^\d{6}$/, "Unesite šestocifre
 export async function POST(req: Request) {
   try {
     const user = await requireAuth();
+    await requireRecentStepUp(user);
     const limited = rateLimitResponse(rateLimit(`2fa:confirm:${user.id}`, 10, 15 * 60_000));
     if (limited) return limited;
     if (user.twoFactorEnabled) return Response.json({ ok: true });

@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { incidents, auditLogs } from "@/db/schema";
 import { requireUserWithPermission } from "@/lib/auth";
 import { apiError } from "@/lib/api";
+import { auditJson } from "@/lib/audit";
 import { z } from "zod";
 
 export const runtime = "nodejs";
@@ -84,7 +85,7 @@ export async function PATCH(req: Request) {
       action: "incident.updated",
       entityType: "incident",
       entityId: id,
-      newValue: update as never,
+      newValue: auditJson(update),
     });
     return Response.json(row);
   } catch (error) {

@@ -1,7 +1,8 @@
+import { pageMetadata } from "@/lib/metadata";
 import { cookies } from "next/headers";
 import { display, type Script } from "@/lib/translit";
 
-export const metadata = { title: "Politika privatnosti" };
+export const metadata = pageMetadata("Politika privatnosti");
 
 export default async function PrivacyPage() {
   const store = await cookies();
@@ -11,7 +12,7 @@ export default async function PrivacyPage() {
   return (
     <article className="mx-auto max-w-3xl space-y-6 text-sm leading-relaxed">
       <h1 className="text-3xl font-bold">{d("Politika privatnosti i obaveštenje o obradi podataka")}</h1>
-      <p className="text-navy-500 dark:text-navy-400">{d("Poslednje ažuriranje: 2026. godina. Dokument je nacrt koji škola treba da pregleda sa licem za zaštitu podataka.")}</p>
+      <p className="text-navy-500 dark:text-navy-400">{d("Poslednje ažuriranje: 29. novembar 2026. Verzija 1.0; izmene se objavljuju na ovoj stranici.")}</p>
 
       <section className="card p-5">
         <h2 className="mb-2 text-lg font-bold">{d("1. Ko je rukovalac")}</h2>
@@ -20,7 +21,7 @@ export default async function PrivacyPage() {
 
       <section className="card p-5">
         <h2 className="mb-2 text-lg font-bold">{d("2. Koje podatke obrađujemo i zašto")}</h2>
-        <p>{d("O obrađujemo samo: ime, prezime, školski email, razred, odeljenje, obrazovni profil, članski broj i istoriju pozajmica. Pravni osnov je obavljanje poslova od javnog interesa – rad školske biblioteke (član 9. stav 1. tačka 6. ZZPL), a ne pristanak.")}</p>
+        <p>{d("Obrađujemo samo: ime, prezime, školski email, razred, odeljenje, obrazovni profil, članski broj i istoriju pozajmica. Pravni osnov je obavljanje poslova od javnog interesa – rad školske biblioteke (član 9. stav 1. tačka 6. ZZPL), a ne pristanak.")}</p>
         <p className="mt-2">{d("Ne prikupljamo JMBG, adresu stanovanja, broj telefona učenika, podatke o roditeljima, fotografije, podatke o zdravlju, ocenama ili vladanju.")}</p>
         <p className="mt-2">{d("Opciono, uz pristanak, šaljemo obaveštenja o novim knjigama. Pristanak se može povući u svakom trenutku u profilu.")}</p>
       </section>

@@ -5,6 +5,7 @@ import { settings } from "@/db/schema";
 import { requireUserWithPermission } from "@/lib/auth";
 import { consumeStepUp } from "@/lib/step-up";
 import { domainsSchema, retentionDaysSchema, setSetting } from "@/services/settings";
+import { loanRulesSchema } from "@/services/loan-rules";
 import { apiError, stepUpResponse } from "@/lib/api";
 import { z } from "zod";
 
@@ -16,6 +17,17 @@ const schema = z.object({
 });
 
 const DOMAIN_KEYS = new Set(["allowed_google_domains", "allowed_email_domains"]);
+const ALLOWED_KEYS = new Set([
+  ...DOMAIN_KEYS,
+  "loan_rules",
+  "retention_days",
+  "library_hours",
+  "system_locked",
+]);
+
+const libraryHoursSchema = z
+  .record(z.string(), z.string().max(40))
+  .refine((value) => Object.keys(value).length <= 14, { message: "Previše dana." });
 
 export async function GET() {
   try {
@@ -37,6 +49,9 @@ export async function POST(req: Request) {
     const body = await req.json();
     const parsed = schema.safeParse(body);
     if (!parsed.success) return Response.json({ error: "Neispravno podešavanje." }, { status: 400 });
+    if (!ALLOWED_KEYS.has(parsed.data.key)) {
+      return Response.json({ error: "Nepoznat ključ podešavanja." }, { status: 400 });
+    }
     if (DOMAIN_KEYS.has(parsed.data.key)) {
       const domains = domainsSchema.safeParse(parsed.data.value);
       if (!domains.success) {
@@ -49,8 +64,24 @@ export async function POST(req: Request) {
         return Response.json({ error: "Rok čuvanja mora biti između 365 i 3650 dana." }, { status: 400 });
       }
       await setSetting(parsed.data.key, days.data, user.id);
+    } else if (parsed.data.key === "library_hours") {
+      const hours = libraryHoursSchema.safeParse(parsed.data.value);
+      if (!hours.success) {
+        return Response.json({ error: "Neispravno radno vreme." }, { status: 400 });
+      }
+      await setSetting(parsed.data.key, hours.data, user.id);
+    } else if (parsed.data.key === "system_locked") {
+      const locked = z.boolean().safeParse(parsed.data.value);
+      if (!locked.success) {
+        return Response.json({ error: "Vrednost mora biti Da ili Ne." }, { status: 400 });
+      }
+      await setSetting(parsed.data.key, locked.data, user.id);
     } else {
-      await setSetting(parsed.data.key, parsed.data.value, user.id);
+      const rules = loanRulesSchema.safeParse(parsed.data.value);
+      if (!rules.success) {
+        return Response.json({ error: "Neispravna pravila pozajmica." }, { status: 400 });
+      }
+      await setSetting(parsed.data.key, rules.data, user.id);
     }
     return Response.json({ ok: true });
   } catch (error) {

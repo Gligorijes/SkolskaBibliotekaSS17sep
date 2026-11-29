@@ -190,7 +190,7 @@ docker compose --env-file .env.local up -d --build
 
 Migracije se primenjuju automatski kroz jednokratni `migrate` servis (dodeljuje i prava aplikacionoj roli). Migracija `0003` dodaje status naloga, `last_totp_step`, oznake za mature/odjavljene korisnike i izuzetak prelaska godine, parcijalne jedinstvene indekse i FTS indeks `books_search_fts_idx`; `0004` uvodi kanonski članski broj (indeks `users_member_number_upper_idx`), a `0005` atomarno preuzimanje redova mejlova (`email_queue.locked_at`). Slika aplikacije sadrži `data/common-passwords.txt`, koji se koristi pri proveri čestih lozinki. Aplikacija nije javno izložena na portu 3000 – saobraćaj ide kroz Caddy, koji izdaje Let's Encrypt sertifikat.
 
-Detalji (DNS zapisi, varijante hostinga, cron, backup i probni restore): `docs/deploy.md`.
+Detalji (DNS zapisi, varijante hostinga, cron, backup i probni restore): `docs/deploy.md`. Za produkciju na lokalnom Windows računaru (Node + PostgreSQL + Caddy, bez Docker-a) koristiti `docs/pokretanje-windows.md`.
 
 ### Zakazani poslovi (cron)
 

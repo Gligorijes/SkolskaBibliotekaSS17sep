@@ -17,7 +17,40 @@ const { privateKey, publicKey } = generateKeyPairSync("ed25519", {
 
 const esc = (pem) => JSON.stringify(pem).slice(1, -1).replace(/"/g, '\\"');
 
-const content = `# Lokalno okruženje za razvoj – TAJNO, ne commitovati!
+const production = process.argv.includes("--production");
+
+const content = production ? `# Produkcijsko okruženje na lokalnom Windows računaru – TAJNO, ne commitovati!
+# Popuni: DATABASE_URL, DATABASE_URL_MIGRATIONS, APP_URL i lozinke rola.
+NODE_ENV=production
+DATABASE_URL=postgres://sb_app:PromeniAPP@localhost:5432/biblioteka
+DATABASE_URL_MIGRATIONS=postgres://sb_migrate:PromeniMIGRACIJE@localhost:5432/biblioteka
+DB_SSL=false
+
+JWT_PRIVATE_KEY="${esc(privateKey)}"
+JWT_PUBLIC_KEY="${esc(publicKey)}"
+JWT_ISSUER=skolska-biblioteka-ss17sep
+JWT_AUDIENCE=sb-app
+ACCESS_TOKEN_TTL_SECONDS=900
+REFRESH_TOKEN_TTL_DAYS=30
+
+FIELD_ENCRYPTION_KEY=${randomBytes(32).toString("base64")}
+IP_HASH_SECRET=${randomBytes(32).toString("base64url")}
+CRON_SECRET=${randomBytes(32).toString("base64url")}
+
+SMTP_HOST=
+SMTP_PORT=587
+SMTP_USER=
+SMTP_PASS=
+SMTP_FROM=Srednja škola 17. septembar <skolalajkovac@gmail.com>
+
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+# Mora biti https:// i poklapati se sa imenom u Caddy konfiguraciji.
+APP_URL=https://biblioteka.local
+# Samo iza lokalnog Caddy proxy-ja koji prepisuje X-Forwarded-For.
+TRUST_PROXY=1
+LAN_DEMO=0
+` : `# Lokalno okruženje za razvoj – TAJNO, ne commitovati!
 NODE_ENV=development
 DATABASE_URL=postgres://sb_app:promeni_me_app@127.0.0.1:5432/biblioteka_dev
 DATABASE_URL_MIGRATIONS=postgres://sb_migrate:promeni_me_migracije@127.0.0.1:5432/biblioteka_dev
@@ -45,4 +78,8 @@ APP_URL=http://localhost:3000
 `;
 
 writeFileSync(".env.local", content, "utf8");
-console.log("✓ .env.local je kreiran sa nasumičnim ključevima.");
+console.log(
+  production
+    ? "✓ .env.local je kreiran za produkciju – popuni lozinke baze i APP_URL pre pokretanja."
+    : "✓ .env.local je kreiran sa nasumičnim ključevima.",
+);

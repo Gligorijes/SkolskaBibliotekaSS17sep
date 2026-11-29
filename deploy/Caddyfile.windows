@@ -1,0 +1,30 @@
+# Lokalni Windows računar, HTTPS sa javnim DNS-om i Let's Encrypt sertifikatom.
+# Pokrenuti: caddy run --config deploy\Caddyfile.windows
+# Potrebno u okruženju Caddy procesa: APP_DOMAIN, ACME_EMAIL.
+# Ako domen nije javno dostupan, koristiti deploy\Caddyfile.windows-local.
+
+{
+	email {$ACME_EMAIL}
+}
+
+{$APP_DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	@sw path /sw.js /manifest.webmanifest
+	header @sw Cache-Control "no-cache"
+
+	reverse_proxy 127.0.0.1:3000
+
+	log {
+		output stdout
+		format console
+	}
+}

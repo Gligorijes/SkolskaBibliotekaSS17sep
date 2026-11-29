@@ -13,6 +13,8 @@ Srbiji/EU; cloud van EU se **ne koristi**.
 
 > **Nepoznato:** tačan tip školskog hostinga još nije potvrđen. Kada se potvrdi,
 > izabrati A ili B i dopuniti ovaj dokument konkretnim domenom i IP adresom.
+> Ako se sistem pokreće na lokalnom Windows računaru u školi (bez Docker-a),
+> koristiti `docs/pokretanje-windows.md`.
 
 ### Varijanta A – VPS/Docker (preporučeno)
 

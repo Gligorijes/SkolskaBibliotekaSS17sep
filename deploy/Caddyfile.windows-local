@@ -1,0 +1,32 @@
+# Lokalni Windows računar bez javnog DNS-a: Caddy izdaje sertifikat sopstvenom
+# lokalnom CA-om (`tls internal`). Klijentski računari moraju da veruju tom CA-u
+# (vidi docs/pokretanje-windows.md, korak 6).
+# APP_URL u .env.local mora biti tačno https://biblioteka.local (ili ime koje koristiš).
+
+{
+	local_certs
+}
+
+biblioteka.local {
+	tls internal
+
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=63072000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	@sw path /sw.js /manifest.webmanifest
+	header @sw Cache-Control "no-cache"
+
+	reverse_proxy 127.0.0.1:3000
+
+	log {
+		output stdout
+		format console
+	}
+}

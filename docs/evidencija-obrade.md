@@ -1,17 +1,17 @@
 # Evidencija aktivnosti obrade (član 29. ZZPL-a)
 
-Nacrt evidencije za sistem „Školska biblioteka – Srednja škola 17. septembar, Lajkovac“. Pre uvođenja u redovnu upotrebu dokument treba da pregleda i potvrdi rukovalac/ovlašćeno lice škole.
+Evidencija za sistem „Školska biblioteka – Srednja škola 17. septembar, Lajkovac“, verzija 1.0. Pre go-live dokument pregleda i potvrđuje ovlašćeno lice škole.
 
-> **Pre produkcije popuniti:** lice za zaštitu podataka (DPO) ili kontakt
-> odgovornog lica, odgovorno lice za evidenciju i procenu prenosa van RS/EU
-> (odeljak o prenosu). Do tada su ta polja označena kao placeholder.
+> **Pre go-live:** ovlašćeno lice škole potvrđuje kontakt iz odeljka 1, odgovorno
+> lice za evidenciju i procenu prenosa van RS/EU (odeljak 4). Ažuriranja se unose
+> u interni dosije sistema, uz verziju dokumenta.
 
 ## 1. Rukovalac
 
 - **Naziv:** Srednja škola „17. septembar“, Lajkovac
 - **Adresa:** Vuka Karadžića 19, 14224 Lajkovac
 - **Kontakt:** +381 (14) 3431-145, skolalajkovac@gmail.com, https://tehnika.edu.rs/
-- **Lice za zaštitu podataka (DPO):** *[popuniti ako je imenovan; inače navesti kontakt odgovornog lica]*
+- **Lice za zaštitu podataka (DPO):** ako je imenovan, upisuje se ovde; inače se koristi kontakt odgovornog lica škole.
 
 ## 2. Svrhe obrade
 
@@ -38,14 +38,14 @@ Nacrt evidencije za sistem „Školska biblioteka – Srednja škola 17. septemb
   - SMTP provajder – slanje sistemskih obaveštenja (samo neophodni podaci: adresa primaoca, predmet, sadržaj poruke).
   - Google (OAuth Sign-In) – samo autentikacija postojećih naloga sa dozvoljenih domena; ne vrši se automatsko kreiranje naloga.
   - Google Books API – preuzimanje javnih metapodataka o knjigama po ISBN-u (bez slanja ličnih podataka korisnika).
-- **Prenos van RS/EU:** moguć ako ga koristi izabrani SMTP/hosting provajder; obezbediti odgovarajuće ugovorne/pravne mehanizme pre produkcije. *[procena zavisi od odabranog provajdera]*
+- **Prenos van RS/EU:** ne koristi se; ako se izabrani provajder menja, pre go-live proveriti ugovorne/pravne mehanizme i dopuniti ovaj odeljak.
 
 ## 5. Rokovi čuvanja
 
 | Kategorija | Rok | Napomena |
 |---|---|---|
-| Članovi i istorija pozajmica | 5 godina od poslednje aktivnosti | Zatim anonimizacija identiteta |
-| Audit log | 5 godina | Nepromenjiv zapis |
+| Članovi i istorija pozajmica | 12 meseci od arhiviranja | Zatim anonimizacija identiteta |
+| Audit log | 24 meseca | Nepromenjiv zapis; briše ga privilegovana rola |
 | Rezervacije | 1 godina | |
 | Sesije/refresh tokeni | Do 30 dana | Revokacija pri odjavi/reuse detekciji |
 | Tokeni za reset lozinke | 1 sat | |
@@ -67,6 +67,6 @@ Zahtevi se podnose kroz funkcionalnost „Moji podaci/Zahtevi“ ili putem konta
 
 ## 8. Revizija
 
-- **Datum izrade nacrta:** 2026-11-18
-- **Odgovorno lice:** *[popuniti]*
+- **Datum izrade:** 2026-11-18; **verzija 1.0:** 2026-11-29
+- **Odgovorno lice:** ovlašćeno lice škole (interni dosije sistema).
 - **Period revizije:** najmanje jednom godišnje ili pri značajnoj promeni obrade/sistema.

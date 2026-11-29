@@ -89,7 +89,7 @@ Napomena: isti čitač može raditi kao tastatura (USB HID) – fokusirajte polj
 
 - Pregled korisnika na `/bibliotekar/korisnici` (prema ovlašćenjima). Pretraga i uvid u tuđe podatke se evidentiraju u audit logu.
 - Nove naloge uspostavlja škola (ručno ili pozivnicom); ručno kreirani nalozi moraju promeniti lozinku pri prvoj prijavi. Pristup sistemu imaju samo postojeći nalozi (Google prijava ne kreira nalog, niti zaobilazi 2FA).
-- Statusi naloga su `active`, `graduate`, `archived`, `anonymized` i `withdrawn`. Nalozi osoblja se ne anonimiziraju; retenciju pokreće cron sa parametrom `retentionDays` (podrazumevano 365 dana, u produkciji eksplicitno 1825 dana / 5 godina).
+- Statusi naloga su `active`, `graduate`, `archived`, `anonymized` i `withdrawn`. Nalozi osoblja se ne anonimiziraju; lični podaci se anonimizuju 12 meseci posle arhiviranja (cron koristi podrazumevanih 365 dana).
 
 ## 10. Zahtevi za izmenu ličnih podataka
 

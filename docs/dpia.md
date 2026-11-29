@@ -1,12 +1,12 @@
-# Procena uticaja na zaštitu podataka (DPIA) – nacrt
+# Procena uticaja na zaštitu podataka (DPIA) – verzija 1.0
 
 **Sistem:** Školska biblioteka – Srednja škola „17. septembar“, Lajkovac  
 **Datum:** 2026-11-18 (ažurirano 2026-11-25)  
-**Status:** nacrt za internu proveru pre produkcionog uvođenja
+**Status:** verzija 1.0 – tehnička kontrola završena; organizaciono odobrenje rukovaoca pre go-live
 
-> **Pre produkcije popuniti:** ime/funkciju/potpis odgovornog lica (odeljak 5),
-> imenovanog DPO-a ako postoji, i potvrditi izabranog hosting/SMTP provajdera
-> (prenos van RS/EU). Do tada su ta polja namerno označena kao placeholder.
+> **Pre go-live:** ovlašćeno lice škole potpisuje odobrenje (odeljak 5) i potvrđuje
+> izabranog hosting/SMTP provajdera. Podaci ostaju u Srbiji/EU; ako se provajder
+> menja, procena prenosa se dopunjuje u dokumentu evidencije obrade.
 
 ## 1. Opis obrade
 
@@ -18,7 +18,7 @@ Sistem obrađuje podatke o članovima biblioteke (učenici, nastavnici, osoblje)
 
 - **Svrha je ograničena i legitimna:** rad školske biblioteke i praćenje zaduženja.
 - **Minimalizacija:** ne prikupljaju se JMBG, adresa, telefoni učenika/roditelja niti posebne kategorije podataka. Čuvaju se samo podaci potrebni za identifikaciju člana i evidenciju pozajmice.
-- **Ograničenje čuvanja:** rokovi retencije se prenose parametrom `retentionDays` (podrazumevano 365 dana; produkcijski cron koristi 1825 dana / 5 godina), uz anonimizaciju istorije po isteku roka. Arhiviranje maturanata predviđeno je posle 90 dana bez otvorenih pozajmica, uz izuzetak za osoblje.
+- **Ograničenje čuvanja:** jedan režim – lični podaci se anonimizuju 12 meseci posle arhiviranja (`retentionDays=365`), zatvorene rezervacije se brišu posle 12 meseci, audit posle 24 meseca (privilegovanom rolom), backupi posle 35 dana. Arhiviranje maturanata predviđeno je posle 90 dana bez otvorenih pozajmica, uz izuzetak za osoblje.
 - **Transparentnost:** obaveštenje o obradi i politika privatnosti dostupni korisnicima; mogućnost pregleda sopstvenih podataka („Moji podaci“).
 
 ## 3. Identifikovani rizici i mere ublažavanja
@@ -41,7 +41,7 @@ Sistem obrađuje podatke o članovima biblioteke (učenici, nastavnici, osoblje)
 - Google OAuth tok koristi promenljivi `NextResponse` redirect, odvojena `Set-Cookie` zaglavlja, CSRF state i proveru domena. Korisnici sa 2FA ne mogu prijavom preko Google-a zaobići 2FA, a novi nalozi se tom prilikom ne kreiraju.
 - Umesto zaključavanja naloga na osnovu predvidivih email adresa uvedena su ograničenja po IP adresi, po korisniku i po kombinaciji IP/korisnik, uz upozorenja administratore.
 - TOTP ponovna upotreba sprečava se preko `users.last_totp_step`; rezervni kodovi se troše atomički. Lista čestih lozinki nalazi se u `data/common-passwords.txt` i kopira se u Docker sliku.
-- Migracija `0003` uvodi status naloga, `last_totp_step`, oznake za mature/odjavljene korisnike i izuzetak prelaska godine, parcijalne jedinstvene indekse i FTS indeks `books_search_fts_idx` (uz `pg_trgm` pad). Transakcioni upisi pozajmica i rezervacija sa zaključavanjem redova i jedinstvenom aktivnom pozajmicom po primerku smanjuju rizik od neusaglašenog stanja fonda.
+- Migracije `0003`–`0005` uvode status naloga, `last_totp_step`, oznake za mature/odjavljene korisnike, parcijalne jedinstvene indekse, FTS indeks `books_search_fts_idx` (uz `pg_trgm` pad), kanonski članski broj i atomarno preuzimanje redova mejlova. Transakcioni upisi pozajmica i rezervacija sa zaključavanjem redova i jedinstvenom aktivnom pozajmicom po primerku smanjuju rizik od neusaglašenog stanja fonda.
 - Podaci ostaju u Srbiji/EU; produkcija koristi HTTPS i `Secure` kolačiće, dok je `LAN_DEMO=1` isključivo za lokalnu HTTP demonstraciju. CSP sa nonce-om, bez inline stilova, QR kod na beloj podlozi i miran institucionalan dizajn deo su zaštitnog okvira.
 
 ## 4. Prava lica
@@ -51,8 +51,8 @@ Podržani su pristup sopstvenim podacima, izvoz, podnošenje zahteva (pristup, i
 ## 5. Konsultacije i odobrenje
 
 - **Prethodna konsultacija sa Poverenikom:** nije procenjena kao obavezna u ovoj fazi, uz primenu navedenih mera; ponovo proceniti ako se obim obrade značajno proširi.
-- **Odobravanje rukovaoca:** *[ime, funkcija, potpis, datum]*
+- **Odobravanje rukovaoca:** ovlašćeno lice škole pre go-live; potpis se arhivira u internom dosijeu sistema (vidi `docs/deploy.md`, odeljak 8).
 
 ## 6. Plan revizije
 
-DPIA se revidira pre produkcije, posle značajnih izmena (nove integracije, širenje kategorija podataka, novi moduli) i najmanje jednom godišnje. Otvorene stavke iz izveštaja o bezbednosti i liste rizika moraju biti razmotrene pri svakoj reviziji.
+DPIA se revidira pre go-live, posle značajnih izmena (nove integracije, širenje kategorija podataka, novi moduli) i najmanje jednom godišnje. Otvorene stavke iz izveštaja o bezbednosti i liste rizika moraju biti razmotrene pri svakoj reviziji.

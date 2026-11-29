@@ -33,9 +33,11 @@ Kada je konfigurisano, mogu biti uključeni:
 
 ## 4. Koliko dugo čuvamo podatke
 
-- Istorija pozajmica i podaci člana: do **5 godina** od poslednje aktivnosti, nakon čega se identitet anonimizuje.
-- Evidencija bezbednosnih radnji (audit): **5 godina**.
-- Rezervacije: **1 godina**.
+Backupi se čuvaju 35 dana (dnevne i mesečne kopije), u skladu sa politikom Opcija A.
+
+- Istorija pozajmica i podaci člana: **12 meseci od arhiviranja**, nakon čega se identitet anonimizuje.
+- Evidencija bezbednosnih radnji (audit): **24 meseca**; briše je privilegovana rola, ne aplikacija.
+- Rezervacije: **12 meseci** (zatvorene rezervacije se tada brišu).
 - Sesije i tehnički tokeni: do isteka (najviše 30 dana), token za reset lozinke 1 sat.
 
 ## 5. Vaša prava

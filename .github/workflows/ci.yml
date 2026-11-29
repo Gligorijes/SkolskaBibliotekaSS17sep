@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    - cron: "0 5 * * 1"
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -11,13 +14,13 @@ concurrency:
 
 jobs:
   verify:
-    name: Provera (typecheck, lint, testovi, build, E2E)
+    name: Provera (typecheck, lint, testovi, coverage, build, E2E)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
 
     services:
       postgres:
-        image: postgres:16
+        image: postgres:17-alpine
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
@@ -36,6 +39,16 @@ jobs:
       DB_SSL: "false"
       APP_URL: http://localhost:3000
       CRON_SECRET: ci-cron-secret-nije-za-produkciju
+      E2E_WORKERS: "4"
+      POSTGRES_PASSWORD: ci-postgres-lozinka
+      MIGRATIONS_PASSWORD: promeni_me_migracije
+      APP_PASSWORD: promeni_me_app
+      APP_DOMAIN: biblioteka.example.rs
+      ACME_EMAIL: administrator@example.rs
+      PGHOST: 127.0.0.1
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: biblioteka
 
     steps:
       - uses: actions/checkout@v4
@@ -47,6 +60,15 @@ jobs:
 
       - name: Instaliraj zavisnosti
         run: npm ci
+
+      - name: Provera spremnosti izdanja
+        run: |
+          test -f SECURITY.md
+          node -e "const p=require('./package.json'); if(p.version!=='1.0.0') throw new Error('Verzija nije 1.0.0')"
+          if grep -R -n -E '\[popuniti\]|\[ime, funkcija|Dokument je nacrt' README.md app/politika-privatnosti docs/dpia.md docs/evidencija-obrade.md; then
+            echo "Otkriveni su nepopunjeni placeholderi u objavljenim dokumentima." >&2
+            exit 1
+          fi
 
       - name: Provera ranjivosti (produkcione zavisnosti)
         run: npm audit --omit=dev --audit-level=moderate
@@ -70,8 +92,27 @@ jobs:
       - name: Unit testovi
         run: npm test
 
+      - name: Pokrivenost koda (minimalni pragovi)
+        run: npm run test:coverage
+
+      - name: Provera zaštite seed skripte
+        run: |
+          if npm run db:seed > "$RUNNER_TEMP/seed-bez-flag.log" 2>&1; then
+            echo "Seed je prošao bez ALLOW_DESTRUCTIVE_SEED." >&2
+            exit 1
+          fi
+          if ALLOW_DESTRUCTIVE_SEED=1 SEED_PASSWORD=kratka npm run db:seed > "$RUNNER_TEMP/seed-kratka.log" 2>&1; then
+            echo "Seed je prošao sa prekratkom lozinkom." >&2
+            exit 1
+          fi
+
       - name: Migracije
         run: npm run db:migrate
+
+      - name: Provera ekstenzija i indeksa pretrage
+        run: |
+          PGPASSWORD=postgres psql -h 127.0.0.1 -U postgres -d biblioteka -v ON_ERROR_STOP=1 -c \
+            "do \$\$ begin if not exists (select 1 from pg_extension where extname='pg_trgm') then raise exception 'pg_trgm nije kreiran'; end if; if (select count(distinct indexname) from pg_indexes where indexname in ('books_search_trgm_idx','books_search_fts_idx','users_member_number_upper_idx')) <> 3 then raise exception 'indeksi pretrage nisu kreirani'; end if; end \$\$;"
 
       - name: Seed test podataka
         env:
@@ -80,8 +121,25 @@ jobs:
           SEED_MUST_CHANGE_PASSWORD: "0"
         run: npm run db:seed
 
+      - name: Proba backupa i integriteta dump-a
+        env:
+          BACKUP_DIR: ${{ runner.temp }}/backups
+          BACKUP_RETENTION_DAYS: "35"
+        run: |
+          sh deploy/backup.sh once
+          checksum="$(find "$BACKUP_DIR/daily" -name '*.sha256' | head -n 1)"
+          test -n "$checksum"
+          (cd "$(dirname "$checksum")" && sha256sum -c "$(basename "$checksum")")
+          test -f "$BACKUP_DIR/backup.ok"
+
       - name: Build
         run: npm run build
+
+      - name: Provera Docker konfiguracije
+        run: docker compose config --quiet
+
+      - name: Docker build
+        run: docker build -t skolska-biblioteka:ci .
 
       - name: Instaliraj Playwright browser
         run: npx playwright install --with-deps chromium
@@ -90,11 +148,36 @@ jobs:
         run: npm run test:e2e
 
       - name: Sačuvaj Playwright izveštaj
-        if: failure()
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: playwright-report
-          path: |
-            playwright-report/
-            test-results/
-          retention-days: 7
+          path: playwright-report/
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Sačuvaj E2E tragove
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: test-results/
+          retention-days: 30
+          if-no-files-found: ignore
+
+  audit-full:
+    name: Informacioni audit svih zavisnosti
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Audit (evidencija, ne blokira izdanje)
+        run: |
+          npm audit --json > audit.json || true
+          node -e "const a=require('./audit.json'); console.log('Ranjivosti po ozbiljnosti:', JSON.stringify(a.metadata?.vulnerabilities ?? {}))"

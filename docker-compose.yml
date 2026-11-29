@@ -62,12 +62,19 @@ services:
       interval: 30s
       timeout: 5s
       retries: 5
+      start_period: 30s
 
   caddy:
     image: caddy:2-alpine
     restart: unless-stopped
     depends_on:
-      - app
+      app:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:2019/config/"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
     ports:
       - "80:80"
       - "443:443"
@@ -84,26 +91,43 @@ services:
     image: curlimages/curl:8.11.1
     restart: unless-stopped
     depends_on:
-      - app
+      app:
+        condition: service_healthy
     environment:
       CRON_SECRET: ${CRON_SECRET:?Postavite CRON_SECRET}
       APP_URL: http://app:3000
+      ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:-}
       TZ: Europe/Belgrade
+    volumes:
+      - cronstate:/state
+    healthcheck:
+      test: ["CMD-SHELL", "test -f /state/cron.ok && find /state/cron.ok -mmin -40 | grep -q ."]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
     entrypoint:
       - /bin/sh
       - -c
       - |
         while true; do
-          curl -fsS -H "Authorization: Bearer $$CRON_SECRET" "$$APP_URL/api/cron" || true
+          if curl -fsS -H "Authorization: Bearer $$CRON_SECRET" "$$APP_URL/api/cron"; then
+            date -u +%Y-%m-%dT%H:%M:%SZ > /state/cron.ok
+          else
+            echo "✗ Cron job nije uspeo" >&2
+            if [ -n "$$ALERT_WEBHOOK_URL" ]; then
+              curl -fsS -m 10 -H 'Content-Type: application/json' -d '{"text":"Cron job biblioteke nije uspeo"}' "$$ALERT_WEBHOOK_URL" >/dev/null 2>&1 || true
+            fi
+          fi
           if [ "$$(date +%H)" = "03" ]; then
-            curl -fsS -H "Authorization: Bearer $$CRON_SECRET" "$$APP_URL/api/cron?retentionDays=1825" || true
+            curl -fsS -H "Authorization: Bearer $$CRON_SECRET" "$$APP_URL/api/cron?retentionDays=365" && date -u +%Y-%m-%dT%H:%M:%SZ > /state/cron.ok
             sleep 3600
           else
             sleep 900
           fi
         done
 
-  # Dnevni pg_dump sa rotacijom (30 dnevnih + 12 mesečnih kopija).
+  # Dnevni pg_dump sa rotacijom (sve kopije se brišu posle 35 dana).
   backup:
     image: postgres:17-alpine
     restart: unless-stopped
@@ -116,15 +140,24 @@ services:
       PGPASSWORD: ${MIGRATIONS_PASSWORD}
       PGDATABASE: biblioteka
       BACKUP_DIR: /backups
-      BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-30}
-      BACKUP_MONTHLY_KEEP: ${BACKUP_MONTHLY_KEEP:-12}
+      BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-35}
+      BACKUP_MONTHLY_KEEP: ${BACKUP_MONTHLY_KEEP:-1}
+      BACKUP_INTERVAL_SECONDS: ${BACKUP_INTERVAL_SECONDS:-86400}
+      ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:-}
       TZ: Europe/Belgrade
     volumes:
       - ./backups:/backups
       - ./deploy/backup.sh:/usr/local/bin/backup.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "test -f /backups/backup.ok && find /backups/backup.ok -mmin -2160 | grep -q ."]
+      interval: 300s
+      timeout: 10s
+      retries: 3
+      start_period: 300s
     entrypoint: ["/bin/sh", "/usr/local/bin/backup.sh", "loop"]
 
 volumes:
   pgdata:
   caddy_data:
   caddy_config:
+  cronstate:

@@ -3,8 +3,8 @@
 | Klasa | Primeri | Čuvanje | Pristup |
 |---|---|---|---|
 | **Javno** | Podaci o knjigama (naslov, autor, opis), kontakt škole, politika privatnosti | Katalog, bez roka | Svako |
-| **Interno** | Članski broj, razred, odeljenje, profil, statistika, inventarni broj | Do 5 godina posle poslednje aktivnosti | Učenik (svoje), nastavnik, bibliotekar, administrator |
-| **Poverljivo** | Ime i prezime, email, istorija pozajmica, TOTP tajna (šifrovana), heševi tokena, IP heš | 5 godina, zatim anonimizacija | Samo lice i ovlašćeno osoblje uz audit |
+| **Interno** | Članski broj, razred, odeljenje, profil, statistika, inventarni broj | 12 meseci posle arhiviranja | Učenik (svoje), nastavnik, bibliotekar, administrator |
+| **Poverljivo** | Ime i prezime, email, istorija pozajmica, TOTP tajna (šifrovana), heševi tokena, IP heš | 12 meseci, zatim anonimizacija | Samo lice i ovlašćeno osoblje uz audit |
 | **Izuzeto (ne prikuplja se)** | JMBG, adresa prebivališta, telefon učenika/roditelja, podaci o roditeljima | — | — |
 
 ## Pravila obrade
@@ -19,8 +19,8 @@
 
 | Podatak | Rok |
 |---|---|
-| Istorija pozajmica | 5 godina, zatim anonimizacija identiteta |
-| Audit log | 5 godina, neizmenjiv |
+| Istorija pozajmica | 12 meseci, zatim anonimizacija identiteta |
+| Audit log | 24 meseca, neizmenjiv; briše ga privilegovana rola |
 | Rezervacije | 1 godina |
 | Sesije i tokeni | 30 dana / 1 sat (reset lozinke) |
 | Pokušaji prijave | 30 dana |

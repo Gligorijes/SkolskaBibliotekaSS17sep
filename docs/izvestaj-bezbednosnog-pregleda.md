@@ -1,5 +1,7 @@
 # Izveštaj bezbednosnog pregleda
 
+**Status odeljaka 1–6:** istorijski pregled od 2026-11-18 (zadržan radi evidencije). Konačna provera za verziju 1.0 nalazi se u odeljku 8.
+
 **Projekat:** Školska biblioteka – Srednja škola „17. septembar“, Lajkovac  
 **Datum:** 2026-11-18  
 **Opseg:** statički pregled implementacije, konfiguracije, zavisnosti i osnovnih kontrola (bez eksternog penetracionog testa).
@@ -64,4 +66,14 @@ Napred navedeni brojevi ranjivosti i status E2E odnose se na stanje od 2026-11-1
 - **Kontrolisana promena ličnih podataka (2026-11-19):** učenici i nastavnici podnose zahtev za izmenu imena, prezimena, razreda i odeljenja (`POST /api/profile/change-request`, limit 5/15 min po korisniku). Podaci se ne menjaju pri podnošenju – izmenu primenjuje isključivo bibliotekar/administrator u transakciji (`PATCH /api/bibliotekar/profile-requests`) uz step-up potvrdu, uz zabranu samoodobrenja. `changes` (jsonb) se pri odobrenju ponovo proverava strožom `.strict()` Zod šemom, tako da email, članski broj i uloga ne mogu proći. Audit zapisi `profile_change_requested`, `profile_change.approved` i `profile_change.rejected` upisuju stare i nove vrednosti i heš IP. Dodata je tabela `profile_change_requests` i migracija `0002_clammy_victor_mancha.sql`.
 - **Verifikacija:** `typecheck`, `lint`, 25 unit testova, `build` i Playwright **12/12** prolaze (uključujući `tests/e2e/fond.spec.ts`, `tests/e2e/clanska-kartica.spec.ts` i `tests/e2e/promena-podataka.spec.ts` koji pokriva ceo tok slanja, step-up odobrenja, promene podataka i vraćanja originalnih vrednosti). `npm audit --omit=dev`: 0 ranjivosti. CSP i dalje ima nonce, bez `'unsafe-inline'`; u server HTML-u nema `style` atributa. Na 360/390/1440 px nema horizontalnog skrola ni polomljenih slika, bez console/CSP grešaka.
 
-Veći deo teksta iz odeljaka 1–6 odnosi se na stanje pre ovog ažuriranja; brojevi ranjivosti i E2E status u odeljku 3, odnosno 4, zastareli su i ispravljeni su u odeljku 7.
+Brojevi ranjivosti i E2E status u odeljcima 3 i 4 su istorijski; ispravljeni su u odeljku 7, a konačna provera izdanja 1.0 nalazi se u odeljku 8.
+
+## 8. Finalna provera izdanja 1.0 (2026-11-29)
+
+- `typecheck`, `lint` i `build` prolaze bez grešaka; ESLint ignoriše generisani izveštaj pokrivenosti.
+- Unit testovi: **53/53**; pokrivenost: 59,06% iskaza, 46,97% grana, 50,34% funkcija, 60,40% linija (CI pragovi: 50/35/45/50).
+- E2E: **19/19** (Playwright, 4 radnika), uključujući `axe-core` proveru WCAG 2.0/2.1 A/AA na javnim stranicama.
+- `npm audit --omit=dev`: **0 ranjivosti** u produkciji. Informacioni audit svih zavisnosti: 7 umerenih, isključivo dev/toolchain.
+- CSP koristi nonce, inline stilova nema, QR je na beloj pozadini, kolačići su `Secure` izvan `LAN_DEMO=1`.
+- Produkcijske tajne nisu u gitu; audit je append-only sa redakcijom pre upisa i privilegovanim čišćenjem.
+- LAN demo (`npm run start:lan`): `/api/health` i `/prijava` vraćaju `200` na `localhost` i na mrežnoj adresi (`192.168.0.25:3000` u ovoj proveri).

@@ -34,4 +34,6 @@ COPY --from=builder --chown=nodeapp:nodeapp /app/public ./public
 COPY --from=builder --chown=nodeapp:nodeapp /app/data ./data
 USER nodeapp
 EXPOSE 3000
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=5 \
+  CMD node -e "fetch('http://127.0.0.1:3000/manifest.webmanifest').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 CMD ["node", "server.js"]

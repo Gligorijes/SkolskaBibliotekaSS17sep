@@ -1,5 +1,5 @@
 #!/bin/sh
-# Automatski pg_dump backup sa rotacijom.
+# Automatski pg_dump backup sa rotacijom i integritetnom proverom.
 #
 # Režimi:
 #   backup.sh once   – jedna kopija (za ručno pokretanje / cron)
@@ -8,18 +8,28 @@
 # Promenljive:
 #   PGHOST, PGUSER, PGPASSWORD, PGDATABASE – standardne PostgreSQL promenljive
 #   BACKUP_DIR              – direktorijum za kopije (default /backups)
-#   BACKUP_RETENTION_DAYS   – koliko dana čuvati dnevne kopije (default 30)
-#   BACKUP_MONTHLY_KEEP     – koliko mesečnih kopija čuvati (default 12)
+#   BACKUP_RETENTION_DAYS   – koliko dana čuvati kopije, uključujući mesečne (default 35)
+#   BACKUP_MONTHLY_KEEP     – broj poslednjih mesečnih kopija (default 1)
 #   BACKUP_INTERVAL_SECONDS – interval u loop režimu (default 86400)
+#   ALERT_WEBHOOK_URL       – opciono: obaveštenje o neuspeloj kopiji
 set -eu
 
 BACKUP_DIR="${BACKUP_DIR:-/backups}"
-RETENTION_DAYS="${BACKUP_RETENTION_DAYS:-30}"
-MONTHLY_KEEP="${BACKUP_MONTHLY_KEEP:-12}"
+RETENTION_DAYS="${BACKUP_RETENTION_DAYS:-35}"
+MONTHLY_KEEP="${BACKUP_MONTHLY_KEEP:-1}"
 INTERVAL="${BACKUP_INTERVAL_SECONDS:-86400}"
 DB="${PGDATABASE:-biblioteka}"
+LOCK_DIR="${BACKUP_DIR}/.backup.lock"
+HEARTBEAT="${BACKUP_DIR}/backup.ok"
 
 mkdir -p "$BACKUP_DIR/daily" "$BACKUP_DIR/monthly"
+
+alert() {
+  if [ -n "${ALERT_WEBHOOK_URL:-}" ] && command -v curl >/dev/null 2>&1; then
+    curl -fsS -m 10 -H 'Content-Type: application/json' \
+      -d "{\"text\":\"Backup baze $DB: $1\"}" "$ALERT_WEBHOOK_URL" >/dev/null 2>&1 || true
+  fi
+}
 
 backup_once() {
   ts="$(date +%Y-%m-%d_%H%M%S)"
@@ -31,23 +41,27 @@ backup_once() {
   if ! pg_restore --list "$out" >/dev/null 2>&1; then
     echo "✗ Backup nije ispravan: $out" >&2
     rm -f "$out"
+    alert "dump nije čitljiv"
     return 1
   fi
 
-  # SHA-256 za proveru integriteta.
+  # SHA-256 za proveru integriteta (dnevna i mesečna kopija).
   if command -v sha256sum >/dev/null 2>&1; then
     sha256sum "$out" > "$out.sha256"
   fi
 
-  # Mesečna kopija prvog dana u mesecu.
   if [ "$(date +%d)" = "01" ]; then
-    cp "$out" "$BACKUP_DIR/monthly/${DB}_$(date +%Y-%m).dump"
+    monthly="$BACKUP_DIR/monthly/${DB}_$(date +%Y-%m).dump"
+    cp "$out" "$monthly"
+    if command -v sha256sum >/dev/null 2>&1; then
+      sha256sum "$monthly" > "$monthly.sha256"
+    fi
   fi
 
-  # Rotacija dnevnih kopija.
-  find "$BACKUP_DIR/daily" -type f -mtime +"$RETENTION_DAYS" -delete 2>/dev/null || true
+  # Rotacija: sve kopije (dnevne i mesečne) se brišu posle 35 dana.
+  find "$BACKUP_DIR/daily" "$BACKUP_DIR/monthly" -type f -mtime +"$RETENTION_DAYS" -delete 2>/dev/null || true
 
-  # Rotacija mesečnih kopija (zadrži poslednjih N).
+  # Dodatno ograničenje broja mesečnih kopija (checksum se briše zajedno sa dump-om).
   count="$(find "$BACKUP_DIR/monthly" -type f -name '*.dump' | wc -l | tr -d ' ')"
   if [ "$count" -gt "$MONTHLY_KEEP" ]; then
     find "$BACKUP_DIR/monthly" -type f -name '*.dump' | sort | head -n $((count - MONTHLY_KEEP)) | while read -r old; do
@@ -55,16 +69,32 @@ backup_once() {
     done
   fi
 
+  date -u +%Y-%m-%dT%H:%M:%SZ > "$HEARTBEAT"
   echo "✓ Backup završen: $out"
 }
 
+# Sprečava preklapanje ručnog i povremenog pokretanja (mkdir je atomaran).
+if ! mkdir "$LOCK_DIR" 2>/dev/null; then
+  echo "✗ Backup već traje (lock: $LOCK_DIR)" >&2
+  exit 1
+fi
+trap 'rmdir "$LOCK_DIR" 2>/dev/null || true' EXIT INT TERM
+
+failures=0
 case "${1:-once}" in
   once)
-    backup_once
+    backup_once || { failures=$((failures + 1)); rm -f "$HEARTBEAT"; exit 1; }
     ;;
   loop)
     while true; do
-      backup_once || echo "✗ Backup nije uspeo; pokušavam ponovo za $INTERVAL s." >&2
+      if backup_once; then
+        failures=0
+      else
+        failures=$((failures + 1))
+        echo "✗ Backup nije uspeo ($failures uzastopno); pokušavam ponovo za $INTERVAL s." >&2
+        rm -f "$HEARTBEAT"
+        alert "neuspešnih pokušaja: $failures"
+      fi
       sleep "$INTERVAL"
     done
     ;;

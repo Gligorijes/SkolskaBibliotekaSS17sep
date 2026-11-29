@@ -29,7 +29,7 @@ Na Windows-u koristiti `pg_dump.exe` iz `C:\Program Files\PostgreSQL\17\bin\`.
 ### Preporuke
 - **Učestalost:** najmanje dnevno; za intenzivnu upotrebu razmotriti češće + WAL arhiviranje/PITR.
 - **Čuvanje:** najmanje 2 kopije na odvojenim lokacijama; šifrovati kopije u mirovanju.
-- **Retencija backup-a:** uskladiti sa internom politikom (npr. 30 dnevnih + 12 mesečnih).
+- **Retencija backup-a:** 35 dana za sve kopije (dnevne i mesečne), u skladu sa politikom Opcija A.
 - **Provera:** mesečno raditi test restore na odvojenom okruženju.
 
 ## 3. Oporavak baze
@@ -55,7 +55,7 @@ Na Windows-u koristiti `pg_dump.exe` iz `C:\Program Files\PostgreSQL\17\bin\`.
 
 - Ponovna instalacija iz gita: `git checkout <tag/commit> && npm ci && npm run build && npm start` (ili redeploy Docker image-a).
 - Proveriti da `.env` sadrži ispravne ključeve (JWT ključevi moraju odgovarati postojećim tokenima/sesijama; rotacija ključeva zahteva ponovnu prijavu korisnika).
-- Pokrenuti migracije ako je verzija šeme novija: `npm run db:migrate`. Migracija `0003` dodaje status naloga, `last_totp_step`, oznake za mature/odjavljene korisnike i izuzetak prelaska godine, parcijalne jedinstvene indekse i FTS indeks `books_search_fts_idx`.
+- Pokrenuti migracije ako je verzija šeme novija: `npm run db:migrate`. Migracije `0003`–`0005` dodaju status naloga, `last_totp_step`, oznake za mature/odjavljene korisnike, parcijalne jedinstvene indekse, FTS indeks `books_search_fts_idx`, kanonski članski broj i atomarno preuzimanje redova mejlova.
 - Ne pokretati `db:seed` nad obnovljenom bazom sa stvarnim podacima: seed zahteva `ALLOW_DESTRUCTIVE_SEED=1` i `SEED_PASSWORD` od najmanje 12 znakova i briše postojeće tabele (`mustChangePassword` je podrazumevano uključen; CI koristi `SEED_MUST_CHANGE_PASSWORD=0`).
 
 ## 5. Incidenti i bezbednosni događaji

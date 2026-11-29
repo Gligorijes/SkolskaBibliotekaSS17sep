@@ -79,10 +79,9 @@ docker compose --env-file .env.local up -d --build
 1. `db` – PostgreSQL 17, pri prvom pokretanju `scripts/postgres-init.sh` kreira
    role `sb_migrate` (DDL) i `sb_app` (DML).
 2. `migrate` – jednokratni kontejner primenjuje migracije i dodeljuje prava
-   aplikacionoj roli (uključujući nove tabele), pa izlazi. Migracija `0003`
-   dodaje status naloga, `last_totp_step`, oznake za mature/odjavljene korisnike
-   i izuzetak prelaska godine, parcijalne jedinstvene indekse i FTS indeks
-   `books_search_fts_idx`. Slika aplikacije sadrži `data/common-passwords.txt`
+   aplikacionoj roli (uključujući nove tabele), pa izlazi. Migracije `0003`–`0005`
+   dodaju status naloga, `last_totp_step`, oznake za mature/odjavljene korisnike
+   parcijalne jedinstvene indekse, FTS indeks `books_search_fts_idx`, kanonski članski broj (`users_member_number_upper_idx`) i atomarno preuzimanje redova mejlova (`email_queue.locked_at`). Slika aplikacije sadrži `data/common-passwords.txt`
    koji se koristi pri proveri čestih lozinki.
 3. `app` – Next.js standalone server, dostupan samo unutar Docker mreže.
 4. `caddy` – HTTPS reverse proxy, automatski Let's Encrypt sertifikat.
@@ -102,7 +101,7 @@ curl -I https://biblioteka.tvoja-skola.edu.rs/katalog
 | Posao | Učestalost | Kako |
 |---|---|---|
 | Podsetnici, istek rezervacija, red mejlova | svakih 15 min | `cron` servis → `/api/cron` |
-| Retencija/anonimizacija | dnevno ~03:00 | `cron` servis → `/api/cron?retentionDays=1825` (podrazumevano 365 dana; ovde eksplicitno 1825 dana / 5 godina) |
+| Retencija/anonimizacija | dnevno ~03:00 | `cron` servis → `/api/cron` (365 dana / 12 meseci; audit 24 meseca privilegovanom rolom) |
 | Arhiviranje maturanata (`archiveGraduates`) | preko cron-a | `cron` servis → `/api/cron`, posle 90 dana bez otvorenih pozajmica |
 | Backup baze | dnevno | `backup` servis → `deploy/backup.sh` |
 
@@ -111,14 +110,13 @@ Bez Docker-a koristiti sistemski cron:
 
 ```cron
 */15 * * * * curl -fsS -H "Authorization: Bearer $CRON_SECRET" https://biblioteka.tvoja-skola.edu.rs/api/cron
-0 3 * * *    curl -fsS -H "Authorization: Bearer $CRON_SECRET" "https://biblioteka.tvoja-skola.edu.rs/api/cron?retentionDays=1825"
+0 3 * * *    curl -fsS -H "Authorization: Bearer $CRON_SECRET" "https://biblioteka.tvoja-skola.edu.rs/api/cron"
 30 2 * * *   /opt/biblioteka/deploy/backup.sh once
 ```
 
 ## 6. Backup i probni restore
 
-Kopije se čuvaju u `./backups/daily` (30 dana) i `./backups/monthly` (12 meseci),
-sa SHA-256 checksumom i proverom `pg_restore --list`.
+Kopije se čuvaju 35 dana (dnevne i mesečne), sa SHA-256 checksumom i proverom `pg_restore --list`.
 
 Ručni backup:
 
@@ -164,12 +162,16 @@ Detaljna procedura oporavka: `docs/runbook-oporavak.md`.
 - [ ] Seed nije pokrenut nad bazom sa stvarnim podacima; administratorski i bibliotekarski nalozi nisu menjani.
 - [ ] `/api/cron` vraća `ok: true` sa ispravnim tokenom.
 
-## 8. Šta još treba popuniti (placeholders)
+## 8. Potvrde koje daje škola pre go-live
 
-- Tačan tip školskog hostinga i izabrana varijanta (A/B).
-- Produkcijski domen i IP adresa.
-- Ime i kontakt lica za zaštitu podataka (DPO) – vidi `docs/dpia.md` i
-  `docs/evidencija-obrade.md`.
-- SMTP i Google OAuth kredencijali (svesno odloženo).
-- Odluka o roku retencije (podrazumevanih 365 dana naspram 1825 dana / 5 godina u produkcijskom cron-u).
-- Eksterni penetracioni test (svesno odloženo).
+Tehničko izdanje 1.0 je spremno; sledeće stavke su organizacione odluke rukovaoca i unose se u interni dosije sistema:
+
+- Tip hostinga i izabrana varijanta (A/B).
+- Produkcijski domen i IP adresa, DNS i Let's Encrypt kontakt.
+- Ime/kontakt ovlašćenog lica i DPO-a ako je imenovan (vidi `docs/dpia.md` i `docs/evidencija-obrade.md`).
+- SMTP i Google OAuth kredencijali ako se koriste; sistem radi i bez njih uz evidenciju u redu mejlova.
+- Odluka o eksternom penetracionom testu (preporuka za širu produkciju).
+
+Odluka o retenciji je doneta: 12 meseci za lične podatke i rezervacije, 24 meseca za audit, 35 dana za backup-e.
+
+Bezbednosna politika i prijava ranjivosti: `SECURITY.md`.

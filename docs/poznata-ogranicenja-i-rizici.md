@@ -2,10 +2,10 @@
 
 ## Ograničenja
 
-- **SMTP nije konfigurisan:** podsetnici i sistemski mejlovi neće biti dostavljeni korisnicima dok se ne podese `SMTP_*` promenljive i ne proveri slanje. U developmentu se poruke samo evidentiraju/loguju. (Svesno odloženo.)
-- **Google Sign-In nije konfigurisan:** prijava školskim Google nalogom je dostupna tek uz `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` i podešene dozvoljene domene u admin podešavanjima. Sistem ne kreira naloge automatski. (Svesno odloženo.)
-- **Eksterni penetracioni test nije urađen:** bezbednosni pregled je interni; nezavisni test i formalna sertifikacija su preporučeni pre šire produkcije. (Svesno odloženo.)
-- **Tip školskog hostinga nije potvrđen:** deploy varijanta (VPS/Docker ili mali VPS + DNS preusmeravanje) bira se kada škola dostavi tip hostinga. Vidi `docs/deploy.md`.
+- **SMTP nije konfigurisan:** podsetnici i sistemski mejlovi neće biti dostavljeni korisnicima dok se ne podese `SMTP_*` promenljive i ne proveri slanje. U developmentu se poruke samo evidentiraju/loguju. Opciono za 1.0; potvrđuje se pre go-live.
+- **Google Sign-In nije konfigurisan:** prijava školskim Google nalogom je dostupna tek uz `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` i podešene dozvoljene domene u admin podešavanjima. Sistem ne kreira naloge automatski. Opciono za 1.0; potvrđuje se pre go-live.
+- **Eksterni penetracioni test nije urađen:** bezbednosni pregled je interni; nezavisni test i formalna sertifikacija su preporučeni pre šire produkcije. Opciono za 1.0; potvrđuje se pre go-live.
+- **Tip školskog hostinga potvrđuje škola pre go-live:** deploy varijanta (VPS/Docker ili mali VPS + DNS preusmeravanje) bira se prema tipu hostinga. Vidi `docs/deploy.md`.
 - **PWA offline režim je ograničen:** service worker kešira statiku i javni katalog (network-first), a `/api/*` i lične rute se ne keširaju. Potpuni offline rad sa podacima korisnika nije predviđen.
 - **Pretraga tuđih profila:** funkcionalnost zavisi od postojeće UI/API podrške po ulozi; svaka takva pretraga mora ostati auditovana u skladu sa zahtevima.
 - **Lokalizacija/prevod podataka iz baze:** naziv knjiga i korisnički unet sadržaj se prikazuju uz transliteraciju gde je primenjivo, ali semantički prevod tuđeg sadržaja nije moguć.
@@ -16,7 +16,7 @@
 | Rizik | Opis | Mitigacija / sledeći korak |
 |---|---|---|
 | Ranjivosti u zavisnostima | Nakon prelaska na `next@16.4.6` i `uuid@11.1.1`, `npm audit --omit=dev` prijavljuje **0 ranjivosti** u produkciji. Ukupno ostaje 7 umerenih, isključivo u dev/toolchain lancu (`drizzle-kit`/`esbuild`/`glob`/`minimatch`) | CI gate (`npm audit --omit=dev --audit-level=moderate`) čuva produkciono stanje; dev lanac pratiti i nadograđivati po rasporedu uz regresione testove |
-| Operativna konfiguracija | Slabe ili nepostavljene tajne, izostanak HTTPS-a, otvoren `/api/cron` bez mrežnih ograničenja | Obavezna provera pre produkcije (`docs/deploy.md`), secret manager, jak `CRON_SECRET`, TLS, reverse proxy |
+| Operativna konfiguracija | Slabe ili nepostavljene tajne, izostanak HTTPS-a, otvoren `/api/cron` bez mrežnih ograničenja | Obavezna provera pre go-live (`docs/deploy.md`), secret manager, jak `CRON_SECRET`, TLS, reverse proxy; prijava ranjivosti u `SECURITY.md` |
 | Isporuka email poruka | Bounce/spam, zavisnost od provajdera | Konfigurisati pouzdan SMTP, SPF/DKIM/DMARC, pratiti red mejlova |
 | Backup i oporavak | Nepoštovanje procedure ili netestirani backup dovodi do gubitka podataka | Automatski `pg_dump` sa rotacijom i mesečni probni restore (`docs/runbook-oporavak.md`) |
 | Ljudski faktor | Greške pri unosu, deljenje naloga, nepažnja sa rezervnim kodovima | Obuka bibliotekara, 2FA, najmanje privilegije, audit pregled |

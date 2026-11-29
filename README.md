@@ -31,7 +31,7 @@ Autorizacija se proverava **isključivo na serveru** (API rute i server komponen
 - **Promena ličnih podataka** (`/profil` → „Promena ličnih podataka“, `/bibliotekar/zahtevi`): učenici i nastavnici traže izmenu imena, prezimena, razreda ili odeljenja. Zahtev se evidentira u bazi sa audit zapisom, ali se podaci **ne menjaju odmah** – izmenu primenjuje bibliotekar (ili administrator) tek po odobrenju, uz step-up potvrdu. Email, članski broj i uloga su zaključani i njih menja škola. Odbijeno je samoodobrenje sopstvenog zahteva; stroga `zod` `.strict()` šema sprečava izmenu neovlašćenih polja. Odluka upisuje `profile_change.approved` / `profile_change.rejected` u neizmenjiv audit log.
 - **Školske godine:** prelazak učenika uz podršku trajanja profila (Bravar-zavarivač 3 godine, ostali 4), pregled pre potvrde, undo 24h i audit; arhiviranje maturanata tek posle razduženja.
 - **Pismo i lokalizacija:** prekidač ćirilica/latinica (pamćenje), datumi `DD.MM.YYYY.`, zona `Europe/Belgrade`.
-- **Bezbednost i privatnost:** minimalizacija podataka (bez JMBG/adrese/telefona roditelja), CSP sa nonce-om, sigurni headeri, CSRF zaštita OAuth toka, rate limiting (DB evidencija prijava + proxy-aware IP), jednokratna step-up potvrda u bazi, redakcija ličnih podataka u auditu pri anonimizaciji, ograničenje broja redova uvoza, hešovan IP u auditu, SSRF zaštita za spoljne URL-ove, zaštita od CSV formula injection.
+- **Bezbednost i privatnost:** minimalizacija podataka (bez JMBG/adrese/telefona roditelja), CSP sa nonce-om, sigurni headeri, CSRF zaštita OAuth toka, rate limiting (DB evidencija prijava + proxy-aware IP), jednokratna step-up potvrda u bazi, redakcija ličnih podataka pri upisu u audit (`lib/audit.ts`), ograničenje broja redova uvoza, hešovan IP u auditu, SSRF zaštita za spoljne URL-ove, zaštita od CSV formula injection.
 - **Lako korišćenje:** dugme „A+“ u zaglavlju uvećava tekst i dodirne zone na celom sajtu; izbor se pamti u kolačiću. Panel bibliotekara ima korake 1–4 i stranicu `/bibliotekar/pomoc` sa uputstvom.
 - **Nadzor:** `GET /api/health` proverava aplikaciju i bazu; svaki odgovor ima `x-request-id` zaglavlje, a greške se upisuju kao struktuirani JSON log.
 
@@ -39,7 +39,7 @@ Autorizacija se proverava **isključivo na serveru** (API rute i server komponen
 
 - Statusi naloga su `active` → `graduate` → `archived` → `anonymized`; dodatni status je `withdrawn` (korisnik je napustio školu).
 - Maturanti (`graduate`) mogu da se prijave i da razduže knjige, ali ne mogu da pozajmljuju nove. Posao `archiveGraduates` arhivira ih nakon 90 dana ako nemaju otvorenih pozajmica.
-- Rok retencije prenosi se parametrom `retentionDays`: podrazumevana vrednost u aplikaciji je 365 dana, dok produkcijski cron iz `docs/deploy.md` eksplicitno koristi 1825 dana (5 godina). Nalozi osoblja (administrator i bibliotekar) se nikada ne anonimiziraju.
+- Autoritativni režim čuvanja: lični podaci učenika anonimizuju se **12 meseci posle arhiviranja** (`retentionDays=365`), zatvorene rezervacije se brišu posle **12 meseci**, audit log posle **24 meseca** (privilegovanom rolom), a backupi se rotiraju u roku od **35 dana**. Nalozi osoblja (administrator i bibliotekar) se nikada ne anonimiziraju.
 - Filter „maturanti sa dugom“, PDF potvrda o razduženju, podsetnici u maju/junu za maturante i režim inventure (skener, audit samo za čitanje) uvode se u ovoj fazi; videti `docs/korisnicko-uputstvo.md`.
 
 ## Nalozi, pristup i uvoz podataka
@@ -59,7 +59,7 @@ Novo okruženje se priprema ovim redosledom: baza/role → `.env.local` → `npm
 ## Instalacija (razvojno okruženje)
 
 ### Preduslovi
-- Node.js LTS (≥ 20.11), npm
+- Node.js 22 LTS (`package.json` dozvoljava minimum 20.11.0; CI i Docker koriste 22, vidi `.nvmrc`), npm
 - PostgreSQL 17
 - Git
 
@@ -126,7 +126,7 @@ npm.cmd run dev
 
 Aplikacija: http://localhost:3000
 
-Provera: `npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd test` (44/44), `npm.cmd audit --omit=dev` (0 produkcijskih ranjivosti), `npm.cmd run build`, `npm.cmd run test:e2e` (19/19 testova – katalog, prijava, responzivnost, vidljivost ulaza, članska kartica, ručno upravljanje fondom, tok zahteva za izmenu podataka i brzo izdavanje knjige). E2E testovi sami kreiraju i uklanjaju svoje knjige, pa rade i na praznom fondu; test promene podataka vraća originalne vrednosti korisnika. Broj paralelnih radnika je 4 (`E2E_WORKERS` ga može promeniti) jer bazni pool u dev režimu ima 5 konekcija.
+Provera: `npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd test` (53/53), `npm.cmd run test:coverage` (pragovi: 50% statements/lines, 45% functions, 35% branches), `npm.cmd audit --omit=dev` (0 produkcijskih ranjivosti), `npm.cmd run build`, `npm.cmd run test:e2e` (19/19 testova – katalog, prijava, responzivnost, vidljivost ulaza, članska kartica, ručno upravljanje fondom, tok zahteva za izmenu podataka i brzo izdavanje knjige). E2E testovi sami kreiraju i uklanjaju svoje knjige, pa rade i na praznom fondu; test promene podataka vraća originalne vrednosti korisnika. Broj paralelnih radnika je 4 (`E2E_WORKERS` ga može promeniti) jer bazni pool u dev režimu ima 5 konekcija.
 
 ### 5. Automatska provera (CI)
 
@@ -154,14 +154,14 @@ npm.cmd run start:lan -- --qr    # ispiše i QR kod u terminalu
 
 Skripta postavlja `LAN_DEMO=1`, ispiše `localhost` i LAN adrese (npr. `http://<IP-računara>:3000`) i zahteva da build već postoji (`npm.cmd run build`).
 
-- Sajt je dostupan na `http://<IP-računara>:3000` (IP se prikaže u `next start` izlazu kao „Network").
+- Sajt je dostupan na `http://<IP-računara>:3000` (adrese prikazuje `scripts/start-lan.mjs` pre pokretanja servera).
 - `LAN_DEMO=1` isključuje `Secure`/`__Host-` kolačiće i `upgrade-insecure-requests` **samo za taj proces**; vredi samo za HTTP na `localhost`/privatnoj adresi, ne koristi se u produkciji.
 - `TRUST_PROXY=1` postavlja se **samo** iza reverse proxy-ja koji prepisuje `X-Forwarded-For`; inače se klijentska adresa ne uzima iz zaglavlja, a rate limiting se oslanja na korisničke ključeve i DB evidenciju neuspešnih prijava.
 - `ALLOW_DESTRUCTIVE_PURGE=1` je „break-glass" prekidač za pražnjenje celog fonda; uključuje se ručno tek pošto je napravljena i proverena rezervna kopija (`docs/runbook-oporavak.md`).
 - Windows firewall mora da dozvoli dolazni TCP 3000, ograničeno na lokalnu mrežu:
 
   ```powershell
-  New-NetFirewallRule -DisplayName "Skolska biblioteka (LAN TCP 3000)" -Direction Inbound -Action Allow -Protocol TCP -LocalPort 3000 -RemoteAddress LocalSubnet -Profile Any
+  New-NetFirewallRule -DisplayName "Skolska biblioteka (LAN TCP 3000)" -Direction Inbound -Action Allow -Protocol TCP -LocalPort 3000 -RemoteAddress LocalSubnet -Profile Private
   ```
 
 - PWA instalacija i service worker rade samo preko HTTPS-a (ili `localhost`-a), ne preko LAN HTTP-a.
@@ -188,15 +188,15 @@ copy .env.example .env.local
 docker compose --env-file .env.local up -d --build
 ```
 
-Migracije se primenjuju automatski kroz jednokratni `migrate` servis (dodeljuje i prava aplikacionoj roli). Migracija `0003` dodaje status naloga, `last_totp_step`, oznake za mature/odjavljene korisnike i izuzetak prelaska godine, parcijalne jedinstvene indekse i FTS indeks `books_search_fts_idx`. Slika aplikacije sadrži `data/common-passwords.txt`, koji se koristi pri proveri čestih lozinki. Aplikacija nije javno izložena na portu 3000 – saobraćaj ide kroz Caddy, koji izdaje Let's Encrypt sertifikat.
+Migracije se primenjuju automatski kroz jednokratni `migrate` servis (dodeljuje i prava aplikacionoj roli). Migracija `0003` dodaje status naloga, `last_totp_step`, oznake za mature/odjavljene korisnike i izuzetak prelaska godine, parcijalne jedinstvene indekse i FTS indeks `books_search_fts_idx`; `0004` uvodi kanonski članski broj (indeks `users_member_number_upper_idx`), a `0005` atomarno preuzimanje redova mejlova (`email_queue.locked_at`). Slika aplikacije sadrži `data/common-passwords.txt`, koji se koristi pri proveri čestih lozinki. Aplikacija nije javno izložena na portu 3000 – saobraćaj ide kroz Caddy, koji izdaje Let's Encrypt sertifikat.
 
 Detalji (DNS zapisi, varijante hostinga, cron, backup i probni restore): `docs/deploy.md`.
 
 ### Zakazani poslovi (cron)
 
-Endpoint `/api/cron` pokreće podsetnike, istek rezervacija, obradu/red čišćenje mejlova, retenciju tokena/sesija i arhiviranje maturanata (`archiveGraduates`, posle 90 dana bez otvorenih pozajmica). Zahteva zaglavlje `Authorization: Bearer <CRON_SECRET>`.
+Endpoint `/api/cron` pokreće podsetnike, istek rezervacija, obradu i čišćenje reda mejlova, retenciju tokena/sesija/rezervacija/audita, anonimizaciju i arhiviranje maturanata (`archiveGraduates`, posle 90 dana bez otvorenih pozajmica). Zahteva zaglavlje `Authorization: Bearer <CRON_SECRET>`.
 
-`cron` servis u `docker-compose.yml` poziva ga svakih 15 minuta, a retenciju (`?retentionDays=1825`) jednom dnevno. Bez Docker-a koristiti crontab/Task Scheduler (primer u `docs/deploy.md`).
+`cron` servis u `docker-compose.yml` poziva ga svakih 15 minuta i jednom dnevno bez parametra (važi podrazumevanih 365 dana). Bez Docker-a koristiti crontab/Task Scheduler (primer u `docs/deploy.md`). Brisanje starog audita koristi `DATABASE_URL_MIGRATIONS`, nikad aplikacionu rolu.
 
 ## Uputstvo za bibliotekara (sažetak)
 
@@ -210,10 +210,10 @@ Endpoint `/api/cron` pokreće podsetnike, istek rezervacija, obradu/red čišće
 
 ## ZZPL i bezbednost (ASVS L2 orijentisano)
 
-- Klasifikacija, politika privatnosti, DPIA nacrt, evidencija obrade i prava lica: `docs/`.
+- Klasifikacija, politika privatnosti, DPIA 1.0, evidencija obrade i prava lica: `docs/`.
 - Audit log je neizmenjiv za aplikacionog korisnika; pretraga tuđih profila se evidentira.
 - Step-up potvrda je jednokratna i obavezna za prelazak godine, promenu podešavanja, retenciju/anonimizaciju, uvoz, undo, odluke o zahtevima za izmenu podataka, isključivanje 2FA i brisanje iz fonda (pojedinačno i celog fonda).
 - Google prijava proverava CSRF state i dozvoljeni domen, ne kreira naloge i ne zaobilazi obaveznu 2FA; sesija se proverava pri svakom zahtevu, a refresh token se rotira u transakciji. Umesto zaključavanja naloga zbog predvidivih email adresa koriste se ograničenja po IP adresi, korisniku i njihovoj kombinaciji, uz upozorenja administratore.
 - Tajne su u `.env` (bez commitovanja); transport mora biti HTTPS; kolačići su httpOnly/SameSite i `Secure` u produkciji (`LAN_DEMO=1` samo za lokalnu HTTP demonstraciju). CSP koristi nonce bez inline stilova, QR kodovi se štampaju na beloj podlozi, a podaci ostaju u Srbiji/EU.
 
-Poznata ograničenja i rizici: `docs/poznata-ogranicenja-i-rizici.md`. Pregled bezbednosti: `docs/izvestaj-bezbednosnog-pregleda.md`. Oporavak: `docs/runbook-oporavak.md`.
+Istorija izmena: [`CHANGELOG.md`](CHANGELOG.md). Prijava ranjivosti i podržane verzije: [`SECURITY.md`](SECURITY.md). Poznata ograničenja i rizici: `docs/poznata-ogranicenja-i-rizici.md`. Pregled bezbednosti: `docs/izvestaj-bezbednosnog-pregleda.md`. Oporavak: `docs/runbook-oporavak.md`.

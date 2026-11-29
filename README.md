@@ -126,7 +126,7 @@ npm.cmd run dev
 
 Aplikacija: http://localhost:3000
 
-Provera: `npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd test` (53/53), `npm.cmd run test:coverage` (pragovi: 50% statements/lines, 45% functions, 35% branches), `npm.cmd audit --omit=dev` (0 produkcijskih ranjivosti), `npm.cmd run build`, `npm.cmd run test:e2e` (19/19 testova – katalog, prijava, responzivnost, vidljivost ulaza, članska kartica, ručno upravljanje fondom, tok zahteva za izmenu podataka i brzo izdavanje knjige). E2E testovi sami kreiraju i uklanjaju svoje knjige, pa rade i na praznom fondu; test promene podataka vraća originalne vrednosti korisnika. Broj paralelnih radnika je 4 (`E2E_WORKERS` ga može promeniti) jer bazni pool u dev režimu ima 5 konekcija.
+Provera: `npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd test` (53/53), `npm.cmd run test:coverage` (pragovi: 50% statements/lines, 45% functions, 35% branches), `npm.cmd audit --omit=dev` (0 produkcijskih ranjivosti), `npm.cmd run build`, `npm.cmd run test:e2e` (19/19 testova – katalog, prijava, responzivnost, vidljivost ulaza, članska kartica, ručno upravljanje fondom, tok zahteva za izmenu podataka i brzo izdavanje knjige). E2E testovi sami kreiraju i uklanjaju svoje knjige, pa rade i na praznom fondu; test promene podataka vraća originalne vrednosti korisnika. Broj paralelnih radnika je 4 (`E2E_WORKERS` ga može promeniti) jer bazni pool u dev režimu ima 5 konekcija; CI koristi 2 radnika zbog sporijeg runner-a.
 
 ### 5. Automatska provera (CI)
 

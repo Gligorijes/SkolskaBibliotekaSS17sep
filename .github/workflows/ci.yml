@@ -39,7 +39,7 @@ jobs:
       DB_SSL: "false"
       APP_URL: http://localhost:3000
       CRON_SECRET: ci-cron-secret-nije-za-produkciju
-      E2E_WORKERS: "4"
+      E2E_WORKERS: "2"
       POSTGRES_PASSWORD: ci-postgres-lozinka
       MIGRATIONS_PASSWORD: promeni_me_migracije
       APP_PASSWORD: promeni_me_app

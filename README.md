@@ -58,6 +58,8 @@ Novo okruženje se priprema ovim redosledom: baza/role → `.env.local` → `npm
 
 ## Instalacija (razvojno okruženje)
 
+**Kompletan vodič za bilo koji računar** (Windows/macOS/Linux, minimalne specifikacije, razvoj, LAN demo, produkcija sa HTTPS-om i Docker alternativa): [`docs/vodic-za-pokretanje.md`](docs/vodic-za-pokretanje.md). U nastavku je kratka putanja za razvoj.
+
 ### Preduslovi
 - Node.js 22 LTS (`package.json` dozvoljava minimum 20.11.0; CI i Docker koriste 22, vidi `.nvmrc`), npm
 - PostgreSQL 17

@@ -43,6 +43,12 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["pdfkit"],
   reactStrictMode: true,
   poweredByHeader: false,
+  experimental: {
+    // Next 16 podrazumevano uključuje MCP dev server, koji piše
+    // `.next/dev/logs/next-development.log`. Na Windows-u taj upis pokreće
+    // Turbopack watcher, pa se stranica u `next dev` reload-uje u petlji.
+    mcpServer: false,
+  },
   images: {
     formats: ["image/avif", "image/webp"],
     // Dozvoljene domene za korice (SSRF zaštita je dodatno u lib/ssrf.ts).

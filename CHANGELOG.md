@@ -1,5 +1,15 @@
 # Istorija izmena
 
+## 1.0.2
+
+Popravke build-a i razvojnog okruženja.
+
+- Build na Vercelu/CI-ju više ne pada bez `DATABASE_URL`: `db/index.ts` ne baca grešku pri importu, već se konekcija pravi lenjo (`postgres.js` se ionako povezuje tek na prvi upit), a jasna poruka se ispisuje pri prvom stvarnom pristupu bazi. `next build` sada prolazi i bez `.env.local`.
+- `next dev` više ne ulazi u reload petlju: isključen je ugrađeni Next.js MCP dev server (`experimental.mcpServer: false`) koji je na Windows-u pisao u `.next/dev/logs/next-development.log` i pokretao Turbopack watcher, pa se stranica reload-ovala u krug.
+- Dodat kompletan vodič za pokretanje na Windows/macOS/Linux računaru (`docs/vodic-za-pokretanje.md`), sa razvojem, LAN demonstracijom, produkcijom i Docker alternativom.
+
+**Validacija:** typecheck, 89 unit testova i `next build` bez `.env.local` prolaze; dev server radi bez dodatnih reload-ova.
+
 ## 1.0.1
 
 Ispravka izdanja 1.0.0. Tag i Release `v1.0.0` ostaju kao istorijski zapis, ali

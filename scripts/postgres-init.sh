@@ -21,11 +21,19 @@ GRANT CREATE ON DATABASE :"dbname" TO sb_migrate;
 GRANT USAGE, CREATE ON SCHEMA public TO sb_migrate;
 GRANT USAGE ON SCHEMA public TO sb_app;
 
--- Tabele koje kreira migraciona rola automatski dobijaju DML prava za aplikaciju.
+-- DEFAULT PRIVILEGES važe isključivo za tabele koje kreira sb_migrate;
+-- migrate.ts dodatno dodeljuje prava po tabeli i oduzima audit upise.
 ALTER DEFAULT PRIVILEGES FOR ROLE sb_migrate IN SCHEMA public
   GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO sb_app;
 ALTER DEFAULT PRIVILEGES FOR ROLE sb_migrate IN SCHEMA public
   GRANT USAGE, SELECT ON SEQUENCES TO sb_app;
+
+DO $$
+BEGIN
+  IF to_regclass('public.audit_logs') IS NOT NULL THEN
+    REVOKE UPDATE, DELETE ON public.audit_logs FROM sb_app;
+  END IF;
+END $$;
 EOSQL
 
 echo "→ Role sb_migrate i sb_app su kreirane."

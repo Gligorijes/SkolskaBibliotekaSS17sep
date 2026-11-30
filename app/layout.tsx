@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
-import { Arimo, DM_Sans, Lora } from "next/font/google";
+import "./fonts/fonts.css";
 import "./globals.css";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
@@ -10,28 +10,6 @@ import { PwaInstall } from "@/components/pwa-install";
 import { PageTransition } from "@/components/page-transition";
 import { getCurrentUser } from "@/lib/auth";
 import { display } from "@/lib/translit";
-
-/**
- * Fontovi se preuzimaju pri buildu i serviraju sa istog domena
- * (`font-src 'self' data:` u CSP-u ostaje nepromenjen).
- */
-const dmSans = DM_Sans({
-  subsets: ["latin", "latin-ext"],
-  display: "swap",
-  variable: "--font-dm-sans",
-});
-
-const arimo = Arimo({
-  subsets: ["latin", "latin-ext"],
-  display: "swap",
-  variable: "--font-arimo",
-});
-
-const lora = Lora({
-  subsets: ["latin", "latin-ext"],
-  display: "swap",
-  variable: "--font-lora",
-});
 
 export const metadata: Metadata = {
   title: {
@@ -61,7 +39,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html
       lang={script === "cyrillic" ? "sr-Cyrl" : "sr-Latn"}
-      className={`${dmSans.variable} ${arimo.variable} ${lora.variable} ${theme === "dark" ? "dark" : ""}`}
+      className={theme === "dark" ? "dark" : undefined}
       data-comfort={comfort ? "on" : "off"}
       data-scroll-behavior="smooth"
       suppressHydrationWarning

@@ -16,7 +16,7 @@ jobs:
   verify:
     name: Provera (typecheck, lint, testovi, coverage, build, E2E)
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 45
 
     services:
       postgres:
@@ -64,7 +64,7 @@ jobs:
       - name: Provera spremnosti izdanja
         run: |
           test -f SECURITY.md
-          node -e "const p=require('./package.json'); if(p.version!=='1.0.0') throw new Error('Verzija nije 1.0.0')"
+          node -e "const p=require('./package.json'); if(p.version!=='1.0.1') throw new Error('Verzija nije 1.0.1')"
           if grep -R -n -E '\[popuniti\]|\[ime, funkcija|Dokument je nacrt' README.md app/politika-privatnosti docs/dpia.md docs/evidencija-obrade.md; then
             echo "Otkriveni su nepopunjeni placeholderi u objavljenim dokumentima." >&2
             exit 1
@@ -95,14 +95,35 @@ jobs:
       - name: Pokrivenost koda (minimalni pragovi)
         run: npm run test:coverage
 
-      - name: Provera zaštite seed skripte
+      - name: Provera zaštite destruktivnih skripti
         run: |
-          if npm run db:seed > "$RUNNER_TEMP/seed-bez-flag.log" 2>&1; then
+          if npm run db:seed > /dev/null 2> "$RUNNER_TEMP/seed-bez-flag.err"; then
             echo "Seed je prošao bez ALLOW_DESTRUCTIVE_SEED." >&2
             exit 1
           fi
-          if ALLOW_DESTRUCTIVE_SEED=1 SEED_PASSWORD=kratka npm run db:seed > "$RUNNER_TEMP/seed-kratka.log" 2>&1; then
+          if ! grep -q 'Seed odbijen' "$RUNNER_TEMP/seed-bez-flag.err"; then
+            echo "Seed nije odbijen očekivanom porukom." >&2
+            cat "$RUNNER_TEMP/seed-bez-flag.err" >&2
+            exit 1
+          fi
+
+          if ALLOW_DESTRUCTIVE_SEED=1 SEED_PASSWORD=kratka npm run db:seed > /dev/null 2> "$RUNNER_TEMP/seed-kratka.err"; then
             echo "Seed je prošao sa prekratkom lozinkom." >&2
+            exit 1
+          fi
+          if ! grep -q 'Seed odbijen' "$RUNNER_TEMP/seed-kratka.err"; then
+            echo "Seed sa kratkom lozinkom nije odbijen očekivanom porukom." >&2
+            cat "$RUNNER_TEMP/seed-kratka.err" >&2
+            exit 1
+          fi
+
+          if npm run db:purge-books > /dev/null 2> "$RUNNER_TEMP/purge-bez-force.err"; then
+            echo "Purge je prošao bez --force." >&2
+            exit 1
+          fi
+          if ! grep -q 'destruktivna operacija' "$RUNNER_TEMP/purge-bez-force.err"; then
+            echo "Purge nije odbijen očekivanom porukom." >&2
+            cat "$RUNNER_TEMP/purge-bez-force.err" >&2
             exit 1
           fi
 
@@ -121,16 +142,35 @@ jobs:
           SEED_MUST_CHANGE_PASSWORD: "0"
         run: npm run db:seed
 
-      - name: Proba backupa i integriteta dump-a
+      - name: Backup, rotacija i probni restore u throwaway bazu
         env:
           BACKUP_DIR: ${{ runner.temp }}/backups
           BACKUP_RETENTION_DAYS: "35"
         run: |
+          mkdir -p "$BACKUP_DIR/daily" "$BACKUP_DIR/monthly"
+          # Veštački stari fajlovi dokazuju da rotacija zaista radi.
+          touch -d '40 days ago' "$BACKUP_DIR/daily/backup_2000-01-01.dump" \
+            "$BACKUP_DIR/daily/backup_2000-01-01.dump.sha256"
+
           sh deploy/backup.sh once
-          checksum="$(find "$BACKUP_DIR/daily" -name '*.sha256' | head -n 1)"
+          checksum="$(find "$BACKUP_DIR/daily" -name '*.sha256' ! -name 'backup_2000-01-01.dump.sha256' | head -n 1)"
           test -n "$checksum"
           (cd "$(dirname "$checksum")" && sha256sum -c "$(basename "$checksum")")
           test -f "$BACKUP_DIR/backup.ok"
+          test ! -e "$BACKUP_DIR/daily/backup_2000-01-01.dump"
+          test ! -e "$BACKUP_DIR/daily/backup_2000-01-01.dump.sha256"
+
+          dump="$(find "$BACKUP_DIR/daily" -name '*.dump' | head -n 1)"
+          test -n "$dump"
+          PGPASSWORD=postgres psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 \
+            -c 'DROP DATABASE IF EXISTS biblioteka_restore_ci;' \
+            -c 'CREATE DATABASE biblioteka_restore_ci;'
+          PGPASSWORD=postgres pg_restore -h 127.0.0.1 -U postgres -d biblioteka_restore_ci \
+            --no-owner --exit-on-error "$dump"
+          PGPASSWORD=postgres psql -h 127.0.0.1 -U postgres -d biblioteka_restore_ci -v ON_ERROR_STOP=1 -c \
+            "do \$\$ begin if to_regclass('public.users') is null or to_regclass('public.books') is null then raise exception 'osećljive tabele nisu restorovane'; end if; if (select count(*) from users) = 0 then raise exception 'restore je izgubio korisnike'; end if; if has_table_privilege('sb_app','audit_logs','UPDATE') or has_table_privilege('sb_app','audit_logs','DELETE') then raise exception 'sb_app ima pravo izmene audita posle restore-a'; end if; end \$\$;"
+          PGPASSWORD=postgres psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 \
+            -c 'DROP DATABASE biblioteka_restore_ci;'
 
       - name: Build
         run: npm run build
@@ -138,13 +178,37 @@ jobs:
       - name: Provera Docker konfiguracije
         run: docker compose config --quiet
 
-      - name: Docker build
-        run: docker build -t skolska-biblioteka:ci .
+      - name: Docker build (app + migrator)
+        run: |
+          docker build -t skolska-biblioteka:ci .
+          docker build --target migrator -t skolska-biblioteka-migrator:ci .
+
+      - name: Docker smoke (db + migrator)
+        run: |
+          docker compose up -d db migrate
+          container="$(docker compose ps -q migrate)"
+          test -n "$container"
+          for _ in $(seq 1 60); do
+            state="$(docker inspect --format '{{.State.Status}}' "$container")"
+            if [ "$state" = "exited" ]; then break; fi
+            sleep 2
+          done
+          docker compose logs migrate
+          exit_code="$(docker inspect --format '{{.State.ExitCode}}' "$container")"
+          test "$exit_code" = "0"
+
+      - name: Čišćenje Docker stacka
+        if: always()
+        run: docker compose down -v --remove-orphans || true
 
       - name: Instaliraj Playwright browser
         run: npx playwright install --with-deps chromium
 
-      - name: E2E testovi
+      - name: E2E testovi (produkcioni server)
+        # Samo za E2E: seedovani bibliotekar/admin nemaju 2FA. Ne postavlja se
+        # u normalnom pokretanju produkcije.
+        env:
+          ALLOW_STAFF_WITHOUT_2FA: "1"
         run: npm run test:e2e
 
       - name: Sačuvaj Playwright izveštaj

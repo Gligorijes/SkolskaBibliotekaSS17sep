@@ -1,6 +1,6 @@
 # Izveštaj bezbednosnog pregleda
 
-**Status odeljaka 1–6:** istorijski pregled od 2026-11-18 (zadržan radi evidencije). Konačna provera za verziju 1.0 nalazi se u odeljku 8.
+**Status odeljaka 1–6:** istorijski pregled od 2026-11-18 (zadržan radi evidencije). Konačna provera za verziju 1.0.1 nalazi se u odeljku 8.
 
 **Projekat:** Školska biblioteka – Srednja škola „17. septembar“, Lajkovac  
 **Datum:** 2026-11-18  
@@ -66,14 +66,20 @@ Napred navedeni brojevi ranjivosti i status E2E odnose se na stanje od 2026-11-1
 - **Kontrolisana promena ličnih podataka (2026-11-19):** učenici i nastavnici podnose zahtev za izmenu imena, prezimena, razreda i odeljenja (`POST /api/profile/change-request`, limit 5/15 min po korisniku). Podaci se ne menjaju pri podnošenju – izmenu primenjuje isključivo bibliotekar/administrator u transakciji (`PATCH /api/bibliotekar/profile-requests`) uz step-up potvrdu, uz zabranu samoodobrenja. `changes` (jsonb) se pri odobrenju ponovo proverava strožom `.strict()` Zod šemom, tako da email, članski broj i uloga ne mogu proći. Audit zapisi `profile_change_requested`, `profile_change.approved` i `profile_change.rejected` upisuju stare i nove vrednosti i heš IP. Dodata je tabela `profile_change_requests` i migracija `0002_clammy_victor_mancha.sql`.
 - **Verifikacija:** `typecheck`, `lint`, 25 unit testova, `build` i Playwright **12/12** prolaze (uključujući `tests/e2e/fond.spec.ts`, `tests/e2e/clanska-kartica.spec.ts` i `tests/e2e/promena-podataka.spec.ts` koji pokriva ceo tok slanja, step-up odobrenja, promene podataka i vraćanja originalnih vrednosti). `npm audit --omit=dev`: 0 ranjivosti. CSP i dalje ima nonce, bez `'unsafe-inline'`; u server HTML-u nema `style` atributa. Na 360/390/1440 px nema horizontalnog skrola ni polomljenih slika, bez console/CSP grešaka.
 
-Brojevi ranjivosti i E2E status u odeljcima 3 i 4 su istorijski; ispravljeni su u odeljku 7, a konačna provera izdanja 1.0 nalazi se u odeljku 8.
+Brojevi ranjivosti i E2E status u odeljcima 3 i 4 su istorijski; ispravljeni su u odeljcima 7 i 8, a konačna provera izdanja 1.0.1 nalazi se u odeljku 8.
 
-## 8. Finalna provera izdanja 1.0 (2026-11-29)
+## 8. Status izdanja 1.0.1 (2026-11-30)
 
-- `typecheck`, `lint` i `build` prolaze bez grešaka; ESLint ignoriše generisani izveštaj pokrivenosti.
-- Unit testovi: **53/53**; pokrivenost: 59,06% iskaza, 46,97% grana, 50,34% funkcija, 60,40% linija (CI pragovi: 50/35/45/50).
-- E2E: **19/19** (Playwright, 4 radnika), uključujući `axe-core` proveru WCAG 2.0/2.1 A/AA na javnim stranicama.
-- `npm audit --omit=dev`: **0 ranjivosti** u produkciji. Informacioni audit svih zavisnosti: 7 umerenih, isključivo dev/toolchain.
-- CSP koristi nonce, inline stilova nema, QR je na beloj pozadini, kolačići su `Secure` izvan `LAN_DEMO=1`.
+- **Ovo je interna provera, ne eksterni penetracioni test.** Nezavisni bezbednosni pregled još nije obavljen i preporučuje se pre šire produkcije.
+- `typecheck`, `lint`, `build`, unit testovi, pokrivenost i Playwright E2E izvršavaju se u CI-u. E2E koristi produkciono pokrenut server (`npm start`) i **2 radnika u CI-u** (lokalno je podrazumevano 4). Merodavan je rezultat poslednjeg CI izveštaja/artefakta na objavljenom commitu, ne fiksni broj u ovom dokumentu.
+- Poslednja lokalna provera na finalnom stablu imala je 89 unit testova (15 datoteka) i 23 E2E scenarija, uključujući `axe-core` proveru WCAG 2.0/2.1 A/AA na javnim stranicama. Pokrivenost: 54,79% statements, 44,82% branches, 50,59% functions i 56,9% lines. Stariji brojevi (53 unit / 19 E2E) su istorijski.
+- **Auth/session:** dodati su unit testovi za TOTP i sesije (`tests/totp.test.ts`, `tests/session.test.ts`) i E2E za prijavu sa 2FA, ponovnu prijavu i odbijanje replay-a (`tests/e2e/dvofaktorska.spec.ts`). `verifyTwoFactor()` više ne troši TOTP korak pri prijavi/step-upu (isti kod važi unutar `window: 1`); atomarni `claimTotpStep()` ostaje obavezan samo za uključivanje 2FA, a step-up potvrde su jednokratne. Ispravljen je i `expiresAt` nove sesije pri rotaciji: apsolutni rok od 30 dana računa se od najstarije sesije u porodici. 2FA UI step-up tok nosi imenovanu operaciju (`2fa.setup` / `2fa.confirm`) i obaveštava korisnika da se ponovo prijavi. Integraciono/route-level pokriće auth i session ruta i dalje je ograničeno. Produkcija zahteva 2FA za osoblje (`ALLOW_STAFF_WITHOUT_2FA` podrazumevano `0`); samo E2E webServer/CI korak privremeno postavlja `1` jer seedovani bibliotekar/admin nemaju 2FA.
+- **Pozajmice, rezervacije i uvoz:** ispravka brzog izdavanja (RBAC/self-checkout), isteklih `ready` rezervacija, statusa primerka pri vraćanju i zaštita undo-a uvoza imaju unit i E2E pokriće (`tests/e2e/samopozajmica.spec.ts`, `tests/e2e/rezervacije.spec.ts`, `tests/e2e/uvoz-undo.spec.ts`).
+- **Rate limiting:** ispravljen je zajednički fallback bucket za neuspešne prijave; ključevi su po korisniku, IP adresi i njihovoj kombinaciji, uz viši prag za nepouzdane UA/jezik otiske.
+- Globalni pragovi pokrivenosti ostaju 50% statements/lines, 45% functions i 35% branches, uz dodatne pragove po bezbednosno osetljivim datotekama (`lib/env.ts`, `lib/request-security.ts`, `lib/audit.ts`, validacione šeme).
+- `npm audit --omit=dev`: poslednja provera **0 ranjivosti** u produkciji. Informacioni audit svih zavisnosti: 7 umerenih, isključivo dev/toolchain.
+- CSP koristi nonce, inline stilova nema, QR je na beloj pozadini, kolačići su `Secure` izvan `LAN_DEMO=1`. Fontovi se učitavaju iz lokalnih datoteka u `app/fonts` – build ne zavisi od Google Fonts mreže.
+- CI pored `sha256sum` prover radi i **pravi restore u throwaway bazu** i proverava da `sb_app` posle restore-a i dalje nema pravo `UPDATE/DELETE` nad `audit_logs`. Lokalni migracioni korisnik nema `CREATEDB`, pa se ova provera oslanja na CI (superuser). Task Scheduler primeri ne sadrže literalni `CRON_SECRET`; token se čita iz ACL-ograničenog fajla.
 - Produkcijske tajne nisu u gitu; audit je append-only sa redakcijom pre upisa i privilegovanim čišćenjem.
-- LAN demo (`npm run start:lan`): `/api/health` i `/prijava` vraćaju `200` na `localhost` i na mrežnoj adresi (`192.168.0.25:3000` u ovoj proveri).
+- LAN demo (`npm run start:lan`): `/api/health` i `/prijava` vraćaju `200` na `localhost` i na mrežnoj adresi (`192.168.0.25:3000` u poslednjoj internoj proveri).
+- Responsivni prikaz je proveren emuliranim viewportima (360/390/1440 px); QA na stvarnom školskom/ličnom telefonu još nije obavljen i ostaje obaveza pre go-live.

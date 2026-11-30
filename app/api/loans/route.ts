@@ -11,7 +11,9 @@ import { loanSchema } from "@/lib/validation";
 import { issueLoan, LoanError } from "@/services/loans";
 import { hashIp } from "@/lib/crypto";
 import { clientIp } from "@/lib/client-ip";
-import { can } from "@/lib/rbac";
+import { can, canIssueLoansForOthers } from "@/lib/rbac";
+import { rateLimit, rateLimitResponse } from "@/lib/rate-limit";
+import { canonicalMemberNumber } from "@/lib/member-code";
 import { z } from "zod";
 
 export const runtime = "nodejs";
@@ -22,10 +24,22 @@ export async function POST(req: Request) {
     if (!can(user.role, "loan:create")) {
       return Response.json({ error: "Nemaš ovlašćenje za izdavanje knjiga." }, { status: 403 });
     }
+    const limited = rateLimitResponse(rateLimit(`loans:create:${user.id}`, 30, 60_000));
+    if (limited) return limited;
+
     const parsed = loanSchema.safeParse(await req.json());
     if (!parsed.success) return Response.json({ error: "Skeniraj člansku karticu i barkod primerka." }, { status: 400 });
+
+    const selfCheckout = !canIssueLoansForOthers(user.role);
+    if (selfCheckout && canonicalMemberNumber(parsed.data.memberNumber) !== canonicalMemberNumber(user.memberNumber)) {
+      // Ne otkrivamo da li tuđa članska kartica postoji.
+      return Response.json({ error: "Samopozajmicom možeš da koristiš samo svoju člansku karticu." }, { status: 403 });
+    }
+
     const xf = clientIp(req);
-    const result = await issueLoan(parsed.data.memberNumber, parsed.data.barcode, user, hashIp(xf));
+    const result = await issueLoan(parsed.data.memberNumber, parsed.data.barcode, user, hashIp(xf), {
+      selfCheckout,
+    });
     return Response.json(result, { status: 201 });
   } catch (error) {
     if (error instanceof LoanError) return Response.json({ error: error.message }, { status: error.status });

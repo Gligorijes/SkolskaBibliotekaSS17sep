@@ -16,10 +16,22 @@ export default defineConfig({
       reporter: ["text-summary", "lcov"],
       reportsDirectory: "coverage",
       thresholds: {
+        // Globalni pragovi se ne smanjuju.
         statements: 50,
         branches: 35,
         functions: 45,
         lines: 50,
+        // Dodatni pragovi po datotekama koje su zaista uključene u coverage.
+        // auth/session i API rute trenutno nisu pokrivene unit testovima —
+        // za njih su potrebni namenski testovi (vidi docs/izvestaj-bezbednosnog-pregleda.md).
+        "**/lib/env.ts": { lines: 90, branches: 75, functions: 90 },
+        "**/lib/request-security.ts": { lines: 80, branches: 80, functions: 90 },
+        "**/lib/audit.ts": { lines: 80, branches: 75, functions: 70 },
+        "**/lib/login-schema.ts": { lines: 90 },
+        "**/lib/profile-change-schema.ts": { lines: 90 },
+        "**/lib/validation.ts": { lines: 85 },
+        "**/lib/sanitize.ts": { lines: 55, branches: 40, functions: 60 },
+        "**/lib/password.ts": { lines: 15 },
       },
     },
   },

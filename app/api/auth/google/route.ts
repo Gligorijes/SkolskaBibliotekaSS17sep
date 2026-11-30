@@ -2,7 +2,7 @@
 import { NextResponse } from "next/server";
 import { getEnv } from "@/lib/env";
 import { randomToken, hashIp } from "@/lib/crypto";
-import { clientIp } from "@/lib/client-ip";
+import { trustedClientIp, untrustedClientKey } from "@/lib/client-ip";
 import { cookiesSecure } from "@/lib/cookies";
 import { rateLimit, rateLimitResponse } from "@/lib/rate-limit";
 import { getAllowedGoogleDomains } from "@/services/settings";
@@ -10,8 +10,10 @@ import { getAllowedGoogleDomains } from "@/services/settings";
 export const runtime = "nodejs";
 
 export async function GET(req: Request) {
-  const xf = clientIp(req);
-  const limited = rateLimitResponse(rateLimit(`google:start:${hashIp(xf)}`, 10, 15 * 60_000));
+  const ip = trustedClientIp(req);
+  const ipHash = hashIp(ip);
+  const key = ipHash ? `google:start:${ipHash}` : untrustedClientKey(req, "google:start", 15 * 60_000);
+  const limited = rateLimitResponse(rateLimit(key, 10, 15 * 60_000));
   if (limited) return limited;
 
   const env = getEnv();

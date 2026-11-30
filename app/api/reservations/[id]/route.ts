@@ -27,7 +27,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
       const now = new Date();
       const [cancelled] = await tx
         .update(reservations)
-        .set({ status: "cancelled", cancelledAt: now })
+        .set({ status: "cancelled", cancelledAt: now, closedAt: now })
         .where(and(eq(reservations.id, id), isNull(reservations.cancelledAt)))
         .returning({ id: reservations.id, bookId: reservations.bookId, copyId: reservations.copyId });
       if (!cancelled) return { status: 409 as const, error: "Rezervacija je već otkazana." };

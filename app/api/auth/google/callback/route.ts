@@ -8,7 +8,7 @@ import { users, auditLogs } from "@/db/schema";
 import { getEnv } from "@/lib/env";
 import { createSession } from "@/lib/session";
 import { ACCESS_COOKIE, REFRESH_COOKIE, cookiesSecure } from "@/lib/cookies";
-import { clientIp } from "@/lib/client-ip";
+import { trustedClientIp, untrustedClientKey } from "@/lib/client-ip";
 import { getAllowedGoogleDomains } from "@/services/settings";
 import { hashIp, safeEqual } from "@/lib/crypto";
 import { rateLimit, rateLimitResponse } from "@/lib/rate-limit";
@@ -32,8 +32,10 @@ function errorRedirect(env: ReturnType<typeof getEnv>, reason: string): NextResp
 
 export async function GET(req: Request) {
   const env = getEnv();
-  const xf = clientIp(req);
-  const limited = rateLimitResponse(rateLimit(`google:callback:${hashIp(xf)}`, 20, 15 * 60_000));
+  const ip = trustedClientIp(req);
+  const ipHash = hashIp(ip);
+  const key = ipHash ? `google:callback:${ipHash}` : untrustedClientKey(req, "google:callback", 15 * 60_000);
+  const limited = rateLimitResponse(rateLimit(key, 20, 15 * 60_000));
   if (limited) return limited;
 
   if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) {
@@ -100,7 +102,6 @@ export async function GET(req: Request) {
       if (!bound) return errorRedirect(env, "google_nalog");
     }
 
-    const ipHash = hashIp(xf);
     const session = await createSession(user, "Google prijava", ipHash);
     await db
       .update(users)

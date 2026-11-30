@@ -4,7 +4,11 @@ import { apiError } from "@/lib/api";
 
 export async function GET() {
   try {
-    const user = await requireAuth({ allowWhenLocked: true, allowWithoutPasswordChange: true });
+    const user = await requireAuth({
+      allowWhenLocked: true,
+      allowWithoutPasswordChange: true,
+      allowWithoutTwoFactor: true,
+    });
     return Response.json({
       user: {
         id: user.id,

@@ -7,8 +7,12 @@ import { requireAuth } from "@/lib/auth";
 import { decryptField } from "@/lib/crypto";
 import { claimTotpStep } from "@/lib/totp";
 import { apiError } from "@/lib/api";
-import { requireRecentStepUp } from "@/lib/step-up";
+import { consumeStepUp } from "@/lib/step-up";
 import { rateLimit, rateLimitResponse } from "@/lib/rate-limit";
+import { revokeAllUserSessions } from "@/lib/session";
+import { clearAuthCookies, getAccessToken } from "@/lib/cookies";
+import { verifyAccessToken } from "@/lib/jwt";
+import { clientIpHash } from "@/lib/client-ip";
 
 export const runtime = "nodejs";
 
@@ -16,8 +20,24 @@ const schema = z.object({ code: z.string().regex(/^\d{6}$/, "Unesite šestocifre
 
 export async function POST(req: Request) {
   try {
-    const user = await requireAuth();
-    await requireRecentStepUp(user);
+    const user = await requireAuth({ allowWithoutTwoFactor: true });
+    const ipHash = clientIpHash(req);
+    let sessionId: string | null = null;
+    const token = await getAccessToken();
+    if (token) {
+      try {
+        sessionId = (await verifyAccessToken(token)).sessionId;
+      } catch {
+        sessionId = null;
+      }
+    }
+    const stepOk = await consumeStepUp(user, { sessionId, operation: "2fa.confirm", ipHash });
+    if (!stepOk) {
+      return Response.json(
+        { error: "Potrebna je ponovna potvrda identiteta (lozinka ili TOTP kod).", stepUpRequired: true },
+        { status: 403 },
+      );
+    }
     const limited = rateLimitResponse(rateLimit(`2fa:confirm:${user.id}`, 10, 15 * 60_000));
     if (limited) return limited;
     if (user.twoFactorEnabled) return Response.json({ ok: true });
@@ -40,13 +60,25 @@ export async function POST(req: Request) {
       .update(users)
       .set({ twoFactorEnabled: true, updatedAt: new Date() })
       .where(eq(users.id, user.id));
-    await db.insert(auditLogs).values({
-      actorId: user.id,
-      action: "2fa.enabled",
-      entityType: "user",
-      entityId: user.id,
-    });
-    return Response.json({ ok: true });
+    await revokeAllUserSessions(user.id);
+    await db.insert(auditLogs).values([
+      {
+        actorId: user.id,
+        action: "2fa.enabled",
+        entityType: "user",
+        entityId: user.id,
+        ipHash,
+      },
+      {
+        actorId: user.id,
+        action: "auth.sessions_revoked_2fa_enabled",
+        entityType: "user",
+        entityId: user.id,
+        ipHash,
+      },
+    ]);
+    await clearAuthCookies();
+    return Response.json({ ok: true, reauthRequired: true });
   } catch (error) {
     return apiError(error);
   }

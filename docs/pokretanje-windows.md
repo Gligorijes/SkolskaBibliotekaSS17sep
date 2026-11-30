@@ -2,7 +2,8 @@
 
 Postupak za produkcijski rad na računaru u školi (**bez Docker-a**): Node.js 22 +
 PostgreSQL 17 + Caddy kao HTTPS proxy. Podaci ostaju na školskom računaru.
-Za VPS/Docker varijantu vidi `docs/deploy.md`.
+Ovo je **primarni i potvrđeni put** za izdanje 1.0. Docker/Compose varijanta iz
+`docs/deploy.md` je alternativa za eventualni VPS u Srbiji/EU ili za testiranje.
 
 > **Važno:** u produkciji se **ne koristi** `LAN_DEMO=1`. Kolačići su tada
 > `Secure` sa `__Host-` prefiksom, što zahteva HTTPS. Zato Caddy nije opcija,
@@ -24,7 +25,7 @@ Za VPS/Docker varijantu vidi `docs/deploy.md`.
 mkdir C:\opt\biblioteka
 cd C:\opt\biblioteka
 git clone https://github.com/Gligorijes/SkolskaBibliotekaSS17sep.git .
-git checkout v1.0.0
+git checkout v1.0.1
 npm.cmd ci
 ```
 
@@ -128,46 +129,81 @@ New-NetFirewallRule -DisplayName "Školska biblioteka HTTP" -Direction Inbound `
 ```powershell
 cd C:\opt\biblioteka
 npm.cmd run build
-npm.cmd start
+npm.cmd start -- -H 127.0.0.1
 ```
 
-Za trajan rad preko NSSM-a:
+Aplikacija služi samo na `127.0.0.1:3000`; sav spoljašnji saobraćaj ide kroz
+Caddy na 443. `-H 127.0.0.1` sprečava da se produkcijski server izloži na LAN
+adresi (gde bi kolačići `Secure` bez HTTPS-a bili neupotrebljivi).
+
+Za trajan rad preko NSSM-a — **put do `next` CLI-ja i argument `start` se
+prosleđuju odvojeno** (ako se upišu kao jedan argument, Node javlja
+`MODULE_NOT_FOUND`):
 
 ```powershell
-nssm install SkolskaBiblioteka "C:\Program Files\nodejs\node.exe" `
-  "C:\opt\biblioteka\node_modules\next\dist\bin\next start"
+$nodeExe = "C:\Program Files\nodejs\node.exe"
+$nextCli = "C:\opt\biblioteka\node_modules\next\dist\bin\next"
+nssm install SkolskaBiblioteka $nodeExe $nextCli
+nssm set SkolskaBiblioteka AppParameters "start -H 127.0.0.1 -p 3000"
 nssm set SkolskaBiblioteka AppDirectory "C:\opt\biblioteka"
 nssm set SkolskaBiblioteka Start SERVICE_AUTO_START
 nssm start SkolskaBiblioteka
 ```
 
 Next.js čita `.env.local` iz radnog direktorijuma, pa `AppDirectory` mora biti
-koren projekta. Isto se može uraditi i za Caddy.
+koren projekta. Isto se može uraditi i za Caddy (`AppDirectory` = folder sa
+`caddy.exe`, `AppParameters` = `run --config Caddyfile.windows-local`).
 
 ## 8. Zakazani poslovi (Task Scheduler)
 
-`/api/cron` zahteva `Authorization: Bearer <CRON_SECRET>`.
+`/api/cron` i dalje zahteva `Authorization: Bearer <CRON_SECRET>`; način
+čuvanja tokena se menja – **tajna se nikad ne upisuje u Task Scheduler komandu**
+(izlog Task Scheduler-a i izvoz zadatka su čitljivi običnim korisnicima).
 
-- **Svakih 15 minuta** — podsetnici, istek rezervacija, red mejlova:
+1. Napraviti dosije i fajl sa tajnom, sa minimalnim ACL-om. U primeru zadatke
+   pokreće `SYSTEM`; ako koristiš sopstveni servisni nalog, dodaj samo njega:
 
-```powershell
-powershell.exe -NoProfile -Command "Invoke-WebRequest -UseBasicParsing -Headers @{Authorization='Bearer <CRON_SECRET>'} https://biblioteka.local/api/cron | Out-Null"
-```
+   ```powershell
+   New-Item -ItemType Directory -Force -Path 'C:\ProgramData\SkolskaBiblioteka' | Out-Null
+   $line = Select-String -LiteralPath 'C:\opt\biblioteka\.env.local' -Pattern '^CRON_SECRET=(.*)$' | Select-Object -First 1
+   if (-not $line) { throw 'CRON_SECRET nije pronađen u .env.local' }
+   Set-Content -LiteralPath 'C:\ProgramData\SkolskaBiblioteka\cron-secret.txt' -NoNewline -Value $line.Matches[0].Groups[1].Value.Trim().Trim('"', "'")
+   icacls 'C:\ProgramData\SkolskaBiblioteka\cron-secret.txt' /inheritance:r /grant:r '*S-1-5-18:F'
+   ```
 
-- **Dnevno u 03:00** — retencija i anonimizacija:
+   (`*S-1-5-18` je `SYSTEM`. Ako zadatak pokreće drugi nalog, dodaj njegov SID
+   umesto/systemski pored ovog; ukloni nasleđena prava groups `Users`.)
 
-```powershell
-powershell.exe -NoProfile -Command "Invoke-WebRequest -UseBasicParsing -Headers @{Authorization='Bearer <CRON_SECRET>'} 'https://biblioteka.local/api/cron?retentionDays=365' | Out-Null"
-```
+2. U Task Scheduleru kao **Program** uneti `powershell.exe`, a u
+   **Add arguments** jednu od sledećih linija. Token se čita iz fajla tek pri
+   izvršavanju:
 
-- **Dnevno u 02:30** — rezervna kopija (čuva se u `C:\opt\biblioteka\backups`, 35 dana):
+   - **Svakih 15 minuta** — podsetnici, istek rezervacija, red mejlova:
 
-```powershell
-powershell.exe -NoProfile -Command "cd 'C:\opt\biblioteka'; npm.cmd run db:backup"
-```
+     ```text
+     -NoProfile -Command "$s=(Get-Content -LiteralPath 'C:\ProgramData\SkolskaBiblioteka\cron-secret.txt' -Raw).Trim(); Invoke-WebRequest -UseBasicParsing -Headers @{ Authorization = ('Bearer ' + $s) } 'https://biblioteka.local/api/cron' | Out-Null"
+     ```
 
-`db:backup` pravi `pg_dump -Fc`, proverava ga `pg_restore --list` i upisuje
-SHA-256 otisak. Rotaciju i mesečni probni restore vidi u `docs/runbook-oporavak.md`.
+   - **Dnevno u 03:00** — retencija i anonimizacija:
+
+     ```text
+     -NoProfile -Command "$s=(Get-Content -LiteralPath 'C:\ProgramData\SkolskaBiblioteka\cron-secret.txt' -Raw).Trim(); Invoke-WebRequest -UseBasicParsing -Headers @{ Authorization = ('Bearer ' + $s) } 'https://biblioteka.local/api/cron?retentionDays=365' | Out-Null"
+     ```
+
+   - **Dnevno u 02:30** — rezervna kopija (čuva se u `C:\opt\biblioteka\backups`, rotacija 35 dana):
+
+     ```text
+     -NoProfile -Command "Set-Location 'C:\opt\biblioteka'; npm.cmd run db:backup"
+     ```
+
+   Preporučeno je i dodatno mrežno ograničenje `/api/cron` u Caddyiju
+   (komentarisani primer u `deploy\Caddyfile.windows-local`); Bearer autentikacija
+   ostaje obavezna.
+
+`db:backup` pravi `backups\backup_YYYY-MM-DD.dump` (ako fajl već postoji, dodaje
+`-HHMMSS`), proverava ga `pg_restore --list`, upisuje `.sha256` i briše
+`backup_*.dump` starije od `BACKUP_RETENTION_DAYS` (podrazumevano 35). Rotaciju i
+mesečni probni restore vidi u `docs/runbook-oporavak.md`.
 
 ## 9. Provera pre puštanja učenicima
 
@@ -178,15 +214,20 @@ SHA-256 otisak. Rotaciju i mesečni probni restore vidi u `docs/runbook-oporavak
 - [ ] HTTP se preusmerava na HTTPS; port 3000 nije dostupan sa mreže.
 - [ ] Prijava, 2FA, katalog, brzo izdavanje i razduženje rade na pravom računaru.
 - [ ] QR kod članske karte štampa se na beloj pozadini i skenira se na telefonu.
-- [ ] `/api/cron` sa tokenom vraća `ok: true`; Task Scheduler evidencija pokazuje
-      poslednja tri izvršavanja.
+- [ ] `/api/cron` sa tokenom iz ACL-ograničenog fajla vraća `ok: true`; Task
+      Scheduler evidencija pokazuje poslednja tri izvršavanja, a u definiciji
+      zadatka nema literalnog tokena.
 - [ ] Napravljena je rezervna kopija i probni restore na odvojenoj bazi.
 - [ ] Probni učenici su povučeni/zamenjeni; lozinke osoblja promenjene.
-- [ ] `LAN_DEMO` je `0`; `.env.local` nije u gitu i ima ograničena prava.
+- [ ] `LAN_DEMO` je `0`; `.env.local` i `cron-secret.txt` nisu u gitu i imaju
+      ograničena prava; server sluša samo na `127.0.0.1`.
 
 ## 10. Potvrde koje daje škola
 
-Hosting je lokalni računar u školi — ostaje da se potvrde: ime računara/domen,
-kontakt odgovornog lica i DPO-a, da li se koriste SMTP i Google prijava, i odluka
-o eksternom penetracionom testu (`docs/deploy.md` §8). Odluka o retenciji je
-doneta: 12 meseci lični podaci i rezervacije, 24 meseca audit, 35 dana backupi.
+Hosting je **potvrđeno lokalni Windows računar u školi** (Docker varijanta iz
+`docs/deploy.md` je alternativa, ne podrazumevani put). Ostaje da se potvrde:
+ime računara/domen (`biblioteka.local` ili javni domen škole), kontakt
+odgovornog lica i DPO-a, da li se koriste SMTP i Google prijava, i odluka
+o eksternom penetracionom testu (koji do sada **nije** obavljen). Odluka o
+retenciji je doneta: 12 meseci lični podaci i rezervacije, 24 meseca audit,
+35 dana backupi.

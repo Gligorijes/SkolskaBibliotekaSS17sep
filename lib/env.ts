@@ -20,6 +20,8 @@ const schema = z.object({
   // JWT: asimetrinski EdDSA ključevi, eksplicitni issuer/audience.
   JWT_PRIVATE_KEY: z.string().min(1),
   JWT_PUBLIC_KEY: z.string().min(1),
+  // Opcioni prethodni javni ključ za rotaciju: stari tokeni ostaju validni dok ne isteknu.
+  JWT_PREVIOUS_PUBLIC_KEY: z.string().min(1).optional(),
   JWT_ISSUER: z.string().default("skolska-biblioteka-ss17sep"),
   JWT_AUDIENCE: z.string().default("sb-app"),
   ACCESS_TOKEN_TTL_SECONDS: z.coerce.number().default(900), // 15 min
@@ -47,6 +49,10 @@ const schema = z.object({
 
   // X-Forwarded-For se koristi samo iza pouzdanog reverse proxy-ja koji ga prepisuje.
   TRUST_PROXY: bool,
+
+  // Samo za testove na produkcionom buildu: E2E koristi seedovane naloge bez 2FA.
+  // U produkciji ostaje 0 i osoblje mora da uključi 2FA pre rada.
+  ALLOW_STAFF_WITHOUT_2FA: bool,
 
   // Zaštita cron endpointa (Bearer token)
   CRON_SECRET: z.string().default(""),

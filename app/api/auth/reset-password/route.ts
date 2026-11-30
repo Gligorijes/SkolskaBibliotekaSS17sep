@@ -4,17 +4,21 @@ import { db } from "@/db";
 import { users, passwordResetTokens, sessions, auditLogs } from "@/db/schema";
 import { resetPasswordSchema } from "@/lib/validation";
 import { hashIp, legacyTokenHash, tokenHash } from "@/lib/crypto";
-import { clientIp } from "@/lib/client-ip";
+import { trustedClientIp, untrustedClientKey } from "@/lib/client-ip";
 import { hashPassword } from "@/lib/password";
 import { dbRateLimit, rateLimit, rateLimitResponse } from "@/lib/rate-limit";
 import { readJsonBody } from "@/lib/http";
 
 export async function POST(req: Request) {
-  const xf = clientIp(req);
-  const limited = rateLimitResponse(rateLimit(`reset:ip:${hashIp(xf)}`, 10, 15 * 60_000));
+  const ip = trustedClientIp(req);
+  const ipHash = hashIp(ip);
+  const ipKey = ipHash ? `reset:ip:${ipHash}` : untrustedClientKey(req, "reset", 15 * 60_000);
+  const limited = rateLimitResponse(rateLimit(ipKey, 10, 15 * 60_000));
   if (limited) return limited;
-  // DB evidencija radi i na više instanci; ključ je heš IP adrese, ne token.
-  const dbLimited = await dbRateLimit(`reset:ip:${hashIp(xf)}`, 10, 15 * 60_000);
+  // DB evidencija radi i na više instanci; koristi se samo za pouzdan/proksiran IP.
+  const dbLimited = ipHash
+    ? await dbRateLimit(`reset:ip:${ipHash}`, 10, 15 * 60_000)
+    : { ok: true, retryAfter: 0 };
   if (!dbLimited.ok) {
     return Response.json(
       { error: "Previše pokušaja. Sačekaj malo pa zatraži novi link." },
@@ -85,7 +89,7 @@ export async function POST(req: Request) {
         action: "auth.password_reset_completed",
         entityType: "user",
         entityId: claimed.userId,
-        ipHash: hashIp(xf),
+        ipHash,
       });
       return claimed.userId;
     });

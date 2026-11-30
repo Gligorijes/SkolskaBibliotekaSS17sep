@@ -1,16 +1,21 @@
 /** POST /api/auth/refresh – rotacija refresh tokena. */
+import { inArray } from "drizzle-orm";
 import { clearAuthCookies, getRefreshToken, setAuthCookies } from "@/lib/cookies";
-import { rotateSessionByToken, SessionReuseError } from "@/lib/session";
+import { rotateSessionByToken, SessionReuseError, hashesFor } from "@/lib/session";
 import { getEnv } from "@/lib/env";
 import { hashIp } from "@/lib/crypto";
-import { clientIp } from "@/lib/client-ip";
+import { trustedClientIp, untrustedClientKey } from "@/lib/client-ip";
 import { rateLimit, rateLimitResponse } from "@/lib/rate-limit";
+import { db } from "@/db";
+import { auditLogs, sessions } from "@/db/schema";
 
 export const runtime = "nodejs";
 
 export async function POST(req: Request) {
-  const xf = clientIp(req);
-  const limited = rateLimitResponse(rateLimit(`refresh:ip:${hashIp(xf)}`, 60, 60_000));
+  const ip = trustedClientIp(req);
+  const ipHash = hashIp(ip);
+  const key = ipHash ? `refresh:ip:${ipHash}` : untrustedClientKey(req, "refresh", 60_000);
+  const limited = rateLimitResponse(rateLimit(key, 60, 60_000));
   if (limited) return limited;
 
   const token = await getRefreshToken();
@@ -25,6 +30,20 @@ export async function POST(req: Request) {
     // Samo dokazana ponovna upotreba briše kolačiće; privremena greška ne
     // sme da odjavi korisnika (npr. trka između dva taba).
     if (error instanceof SessionReuseError) {
+      const [session] = await db
+        .select({ userId: sessions.userId })
+        .from(sessions)
+        .where(inArray(sessions.tokenHash, hashesFor(token)))
+        .limit(1);
+      if (session) {
+        await db.insert(auditLogs).values({
+          actorId: session.userId,
+          action: "auth.refresh_reuse_detected",
+          entityType: "session",
+          entityId: session.userId,
+          ipHash,
+        });
+      }
       await clearAuthCookies();
       return Response.json({ error: error.message }, { status: 401 });
     }

@@ -12,15 +12,30 @@ interface Bucket {
   resetAt: number;
 }
 const buckets = new Map<string, Bucket>();
+const MAX_BUCKETS = 10_000;
 
 export interface RateLimitResult {
   ok: boolean;
   retryAfter: number;
 }
 
+function pruneBuckets(now: number) {
+  if (buckets.size <= MAX_BUCKETS) return;
+  for (const [key, bucket] of buckets) {
+    if (bucket.resetAt <= now) buckets.delete(key);
+    if (buckets.size <= MAX_BUCKETS) return;
+  }
+  // Hard cap: drop oldest entries rather than growing without bound.
+  for (const key of buckets.keys()) {
+    buckets.delete(key);
+    if (buckets.size <= MAX_BUCKETS) return;
+  }
+}
+
 /** Klasičan token-bucket u memoriji. */
 export function rateLimit(key: string, limit: number, windowMs: number): RateLimitResult {
   const now = Date.now();
+  pruneBuckets(now);
   const entry = buckets.get(key);
   if (!entry || entry.resetAt < now) {
     buckets.set(key, { count: 1, resetAt: now + windowMs });

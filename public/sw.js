@@ -80,8 +80,16 @@ async function staleWhileRevalidate(request, cacheName) {
   const network = fetch(request).then((response) => {
     if (response.ok) cache.put(request, response.clone());
     return response;
-  }).catch(() => undefined);
-  return cached || network || fetch(request);
+  });
+
+  if (cached) {
+    // Pozadinsko osvežavanje: greška mreže ne sme da poništi keširani odgovor.
+    network.catch(() => undefined);
+    return cached;
+  }
+  // Bez keša vraćamo mrežu; `network` je Promise (uvek truthy), pa ga ne smemo
+  // stavljati u `||` lanac – to je ranije davalo `undefined` pri greški mreže.
+  return network;
 }
 
 async function navigationOnly(request) {

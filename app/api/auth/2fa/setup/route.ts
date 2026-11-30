@@ -9,16 +9,38 @@ import { encryptField } from "@/lib/crypto";
 import { hashPassword } from "@/lib/password";
 import { generateTotpSecret, otpauthUrl } from "@/lib/totp";
 import { apiError } from "@/lib/api";
-import { requireRecentStepUp } from "@/lib/step-up";
+import { consumeStepUp } from "@/lib/step-up";
 import { rateLimit, rateLimitResponse } from "@/lib/rate-limit";
+import { getAccessToken } from "@/lib/cookies";
+import { verifyAccessToken } from "@/lib/jwt";
+import { clientIpHash } from "@/lib/client-ip";
 
 export const runtime = "nodejs";
 
-export async function POST() {
+export async function POST(req: Request) {
   try {
-    const user = await requireAuth();
+    const user = await requireAuth({ allowWithoutTwoFactor: true });
+    let sessionId: string | null = null;
+    const token = await getAccessToken();
+    if (token) {
+      try {
+        sessionId = (await verifyAccessToken(token)).sessionId;
+      } catch {
+        sessionId = null;
+      }
+    }
     // Enrollment sme da pokrene samo neko ko je upravo potvrdio identitet.
-    await requireRecentStepUp(user);
+    const ok = await consumeStepUp(user, {
+      sessionId,
+      operation: "2fa.setup",
+      ipHash: clientIpHash(req),
+    });
+    if (!ok) {
+      return Response.json(
+        { error: "Potrebna je ponovna potvrda identiteta (lozinka ili TOTP kod).", stepUpRequired: true },
+        { status: 403 },
+      );
+    }
     const limited = rateLimitResponse(rateLimit(`2fa:setup:${user.id}`, 5, 15 * 60_000));
     if (limited) return limited;
     if (user.twoFactorEnabled) {

@@ -29,8 +29,13 @@ Na Windows-u koristiti `pg_dump.exe` iz `C:\Program Files\PostgreSQL\17\bin\`.
 ### Preporuke
 - **Učestalost:** najmanje dnevno; za intenzivnu upotrebu razmotriti češće + WAL arhiviranje/PITR.
 - **Čuvanje:** najmanje 2 kopije na odvojenim lokacijama; šifrovati kopije u mirovanju.
-- **Retencija backup-a:** 35 dana za sve kopije (dnevne i mesečne), u skladu sa politikom Opcija A.
-- **Provera:** mesečno raditi test restore na odvojenom okruženju.
+- **Retencija backup-a:** 35 dana (`BACKUP_RETENTION_DAYS`) za sve kopije (dnevne i mesečne), u skladu sa politikom Opcija A.
+- **Windows skripta:** `npm.cmd run db:backup` piše predvidiv naziv `backups\backup_YYYY-MM-DD.dump` (uz `-HHMMSS[-N]` ako fajl već postoji), proverava ga `pg_restore --list`, upisuje `.sha256` i rotira samo svoje `backup_*.dump` i `.sha256` fajlove starije od retencije. Nikad ne prepisuje postojeću kopiju.
+- **Docker skripta:** `deploy/backup.sh` koristi `backups/daily` i `backups/monthly`, piše otisak `.sha256` i heartbeat `backup.ok`; rotacija briše i dump i prateći otisak.
+- **Provera:** mesečno raditi test restore na odvojenom okruženju; obavezno zabeležiti datum, izvršioca i rezultat kao dokaz za go-live.
+
+### Automatska provera u CI-u
+CI ne zadovoljava se samo proverom kontrolnog zbira: pokreće `deploy/backup.sh once`, proverava da je stari veštački fajl rotiran, zatim pravi throwaway bazu `biblioteka_restore_ci`, restoruje dump sa `pg_restore --exit-on-error` i proverava da postoje korisnici i knjige i da `sb_app` i dalje nema `UPDATE/DELETE` nad `audit_logs`. Baza se posle provere briše. Detalj koraka nalazi se u `.github/workflows/ci.yml`.
 
 ## 3. Oporavak baze
 
@@ -49,13 +54,13 @@ Na Windows-u koristiti `pg_dump.exe` iz `C:\Program Files\PostgreSQL\17\bin\`.
    Za SQL: `psql -h <host> -U sb_migrate -d biblioteka_restore -f backup.sql`
 4. **Provera integriteta:** prijava, pretraga kataloga, prikaz pozajmica, pregled audit loga. Proveriti i statuse naloga (`active`, `graduate`, `archived`, `anonymized`, `withdrawn`) i da nalozi osoblja nisu anonimizirani.
 5. **Prebacivanje:** ažurirati `DATABASE_URL` na obnovljenu bazu i ponovo pokrenuti aplikaciju.
-6. **Posle restore-a:** pokrenuti `/api/cron` ručno (sa `CRON_SECRET`) da se obrade zaostali poslovi po potrebi.
+6. **Posle restore-a:** pokrenuti `/api/cron` ručno, sa tokenom pročitanim iz ACL-ograničenog fajla (`docs/pokretanje-windows.md` §8), da se obrade zaostali poslovi po potrebi. Token se ne upisuje u komandu ni u evidenciju zadatka.
 
 ## 4. Oporavak aplikacije
 
 - Ponovna instalacija iz gita: `git checkout <tag/commit> && npm ci && npm run build && npm start` (ili redeploy Docker image-a).
 - Proveriti da `.env` sadrži ispravne ključeve (JWT ključevi moraju odgovarati postojećim tokenima/sesijama; rotacija ključeva zahteva ponovnu prijavu korisnika).
-- Pokrenuti migracije ako je verzija šeme novija: `npm run db:migrate`. Migracije `0003`–`0005` dodaju status naloga, `last_totp_step`, oznake za mature/odjavljene korisnike, parcijalne jedinstvene indekse, FTS indeks `books_search_fts_idx`, kanonski članski broj i atomarno preuzimanje redova mejlova.
+- Pokrenuti migracije ako je verzija šeme novija: `npm run db:migrate`. Migracije `0003`–`0006` dodaju status naloga, `last_totp_step`, oznake za mature/odjavljene korisnike, parcijalne jedinstvene indekse, FTS indeks `books_search_fts_idx`, kanonski članski broj, atomarno preuzimanje redova mejlova, `withdrawn` status, `reservations.closed_at` i retencione indekse.
 - Ne pokretati `db:seed` nad obnovljenom bazom sa stvarnim podacima: seed zahteva `ALLOW_DESTRUCTIVE_SEED=1` i `SEED_PASSWORD` od najmanje 12 znakova i briše postojeće tabele (`mustChangePassword` je podrazumevano uključen; CI koristi `SEED_MUST_CHANGE_PASSWORD=0`).
 
 ## 5. Incidenti i bezbednosni događaji

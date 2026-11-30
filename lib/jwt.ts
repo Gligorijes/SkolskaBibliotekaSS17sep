@@ -2,7 +2,8 @@
  * JWT pristupni tokeni (EdDSA / Ed25519).
  * - eksplicitan algoritam, iss/aud/exp provera
  * - kratkotrajni access token (15 min)
- * - podrška za rotaciju ključeva preko `kid` (vidi README)
+ * - kid header za identifikaciju ključa; verifikacija podržava trenutni ključ
+ *   i opciono prethodni javni ključ (JWT_PREVIOUS_PUBLIC_KEY) tokom rotacije.
  */
 import { SignJWT, jwtVerify, importPKCS8, importSPKI, type JWTPayload } from "jose";
 import { getEnv } from "./env";
@@ -23,14 +24,6 @@ export type AccessTokenInput = Pick<
   "sub" | "role" | "email" | "memberNumber" | "mustChangePassword" | "twoFactorEnabled" | "sessionId"
 >;
 
-async function keys() {
-  const env = getEnv();
-  // bez keširanja za testove sa različitim ključevima
-  const privateKey = await importPKCS8(env.JWT_PRIVATE_KEY, "EdDSA");
-  const publicKey = await importSPKI(env.JWT_PUBLIC_KEY, "EdDSA");
-  return { privateKey, publicKey };
-}
-
 function pemToBase64url(pem: string): string {
   const base64 = pem
     .replace(/-----BEGIN PUBLIC KEY-----/, "")
@@ -39,10 +32,31 @@ function pemToBase64url(pem: string): string {
   return Buffer.from(base64, "base64").toString("base64url");
 }
 
+function kidFor(pem: string): string {
+  return pemToBase64url(pem).slice(0, 16);
+}
+
+async function signingKeys() {
+  const env = getEnv();
+  const privateKey = await importPKCS8(env.JWT_PRIVATE_KEY, "EdDSA");
+  return { privateKey, kid: kidFor(env.JWT_PUBLIC_KEY) };
+}
+
+async function verificationKeys() {
+  const env = getEnv();
+  const keys: Array<{ kid: string; key: Awaited<ReturnType<typeof importSPKI>> }> = [];
+  const publicKeys = [env.JWT_PUBLIC_KEY, env.JWT_PREVIOUS_PUBLIC_KEY].filter(
+    (v): v is string => Boolean(v && v.trim()),
+  );
+  for (const pem of publicKeys) {
+    keys.push({ kid: kidFor(pem), key: await importSPKI(pem, "EdDSA") });
+  }
+  return keys;
+}
+
 export async function signAccessToken(payload: AccessTokenInput): Promise<string> {
   const env = getEnv();
-  const { privateKey: key } = await keys();
-  const kid = pemToBase64url(env.JWT_PUBLIC_KEY).slice(0, 16);
+  const { privateKey: key, kid } = await signingKeys();
   return new SignJWT({ ...payload })
     .setProtectedHeader({ alg: "EdDSA", typ: "JWT", kid })
     .setSubject(payload.sub)
@@ -56,12 +70,20 @@ export async function signAccessToken(payload: AccessTokenInput): Promise<string
 
 export async function verifyAccessToken(token: string): Promise<AccessTokenPayload> {
   const env = getEnv();
-  const { publicKey: key } = await keys();
-  const { payload } = await jwtVerify(token, key, {
-    algorithms: ["EdDSA"],
-    issuer: env.JWT_ISSUER,
-    audience: env.JWT_AUDIENCE,
-    clockTolerance: 5,
-  });
-  return payload as AccessTokenPayload;
+  const keys = await verificationKeys();
+  let lastError: unknown;
+  for (const { key } of keys) {
+    try {
+      const { payload } = await jwtVerify(token, key, {
+        algorithms: ["EdDSA"],
+        issuer: env.JWT_ISSUER,
+        audience: env.JWT_AUDIENCE,
+        clockTolerance: 5,
+      });
+      return payload as AccessTokenPayload;
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  throw lastError ?? new Error("Nevažeći token.");
 }

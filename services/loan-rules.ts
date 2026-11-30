@@ -91,6 +91,26 @@ export function borrowBlockReason(
   return null;
 }
 
+/** Statusi fizičkog primerka koji su relevantni za pozajmice. */
+export type CopyStatus = "available" | "loaned" | "reserved" | "repair" | "lost" | "discarded";
+
+/**
+ * Vraćanje pozajmice ne sme da prepiše status koji je administracija u međuvremenu
+ * postavila (popravka, izgubljeno, otpis). Samo regularno pozajmljen primerak
+ * postaje ponovo dostupan.
+ */
+export function copyStatusAfterReturn(status: CopyStatus): CopyStatus {
+  return status === "loaned" ? "available" : status;
+}
+
+/** Istekla `ready` rezervacija više ne daje pravo na rezervisani primerak. */
+export function isReadyHoldExpired(
+  reservation: { expiresAt: Date | null | undefined },
+  now = new Date(),
+): boolean {
+  return !reservation.expiresAt || reservation.expiresAt <= now;
+}
+
 /** Da li pozajmicu još može produžiti. */
 export function canRenew(loan: Pick<Loan, "renewalCount" | "returnedAt" | "dueAt">, rules: LoanRules, now = new Date()) {
   if (loan.returnedAt) return { ok: false, reason: "Pozajmica je već vraćena." };

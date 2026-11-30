@@ -17,45 +17,44 @@ export function TwoFactorPanel({ script, enabled }: { script: Script; enabled: b
   const [isEnabled, setIsEnabled] = useState(enabled);
   const [setup, setSetup] = useState<SetupData | null>(null);
   const [code, setCode] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  // Enrollment i potvrda koriste različite, imenovane step-up operacije;
+  // isključivanje 2FA ostaje poseban tok sa svojom potvrdom.
+  const setupFlow = useStepUpRequest();
   const disableFlow = useStepUpRequest();
 
-  async function start() {
-    setBusy(true);
-    setError("");
-    try {
-      const res = await fetch("/api/auth/2fa/setup", { method: "POST" });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Greška.");
-      setSetup(data as SetupData);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Greška.");
-    } finally {
-      setBusy(false);
-    }
+  function start() {
+    void setupFlow.request(
+      () => fetch("/api/auth/2fa/setup", { method: "POST" }),
+      (data) => {
+        setSetup(data as unknown as SetupData);
+        setMessage("");
+      },
+      "2fa.setup",
+    );
   }
 
-  async function confirm() {
-    setBusy(true);
-    setError("");
-    try {
-      const res = await fetch("/api/auth/2fa/confirm", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Greška.");
-      setIsEnabled(true);
-      setSetup(null);
-      setMessage(display("Dvofaktorska autentikacija je uključena.", script));
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Greška.");
-    } finally {
-      setBusy(false);
-    }
+  function confirm() {
+    void setupFlow.request(
+      () =>
+        fetch("/api/auth/2fa/confirm", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ code }),
+        }),
+      () => {
+        setIsEnabled(true);
+        setSetup(null);
+        setCode("");
+        setMessage(
+          display(
+            "Dvofaktorska autentikacija je uključena. Prijavite se ponovo lozinkom i TOTP kodom.",
+            script,
+          ),
+        );
+      },
+      "2fa.confirm",
+    );
   }
 
   if (isEnabled) {
@@ -76,6 +75,11 @@ export function TwoFactorPanel({ script, enabled }: { script: Script; enabled: b
             />
           </div>
         )}
+        {disableFlow.error && (
+          <p role="alert" className="mt-3 text-sm text-red-700 dark:text-red-300">
+            {display(disableFlow.error, script)}
+          </p>
+        )}
         {message && <p role="status" className="mt-3 text-sm text-emerald-700">{message}</p>}
         <Button
           className="mt-4"
@@ -88,6 +92,7 @@ export function TwoFactorPanel({ script, enabled }: { script: Script; enabled: b
                 setIsEnabled(false);
                 setMessage(display("Dvofaktorska autentikacija je isključena.", script));
               },
+              "2fa.disable",
             )
           }
         >
@@ -103,7 +108,21 @@ export function TwoFactorPanel({ script, enabled }: { script: Script; enabled: b
       <p className="text-sm text-navy-500 dark:text-navy-400">
         {display("Obavezna za administratore i bibliotekare. Preporučena svim korisnicima.", script)}
       </p>
-      {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950 dark:text-red-200">{display(error, script)}</p>}
+      {setupFlow.challenge && (
+        <StepUpPrompt
+          script={script}
+          busy={setupFlow.busy}
+          error={setupFlow.error}
+          onConfirm={setupFlow.confirm}
+          onCancel={setupFlow.cancel}
+        />
+      )}
+      {setupFlow.error && (
+        <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950 dark:text-red-200">
+          {display(setupFlow.error, script)}
+        </p>
+      )}
+      {message && <p role="status" className="text-sm text-emerald-700">{message}</p>}
       {setup && (
         <>
           <div className="flex flex-col items-center gap-3 sm:flex-row sm:items-start">
@@ -133,14 +152,14 @@ export function TwoFactorPanel({ script, enabled }: { script: Script; enabled: b
               onChange={(e) => setCode(e.target.value)}
             />
           </div>
-          <Button onClick={confirm} disabled={busy || code.length !== 6}>
-            {busy ? display("Proveravam...", script) : display("Uključi 2FA", script)}
+          <Button onClick={confirm} disabled={setupFlow.busy || code.length !== 6}>
+            {setupFlow.busy ? display("Proveravam...", script) : display("Uključi 2FA", script)}
           </Button>
         </>
       )}
       {!setup && (
-        <Button onClick={start} disabled={busy}>
-          {busy ? display("Pripremam...", script) : display("Pokreni podešavanje", script)}
+        <Button onClick={start} disabled={setupFlow.busy}>
+          {setupFlow.busy ? display("Pripremam...", script) : display("Pokreni podešavanje", script)}
         </Button>
       )}
     </section>

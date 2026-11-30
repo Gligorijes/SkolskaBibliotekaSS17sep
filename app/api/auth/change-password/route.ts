@@ -6,15 +6,18 @@ import { requireAuth } from "@/lib/auth";
 import { changePasswordSchema } from "@/lib/validation";
 import { verifyPassword, hashPassword } from "@/lib/password";
 import { revokeAllUserSessions } from "@/lib/session";
-import { hashIp } from "@/lib/crypto";
-import { clientIp } from "@/lib/client-ip";
+import { clientIpHash } from "@/lib/client-ip";
 import { verifyTwoFactor } from "@/lib/totp";
 import { apiError } from "@/lib/api";
 import { rateLimit, rateLimitResponse } from "@/lib/rate-limit";
 
 export async function POST(req: Request) {
   try {
-    const user = await requireAuth({ allowWhenLocked: true, allowWithoutPasswordChange: true });
+    const user = await requireAuth({
+      allowWhenLocked: true,
+      allowWithoutPasswordChange: true,
+      allowWithoutTwoFactor: true,
+    });
     const limited = rateLimitResponse(rateLimit(`password:user:${user.id}`, 5, 15 * 60_000));
     if (limited) return limited;
     const body = await req.json();
@@ -45,13 +48,12 @@ export async function POST(req: Request) {
       .where(eq(users.id, user.id));
     await revokeAllUserSessions(user.id);
 
-    const xf = clientIp(req);
     await db.insert(auditLogs).values({
       actorId: user.id,
       action: "auth.password_changed",
       entityType: "user",
       entityId: user.id,
-      ipHash: hashIp(xf),
+      ipHash: clientIpHash(req),
     });
 
     return Response.json({ ok: true, message: "Lozinka je promenjena. Prijavi se ponovo." });

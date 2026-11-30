@@ -3,7 +3,7 @@
  * Ako se stari (već iskorišćen) token ponovo pošalje -> cela porodica se poništava.
  * Rotacija je u transakciji da istovremeni zahtevi ne bi mogli da je preteknu.
  */
-import { and, eq, gt, inArray, isNull } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { sessions, users, type User } from "@/db/schema";
 import { getEnv } from "./env";
@@ -17,9 +17,33 @@ export interface TokenPair {
   expiresAt: Date;
 }
 
+const ABSOLUTE_SESSION_DAYS = 30;
+
 function refreshTtl(): Date {
   const days = getEnv().REFRESH_TOKEN_TTL_DAYS;
   return new Date(Date.now() + days * 24 * 60 * 60 * 1000);
+}
+
+function familyAbsoluteDeadline(familyCreatedAt: Date): Date {
+  return new Date(familyCreatedAt.getTime() + ABSOLUTE_SESSION_DAYS * 24 * 60 * 60 * 1000);
+}
+
+function capToAbsoluteDeadline(expiresAt: Date, familyCreatedAt: Date): Date {
+  const absolute = familyAbsoluteDeadline(familyCreatedAt);
+  return expiresAt > absolute ? absolute : expiresAt;
+}
+
+async function familyCreatedAt(
+  tx: Pick<typeof db, "select">,
+  familyId: string,
+): Promise<Date | null> {
+  const [row] = await tx
+    .select({ createdAt: sessions.createdAt })
+    .from(sessions)
+    .where(eq(sessions.familyId, familyId))
+    .orderBy(asc(sessions.createdAt))
+    .limit(1);
+  return row?.createdAt ?? null;
 }
 
 /** Heševi za novi i legacy token (legacy se samo čita, ne upisuje). */
@@ -35,7 +59,8 @@ export async function createSession(
 ): Promise<TokenPair> {
   const refreshToken = randomToken(32);
   const familyId = crypto.randomUUID();
-  const expiresAt = refreshTtl();
+  const createdAt = new Date();
+  const expiresAt = capToAbsoluteDeadline(refreshTtl(), createdAt);
 
   const [session] = await db
     .insert(sessions)
@@ -46,6 +71,7 @@ export async function createSession(
       deviceLabel: deviceLabel?.slice(0, 200) ?? null,
       ipHash: ipHash ?? null,
       expiresAt,
+      createdAt,
     })
     .returning();
 
@@ -86,26 +112,38 @@ export async function rotateSession(
 
     if (!session) throw new Error("Nevažeća sesija. Prijavi se ponovo.");
 
+    // Lock all family rows in a stable order so reuse detection and revocation
+    // happen atomically, without concurrent rotate/refresh inserting a new row.
+    const familyRows = await tx
+      .select({ revokedAt: sessions.revokedAt })
+      .from(sessions)
+      .where(eq(sessions.familyId, session.familyId))
+      .orderBy(asc(sessions.createdAt), asc(sessions.id))
+      .for("update");
+    const familyRevoked = familyRows.some((row) => row.revokedAt);
+
     if (session.usedAt) {
+      if (!familyRevoked) {
+        await tx
+          .update(sessions)
+          .set({ revokedAt: now })
+          .where(eq(sessions.familyId, session.familyId));
+      }
+      throw new SessionReuseError();
+    }
+    if (session.revokedAt || familyRevoked) throw new Error("Sesija je poništena.");
+    if (session.expiresAt < now) throw new Error("Sesija je istekla.");
+    if (session.userId !== user.id) throw new Error("Nevažeća sesija.");
+
+    const familyStart = (await familyCreatedAt(tx, session.familyId)) ?? session.createdAt;
+    const absoluteDeadline = familyAbsoluteDeadline(familyStart);
+    if (absoluteDeadline <= now) {
       await tx
         .update(sessions)
         .set({ revokedAt: now })
         .where(eq(sessions.familyId, session.familyId));
-      throw new SessionReuseError();
+      throw new Error("Sesija je istekla.");
     }
-    if (session.revokedAt) throw new Error("Sesija je poništena.");
-    if (session.expiresAt < now) throw new Error("Sesija je istekla.");
-    if (session.userId !== user.id) throw new Error("Nevažeća sesija.");
-
-    // Ponovo proveri porodicu unutar transakcije: istovremeni logout ne sme
-    // da bude preteknut ubacivanjem nove sesije.
-    const [family] = await tx
-      .select({ revokedAt: sessions.revokedAt })
-      .from(sessions)
-      .where(eq(sessions.familyId, session.familyId))
-      .limit(1)
-      .for("update");
-    if (family?.revokedAt) throw new Error("Sesija je poništena.");
 
     const [updated] = await tx
       .update(sessions)
@@ -127,7 +165,9 @@ export async function rotateSession(
     }
 
     const newRefresh = randomToken(32);
-    const expiresAt = refreshTtl();
+    // Apsolutni rok se računa od najstarije sesije u porodici, ne od već
+    // izračunatog apsolutnog roka (to bi produžilo važenje za dodatnih 30 dana).
+    const expiresAt = capToAbsoluteDeadline(refreshTtl(), familyStart);
     const [newSession] = await tx
       .insert(sessions)
       .values({
@@ -160,14 +200,48 @@ export async function rotateSession(
  * Korisnik se učitava iz sesije u bazi.
  */
 export async function rotateSessionByToken(refreshToken: string): Promise<TokenPair> {
-  const [session] = await db
-    .select()
-    .from(sessions)
-    .where(inArray(sessions.tokenHash, hashesFor(refreshToken)))
-    .limit(1);
-  if (!session) throw new Error("Nevažeća sesija.");
-  if (session.revokedAt || session.usedAt) throw new SessionReuseError();
-  if (session.expiresAt < new Date()) throw new Error("Sesija je istekla.");
+  const hashes = hashesFor(refreshToken);
+  const now = new Date();
+  const session = await db.transaction(async (tx) => {
+    const [row] = await tx
+      .select()
+      .from(sessions)
+      .where(inArray(sessions.tokenHash, hashes))
+      .limit(1)
+      .for("update");
+    if (!row) throw new Error("Nevažeća sesija.");
+
+    const familyRows = await tx
+      .select({ revokedAt: sessions.revokedAt })
+      .from(sessions)
+      .where(eq(sessions.familyId, row.familyId))
+      .orderBy(asc(sessions.createdAt), asc(sessions.id))
+      .for("update");
+    const familyRevoked = familyRows.some((familyRow) => familyRow.revokedAt);
+
+    if (row.revokedAt || row.usedAt) {
+      if (!familyRevoked) {
+        await tx
+          .update(sessions)
+          .set({ revokedAt: now })
+          .where(eq(sessions.familyId, row.familyId));
+      }
+      throw new SessionReuseError();
+    }
+    if (familyRevoked) throw new Error("Sesija je poništena.");
+    if (row.expiresAt < now) throw new Error("Sesija je istekla.");
+    const absoluteDeadline = familyAbsoluteDeadline(
+      (await familyCreatedAt(tx, row.familyId)) ?? row.createdAt,
+    );
+    if (absoluteDeadline <= now) {
+      await tx
+        .update(sessions)
+        .set({ revokedAt: now })
+        .where(eq(sessions.familyId, row.familyId));
+      throw new Error("Sesija je istekla.");
+    }
+    return row;
+  });
 
   const [user] = await db.select().from(users).where(eq(users.id, session.userId)).limit(1);
   if (!user || !user.isActive) throw new Error("Nalog nije aktivan.");
@@ -176,8 +250,13 @@ export async function rotateSessionByToken(refreshToken: string): Promise<TokenP
 
 /** Vraća true samo ako je access token još vezan za aktivnu sesiju. */
 export async function isSessionActive(sessionId: string, userId: string): Promise<boolean> {
+  const now = new Date();
   const [session] = await db
-    .select({ userId: sessions.userId })
+    .select({
+      userId: sessions.userId,
+      familyId: sessions.familyId,
+      createdAt: sessions.createdAt,
+    })
     .from(sessions)
     .where(
       and(
@@ -185,11 +264,15 @@ export async function isSessionActive(sessionId: string, userId: string): Promis
         eq(sessions.userId, userId),
         isNull(sessions.revokedAt),
         isNull(sessions.usedAt),
-        gt(sessions.expiresAt, new Date()),
+        gt(sessions.expiresAt, now),
       ),
     )
     .limit(1);
-  return Boolean(session);
+  if (!session) return false;
+  const absoluteDeadline = familyAbsoluteDeadline(
+    (await familyCreatedAt(db, session.familyId)) ?? session.createdAt,
+  );
+  return absoluteDeadline > now;
 }
 
 export async function revokeFamily(familyId: string): Promise<void> {

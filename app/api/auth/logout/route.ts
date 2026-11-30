@@ -3,17 +3,27 @@ import { inArray } from "drizzle-orm";
 import { clearAuthCookies, getRefreshToken } from "@/lib/cookies";
 import { hashesFor, revokeFamily } from "@/lib/session";
 import { db } from "@/db";
-import { sessions } from "@/db/schema";
+import { auditLogs, sessions } from "@/db/schema";
+import { clientIpHash } from "@/lib/client-ip";
 
-export async function POST() {
+export async function POST(req: Request) {
   const token = await getRefreshToken();
   if (token) {
     const [session] = await db
-      .select()
+      .select({ familyId: sessions.familyId, userId: sessions.userId })
       .from(sessions)
       .where(inArray(sessions.tokenHash, hashesFor(token)))
       .limit(1);
-    if (session) await revokeFamily(session.familyId);
+    if (session) {
+      await revokeFamily(session.familyId);
+      await db.insert(auditLogs).values({
+        actorId: session.userId,
+        action: "auth.logout",
+        entityType: "session",
+        entityId: session.familyId,
+        ipHash: clientIpHash(req),
+      });
+    }
   }
   await clearAuthCookies();
   return Response.json({ ok: true });

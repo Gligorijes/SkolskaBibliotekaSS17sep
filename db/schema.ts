@@ -397,11 +397,14 @@ export const reservations = pgTable(
     expiresAt: timestamp("expires_at", { withTimezone: true }), // 3 dana nakon readyAt
     fulfilledAt: timestamp("fulfilled_at", { withTimezone: true }),
     cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
+    /** Terminalni datum (fulfilled/cancelled/expired) – retencija se računa od njega. */
+    closedAt: timestamp("closed_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },
   (t) => ({
     bookIdx: index("reservations_book_idx").on(t.bookId, t.status),
     userIdx: index("reservations_user_idx").on(t.userId, t.status),
+    closedAtIdx: index("reservations_closed_at_idx").on(t.closedAt),
     activeBookIdx: uniqueIndex("reservations_active_user_book_uniq")
       .on(t.userId, t.bookId)
       .where(sql`${t.status} in ('waiting', 'ready')`),
@@ -548,15 +551,19 @@ export const emailQueue = pgTable(
 );
 
 /** Snapshot za undo masovnih operacija (prelazak godine, uvoz, brisanje), 24h. */
-export const operationSnapshots = pgTable("operation_snapshots", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  operation: varchar("operation", { length: 120 }).notNull(),
-  payload: jsonb("payload").notNull(),
-  createdBy: uuid("created_by").references(() => users.id),
-  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
-  undoneAt: timestamp("undone_at", { withTimezone: true }),
-  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
-});
+export const operationSnapshots = pgTable(
+  "operation_snapshots",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    operation: varchar("operation", { length: 120 }).notNull(),
+    payload: jsonb("payload").notNull(),
+    createdBy: uuid("created_by").references(() => users.id),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    undoneAt: timestamp("undone_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => ({ expiresIdx: index("operation_snapshots_expires_idx").on(t.expiresAt) }),
+);
 
 /** Evidencija batch-a uvoza knjiga (istorija + undo kroz operation_snapshots). */
 export const importBatches = pgTable(
@@ -580,6 +587,7 @@ export const importBatches = pgTable(
   (t) => ({
     createdIdx: index("import_batches_created_idx").on(t.createdAt),
     createdByIdx: index("import_batches_created_by_idx").on(t.createdBy),
+    expiresIdx: index("import_batches_expires_idx").on(t.expiresAt),
   }),
 );
 

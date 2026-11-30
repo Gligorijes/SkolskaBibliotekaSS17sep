@@ -112,6 +112,14 @@ export function requirePermission(role: Role | undefined, permission: Permission
   }
 }
 
+/**
+ * Izdavanje tuđoj članskoj kartici sme samo osoblje koje ima uvid u korisnike.
+ * Učenici i nastavnici imaju `loan:create` isključivo za samopozajmicu.
+ */
+export function canIssueLoansForOthers(role: Role | undefined): boolean {
+  return can(role, "loan:create") && can(role, "users:read:all");
+}
+
 /** Da li osoblje sme da vidi tuđi profil (uz obavezan audit zapis). */
 export function canViewOthers(role: Role): boolean {
   return role === "librarian" || role === "admin";

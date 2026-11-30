@@ -24,14 +24,13 @@ export function relativeDate(value: Date | string, script: "latin" | "cyrillic" 
   });
 }
 
-/** Broj dana do isteka (negativan = kašnjenje). */
+function inputDate(value: Date | string): Date {
+  return typeof value === "string" ? parseISO(value) : value;
+}
+
+/** Broj dana do isteka (negativan = kašnjenje), po kalendaru Europe/Belgrade. */
 export function daysUntil(value: Date | string): number {
-  const d = typeof value === "string" ? parseISO(value) : value;
-  const start = new Date();
-  start.setHours(0, 0, 0, 0);
-  const end = new Date(d);
-  end.setHours(0, 0, 0, 0);
-  return Math.round((end.getTime() - start.getTime()) / 86400000);
+  return schoolDaysBetween(new Date(), value);
 }
 
 interface ZonedParts {
@@ -105,4 +104,37 @@ function zonedToUtc(parts: ZonedParts): Date {
 export function addSchoolDays(from: Date, days: number): Date {
   const parts = zonedParts(from);
   return zonedToUtc({ ...parts, day: parts.day + days });
+}
+
+/** Početak kalendarskog dana u Europe/Belgrade (00:00 lokalno, DST-safe). */
+export function startOfSchoolDay(value: Date | string): Date {
+  const parts = zonedParts(inputDate(value));
+  return zonedToUtc({ ...parts, hour: 0, minute: 0, second: 0 });
+}
+
+/** Dodaje kalendarske dane od početka lokalnog dana (za rokovi i retenciju). */
+export function addSchoolCalendarDays(value: Date | string, days: number): Date {
+  return addSchoolDays(startOfSchoolDay(value), days);
+}
+
+/** Broj dana od epoha po lokalnom kalendaru – razlika nije poremećena DST-om. */
+export function schoolCalendarDayNumber(value: Date | string): number {
+  const { year, month, day } = zonedParts(inputDate(value));
+  return Math.floor(Date.UTC(year, month - 1, day) / 86_400_000);
+}
+
+/** Broj kalendarskih dana između dva trenutka u Europe/Belgrade. */
+export function schoolDaysBetween(from: Date | string, to: Date | string): number {
+  return schoolCalendarDayNumber(to) - schoolCalendarDayNumber(from);
+}
+
+/** Mesec/u godini po školskoj zoni (ne po UTC ni TZ servera). */
+export function schoolCalendarMonth(value: Date | string): number {
+  return zonedParts(inputDate(value)).month;
+}
+
+/** Početak lokalnog meseca u Europe/Belgrade. */
+export function startOfSchoolMonth(value: Date | string): Date {
+  const parts = zonedParts(inputDate(value));
+  return zonedToUtc({ ...parts, day: 1, hour: 0, minute: 0, second: 0 });
 }

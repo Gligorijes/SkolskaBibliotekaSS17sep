@@ -9,6 +9,7 @@ import { getAccessToken } from "./cookies";
 import { verifyAccessToken } from "./jwt";
 import { isSessionActive } from "./session";
 import { can, requirePermission, type Permission } from "./rbac";
+import { getEnv } from "./env";
 
 export class AuthError extends Error {
   status: number;
@@ -40,6 +41,8 @@ export interface AuthGuardOptions {
   allowWhenLocked?: boolean;
   /** Dozvoli promenu lozinke i prikaz sopstvenih podataka pre promene lozinke. */
   allowWithoutPasswordChange?: boolean;
+  /** Samo za tok uključivanja 2FA i pomoćne rute (me/logout). */
+  allowWithoutTwoFactor?: boolean;
 }
 
 /** Provera da li je sistem zaključan (read-only režim). */
@@ -54,6 +57,22 @@ export async function requireAuth(options: AuthGuardOptions = {}): Promise<User>
   if (!user) throw new AuthError("Morate se prijaviti.", 401);
   if (user.mustChangePassword && !options.allowWithoutPasswordChange) {
     throw new AuthError("Pre korišćenja naloga morate promeniti privremenu lozinku.", 423);
+  }
+  // 2FA je u produkciji obavezna za bibliotekare i administratore. Tok za
+  // uključivanje 2FA i pomoćne rute (me, logout, promena lozinke) ostaju dostupne.
+  const env = getEnv();
+  const privileged = user.role === "librarian" || user.role === "admin";
+  if (
+    privileged &&
+    !user.twoFactorEnabled &&
+    !options.allowWithoutTwoFactor &&
+    env.NODE_ENV === "production" &&
+    !env.ALLOW_STAFF_WITHOUT_2FA
+  ) {
+    throw new AuthError(
+      "Pre rada morate uključiti dvofaktorsku autentikaciju na stranici /dvofaktorska.",
+      403,
+    );
   }
   if (!options.allowWhenLocked && (await isSystemLocked())) {
     throw new AuthError("Sistem je privremeno zaključan. Pokušaj ponovo kasnije.", 503);

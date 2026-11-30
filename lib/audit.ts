@@ -16,13 +16,17 @@ const EMAIL = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
 const MEMBER = /(?:\bSB17SEP:)?\b(?:UC|UC\d?|NA|NB|NN)-\d{3,6}\b/gi;
 const PHONE = /(?:\+381|0)(?:[\s.-]?\d){8,12}\b/g;
 const SECRET = /\b(?:sk_[A-Za-z0-9]{16,}|gh[pousr]_[A-Za-z0-9]{16,}|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,})\b/g;
+/** Imena uz eksplicitnu oznaku (ime/prezime/učenik/korisnik...) u slobodnom tekstu. */
+const PERSON_NAME = /\b(ime|prezime|korisnik|učenik|ucenik|student|nastavnik|bibliotekar|podnosilac|poštovani(?:\/a)?|postovani(?:\/a)?)\s*[:=]?\s*([\p{Lu}][\p{Ll}'’-]{1,}(?:\s+[\p{Lu}][\p{Ll}'’-]{1,})?)/giu;
+const PERSONAL_KEY = /^(?:first_?name|last_?name|full_?name|name|ime|prezime|ime_i_prezime)$/i;
 
 function redactText(value: string): string {
   let out = value
     .replace(EMAIL, "[email]")
     .replace(MEMBER, "[članski broj]")
     .replace(PHONE, "[telefon]")
-    .replace(SECRET, "[tajna]");
+    .replace(SECRET, "[tajna]")
+    .replace(PERSON_NAME, (_match, label: string) => `${label}: [ime]`);
   if (out.length > MAX_STRING) out = `${out.slice(0, MAX_STRING)}…[skraćeno]`;
   return out;
 }
@@ -49,7 +53,10 @@ export function auditValue(value: unknown, depth = 0): unknown {
       }
       count += 1;
       // Ključevi su uglavnom imena kolena; ni oni ne smeju da nose PII.
-      out[redactText(key)] = auditValue(item, depth + 1);
+      const safeKey = redactText(key);
+      out[safeKey] = PERSONAL_KEY.test(key) && typeof item === "string"
+        ? "[ime]"
+        : auditValue(item, depth + 1);
     }
     return out;
   }

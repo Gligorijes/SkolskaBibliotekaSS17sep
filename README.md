@@ -114,7 +114,7 @@ Pre prvog uvoza ili veće izmene napravite rezervnu kopiju:
 npm.cmd run db:backup
 ```
 
-Kopija ide u `backups/` (ignorirano od gita). Procedura pripreme i provere: `docs/priprema-podataka.md`, oporavak: `docs/runbook-oporavak.md`.
+Kopija ide u `backups/` pod predvidivim imenom `backup_YYYY-MM-DD.dump` (uz `-HHMMSS[-N]` ako već postoji), ima `.sha256` otisak i rotira se posle `BACKUP_RETENTION_DAYS` (podrazumevano 35); postojeći fajl se nikad ne prepisuje. Procedura pripreme i provere: `docs/priprema-podataka.md`, oporavak: `docs/runbook-oporavak.md`.
 
 Na Windows PowerShell-u koristiti `npm.cmd` (execution policy može blokirati `npm.ps1`).
 
@@ -126,11 +126,11 @@ npm.cmd run dev
 
 Aplikacija: http://localhost:3000
 
-Provera: `npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd test` (53/53), `npm.cmd run test:coverage` (pragovi: 50% statements/lines, 45% functions, 35% branches), `npm.cmd audit --omit=dev` (0 produkcijskih ranjivosti), `npm.cmd run build`, `npm.cmd run test:e2e` (19/19 testova – katalog, prijava, responzivnost, vidljivost ulaza, članska kartica, ručno upravljanje fondom, tok zahteva za izmenu podataka i brzo izdavanje knjige). E2E testovi sami kreiraju i uklanjaju svoje knjige, pa rade i na praznom fondu; test promene podataka vraća originalne vrednosti korisnika. Broj paralelnih radnika je 4 (`E2E_WORKERS` ga može promeniti) jer bazni pool u dev režimu ima 5 konekcija; CI koristi 2 radnika zbog sporijeg runner-a.
+Provera: `npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd test`, `npm.cmd run test:coverage` (globalni pragovi: 50% statements/lines, 45% functions, 35% branches, uz dodatne pragove po bezbednosno osetljivim datotekama), `npm.cmd audit --omit=dev` (poslednja provera: 0 produkcijskih ranjivosti), `npm.cmd run build` i `npm.cmd run test:e2e`. E2E se pokreće na produkcionom build-u (`npm start`); broj testova i rezultat čitaju se iz poslednjeg CI izveštaja jer se testovi dodaju. E2E testovi sami kreiraju i uklanjaju svoje knjige, pa rade i na praznom fondu; test promene podataka vraća originalne vrednosti korisnika. Broj paralelnih radnika je 4 (`E2E_WORKERS` ga može promeniti) jer bazni pool u dev režimu ima 5 konekcija; CI koristi 2 radnika zbog sporijeg runner-a.
 
 ### 5. Automatska provera (CI)
 
-`.github/workflows/ci.yml` na svaki push na `main` i na pull request pokreće: `typecheck`, `lint`, `npm audit --omit=dev` (bezbednosni gate za produkcijske zavisnosti), unit testove, migracije i seed na privremenoj PostgreSQL bazi, `build` i Playwright E2E. Ako E2E padne, izveštaj se čuva kao artefakt (`playwright-report`). U CI-u se za seed postavlja `SEED_MUST_CHANGE_PASSWORD=0` da bi E2E testovi mogli da se prijave; ostali uslovi seed-a (`ALLOW_DESTRUCTIVE_SEED=1`, `SEED_PASSWORD` od najmanje 12 znakova) važe i tamo.
+`.github/workflows/ci.yml` na svaki push na `main` i na pull request pokreće: `typecheck`, `lint`, `npm audit --omit=dev` (bezbednosni gate za produkcijske zavisnosti), unit testove sa pokrivenošću, proveru da destruktivne skripti zaista odbijaju bez zaštite (`db:seed` bez `ALLOW_DESTRUCTIVE_SEED`, sa kratkom lozinkom, i `db:purge-books` bez `--force`), migracije i seed na privremenoj PostgreSQL bazi, backup sa rotacijom i **pravi restore u throwaway bazu**, `build`, proveru Docker konfiguracije i build ciljeva (`default` i `migrator`) i Playwright E2E na produkcionom serveru. Ako E2E padne, izveštaj se čuva kao artefakt (`playwright-report`). U CI-u se za seed postavlja `SEED_MUST_CHANGE_PASSWORD=0` da bi E2E testovi mogli da se prijave; ostali uslovi seed-a (`ALLOW_DESTRUCTIVE_SEED=1`, `SEED_PASSWORD` od najmanje 12 znakova) važe i tamo. E2E webServer i CI E2E korak postavljaju `ALLOW_STAFF_WITHOUT_2FA=1` isključivo zato što seedovani bibliotekar/admin nemaju 2FA; taj se flag ne koristi u normalnom pokretanju produkcije (`0` je podrazumevano i preporučeno).
 
 Isti spisak se može pustiti lokalno:
 
@@ -177,9 +177,21 @@ Lozinka za sve u primeru: `Biblioteka2026!` (seed koristi `SEED_PASSWORD`, najma
 - Nastavnici: `nastavnik1@biblioteka.ss17sep.edu.rs`, `nastavnik2@biblioteka.ss17sep.edu.rs`
 - Učenici: `ucenik1@skola.ss17sep.edu.rs` … `ucenik30@skola.ss17sep.edu.rs`
 
-## Produkcija i Docker
+## Produkcija – lokalni Windows (primarno)
 
-Kompletan stack: PostgreSQL + Next.js + Caddy (HTTPS) + cron + automatski backup.
+Potvrđeni cilj za izdanje 1.0 je **lokalni Windows računar u školi**: Node.js 22 + PostgreSQL 17 + Caddy za HTTPS (bez Docker-a). Kompletan postupak — baza i role, `.env.local`, NSSM servis, Caddy sa `biblioteka.local` ili javnim domenom, Task Scheduler, go-live checklista — nalazi se u [`docs/pokretanje-windows.md`](docs/pokretanje-windows.md).
+
+```powershell
+node scripts\generate-env.mjs --production
+# Popuniti DATABASE_URL, DATABASE_URL_MIGRATIONS, lozinke rola i APP_URL u .env.local
+npm.cmd run db:migrate
+npm.cmd run build
+npm.cmd start -- -H 127.0.0.1
+```
+
+Ako se koristi NSSM, putanja do `next` CLI-ja i argument `start` prosleđuju se odvojeno, a `AppParameters` je `start -H 127.0.0.1 -p 3000`. Port 3000 ostaje vezan za `127.0.0.1`; sav spoljašnji saobraćaj ide kroz Caddy preko HTTPS-a.
+
+### Alternativa: Docker/Compose (VPS u Srbiji/EU ili testiranje)
 
 ```powershell
 copy .env.example .env.local
@@ -188,19 +200,19 @@ copy .env.example .env.local
 docker compose --env-file .env.local up -d --build
 ```
 
-Migracije se primenjuju automatski kroz jednokratni `migrate` servis (dodeljuje i prava aplikacionoj roli). Migracija `0003` dodaje status naloga, `last_totp_step`, oznake za mature/odjavljene korisnike i izuzetak prelaska godine, parcijalne jedinstvene indekse i FTS indeks `books_search_fts_idx`; `0004` uvodi kanonski članski broj (indeks `users_member_number_upper_idx`), a `0005` atomarno preuzimanje redova mejlova (`email_queue.locked_at`). Slika aplikacije sadrži `data/common-passwords.txt`, koji se koristi pri proveri čestih lozinki. Aplikacija nije javno izložena na portu 3000 – saobraćaj ide kroz Caddy, koji izdaje Let's Encrypt sertifikat.
+Migracije se primenjuju jednokratnim `migrate` servisom iz BuildKit cilja `migrator` (dodeljuje i prava aplikacionoj roli). Migracija `0003` dodaje status naloga, `last_totp_step`, oznake za mature/odjavljene korisnike i izuzetak prelaska godine, parcijalne jedinstvene indekse i FTS indeks `books_search_fts_idx`; `0004` uvodi kanonski članski broj (indeks `users_member_number_upper_idx`), a `0005` atomarno preuzimanje redova mejlova (`email_queue.locked_at`). Slika aplikacije sadrži `data/common-passwords.txt`, koji se koristi pri proveri čestih lozinki. Aplikacija nije javno izložena na portu 3000 – saobraćaj ide kroz Caddy. CI proverava `docker compose config`, oba build cilja i pokretanje `db` + `migrate` do uspešnog izlaza.
 
-Detalji (DNS zapisi, varijante hostinga, cron, backup i probni restore): `docs/deploy.md`. Za produkciju na lokalnom Windows računaru (Node + PostgreSQL + Caddy, bez Docker-a) koristiti `docs/pokretanje-windows.md`.
+Detalji (DNS zapisi, cron, backup, rotacija i probni restore): [`docs/deploy.md`](docs/deploy.md) i [`docs/runbook-oporavak.md`](docs/runbook-oporavak.md).
 
 ### Zakazani poslovi (cron)
 
 Endpoint `/api/cron` pokreće podsetnike, istek rezervacija, obradu i čišćenje reda mejlova, retenciju tokena/sesija/rezervacija/audita, anonimizaciju i arhiviranje maturanata (`archiveGraduates`, posle 90 dana bez otvorenih pozajmica). Zahteva zaglavlje `Authorization: Bearer <CRON_SECRET>`.
 
-`cron` servis u `docker-compose.yml` poziva ga svakih 15 minuta i jednom dnevno bez parametra (važi podrazumevanih 365 dana). Bez Docker-a koristiti crontab/Task Scheduler (primer u `docs/deploy.md`). Brisanje starog audita koristi `DATABASE_URL_MIGRATIONS`, nikad aplikacionu rolu.
+`cron` servis u `docker-compose.yml` poziva ga svakih 15 minuta i jednom dnevno bez parametra (važi podrazumevanih 365 dana). Bez Docker-a koristiti Task Scheduler/crontab prema `docs/deploy.md` i `docs/pokretanje-windows.md` — token se prethodno upiše u ACL-ograničen fajl i čita pri svakom pozivu; ne upisuje se u definiciju zadatka. Brisanje starog audita koristi `DATABASE_URL_MIGRATIONS`, nikad aplikacionu rolu.
 
 ## Uputstvo za bibliotekara (sažetak)
 
-1. **Prijava:** otvoriti `/prijava` i uneti nalog. Pri prvoj prijavi obavezna je promena lozinke; za bibliotekara je obavezna 2FA.
+1. **Prijava:** otvoriti `/prijava` i uneti nalog. Pri prvoj prijavi obavezna je promena lozinke; 2FA je obavezna za administratore i bibliotekare u produkciji.
 2. **Izdavanje:** Panel → „Izdaj“ → pretražiti i izabrati knjigu, pa skenirati QR sa članske karte učenika (ili ukucati članski broj) i potvrditi. Prefiks `SB17SEP:` sa QR-a se uklanja automatski; pre potvrde prikazuje se ime učenika. Sistem proverava kašnjenja, maksimum i rezervacije.
 3. **Razduženje:** skenirati barkod primerka ili uneti ručno; ako knjigu čeka neko u rezervaciji, prelazi u status „spremna za preuzimanje“.
 4. **Upravljanje fondom:** Panel → „Upravljanje fondom“ (`/bibliotekar/knjige`). Tu se ručno dodaje knjiga (po potrebi „Popuni“ po ISBN-u), menjaju podaci, dodaju primerci i menjaju statusi primeraka. Dugme „Obriši“ trajno briše knjigu i traži step-up potvrdu; otpis koji čuva istoriju ostaje dostupan preko `DELETE /api/books/[id]`. „Isprazni fond“ je samo za administratora i briše sve uz step-up, kucanje `OBRIŠI SVE` i prethodno napravljenu rezervnu kopiju (`ALLOW_DESTRUCTIVE_PURGE=1`). Nalepnice sa QR kodom štampaju se sa stranice knjige u katalogu.
@@ -215,5 +227,7 @@ Endpoint `/api/cron` pokreće podsetnike, istek rezervacija, obradu i čišćenj
 - Step-up potvrda je jednokratna i obavezna za prelazak godine, promenu podešavanja, retenciju/anonimizaciju, uvoz, undo, odluke o zahtevima za izmenu podataka, isključivanje 2FA i brisanje iz fonda (pojedinačno i celog fonda).
 - Google prijava proverava CSRF state i dozvoljeni domen, ne kreira naloge i ne zaobilazi obaveznu 2FA; sesija se proverava pri svakom zahtevu, a refresh token se rotira u transakciji. Umesto zaključavanja naloga zbog predvidivih email adresa koriste se ograničenja po IP adresi, korisniku i njihovoj kombinaciji, uz upozorenja administratore.
 - Tajne su u `.env` (bez commitovanja); transport mora biti HTTPS; kolačići su httpOnly/SameSite i `Secure` u produkciji (`LAN_DEMO=1` samo za lokalnu HTTP demonstraciju). CSP koristi nonce bez inline stilova, QR kodovi se štampaju na beloj podlozi, a podaci ostaju u Srbiji/EU.
+
+Preporučena instalaciona verzija je `v1.0.1`; `v1.0.0` je istorijsko izdanje i zamenjeno je ispravkom.
 
 Istorija izmena: [`CHANGELOG.md`](CHANGELOG.md). Prijava ranjivosti i podržane verzije: [`SECURITY.md`](SECURITY.md). Poznata ograničenja i rizici: `docs/poznata-ogranicenja-i-rizici.md`. Pregled bezbednosti: `docs/izvestaj-bezbednosnog-pregleda.md`. Oporavak: `docs/runbook-oporavak.md`.

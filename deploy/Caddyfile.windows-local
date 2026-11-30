@@ -23,6 +23,13 @@ biblioteka.local {
 	@sw path /sw.js /manifest.webmanifest
 	header @sw Cache-Control "no-cache"
 
+	# Opciono, dodatno mrežno ograničenje /api/cron (Bearer i dalje obavezan):
+	# @cron {
+	#   path /api/cron
+	#   not remote_ip 192.168.0.0/16 10.0.0.0/8 127.0.0.1
+	# }
+	# respond @cron 403
+
 	reverse_proxy 127.0.0.1:3000
 
 	log {

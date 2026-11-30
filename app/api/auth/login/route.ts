@@ -16,7 +16,7 @@ import { verifyPassword } from "@/lib/password";
 import { createSession } from "@/lib/session";
 import { setAuthCookies } from "@/lib/cookies";
 import { hashIp } from "@/lib/crypto";
-import { clientIp } from "@/lib/client-ip";
+import { trustedClientIp, untrustedClientKey } from "@/lib/client-ip";
 import { verifyTwoFactor } from "@/lib/totp";
 import { dbRateLimit, rateLimit, rateLimitResponse } from "@/lib/rate-limit";
 import { getEnv } from "@/lib/env";
@@ -25,24 +25,35 @@ import { sendSecurityAlert } from "@/services/mail";
 
 export const runtime = "nodejs";
 
-/** Konstantna generička poruka za sve neuspešne prijave. */
+/** Konstantna generička poruka za neuspešne prijave. */
 const GENERIC_ERROR = "Pogrešan email ili lozinka.";
-const LOCKED_ERROR = "Nalog je privremeno zaključan. Pokušaj ponovo za 15 minuta.";
+const GENERIC_LIMIT_ERROR = "Prijava trenutno nije dostupna. Pokušaj ponovo kasnije.";
+
+function sleep(ms: number) {
+  return new Promise((r) => setTimeout(r, ms));
+}
 
 export async function POST(req: Request) {
   try {
-    const ip = clientIp(req);
+    const ip = trustedClientIp(req);
     const ipHash = hashIp(ip);
-    // Školska mreža deli jedan NAT/IP – visok prag, a merodavna je DB evidencija
-    // neuspešnih pokušaja po korisniku (vidi dbRateLimit ispod).
-    const ipLimit = rateLimitResponse(rateLimit(`login:ip:${ipHash}`, 100, 15 * 60 * 1000));
-    if (ipLimit) return ipLimit;
+    const windowMs = 15 * 60 * 1000;
+    // When TRUST_PROXY is not enabled, avoid a global shared IP bucket.
+    // Use a per-request fallback key and rely on DB per-user limits below.
+    const ipKey = ipHash ? `login:ip:${ipHash}` : untrustedClientKey(req, "login", windowMs);
+    // Bez pouzdanog XFF-a ključ je samo otisak UA/jezika i lako se menja;
+    // viši prag sprečava da svi korisnici iza istog proxy-ja dele mali bucket.
+    const ipLimit = rateLimitResponse(rateLimit(ipKey, 100, windowMs));
+    if (ipLimit) {
+      return Response.json({ error: GENERIC_LIMIT_ERROR }, { status: 401 });
+    }
 
     const body = await req.json();
     const parsed = loginSchema.safeParse(body);
     // Čak i neispravan ulaz tretiramo kao neuspešnu prijavu (bez curenja informacija).
     if (!parsed.success) {
-      await db.insert(loginAttempts).values({ key: `ip:${ipHash}`, success: false });
+      await sleep(120);
+      if (ipHash) await db.insert(loginAttempts).values({ key: `ip:${ipHash}`, success: false });
       return Response.json({ error: GENERIC_ERROR }, { status: 401 });
     }
 
@@ -57,77 +68,64 @@ export async function POST(req: Request) {
 
     // Veštačko kašnjenje kada nalog ne postoji (odbrana od user enumeration).
     if (!user) {
-      await new Promise((r) => setTimeout(r, 120));
-      await db.insert(loginAttempts).values({ key: `ip:${ipHash}`, success: false });
+      await sleep(120);
+      if (ipHash) await db.insert(loginAttempts).values({ key: `ip:${ipHash}`, success: false });
       return Response.json({ error: GENERIC_ERROR }, { status: 401 });
     }
 
-    // Postojeće (legacy) zaključavanje se poštuje, ali se više ne stvara automatizmom.
-    if (user.lockedUntil && user.lockedUntil > new Date()) {
-      return Response.json({ error: LOCKED_ERROR }, { status: 429 });
-    }
-    if (!user.isActive) {
-      return Response.json({ error: GENERIC_ERROR }, { status: 401 });
-    }
+    const now = new Date();
+    const locked = Boolean(user.lockedUntil && user.lockedUntil > now);
+    const inactive = !user.isActive;
 
-    const pairLimit = rateLimitResponse(
-      rateLimit(`login:pair:${user.id}:${ipHash}`, 20, 15 * 60 * 1000),
-    );
-    if (pairLimit) return pairLimit;
-    const userLimit = rateLimitResponse(
-      rateLimit(`login:user:${user.id}`, 50, 15 * 60 * 1000),
-    );
-    if (userLimit) return userLimit;
+    const pairKey = ipHash
+      ? `login:pair:${user.id}:${ipHash}`
+      : untrustedClientKey(req, `login:pair:${user.id}`, windowMs);
+    const pairLimit = rateLimitResponse(rateLimit(pairKey, 100, windowMs));
+    if (pairLimit) return Response.json({ error: GENERIC_LIMIT_ERROR }, { status: 401 });
+    const userLimit = rateLimitResponse(rateLimit(`login:user:${user.id}`, 50, 15 * 60 * 1000));
+    if (userLimit) return Response.json({ error: GENERIC_LIMIT_ERROR }, { status: 401 });
     // DB ograničenje je merodavno na više instanci i posle restarta.
     const dbLimited = await dbRateLimit(`user:${user.id}`, 20, 15 * 60 * 1000, false);
     if (!dbLimited.ok) {
-      return Response.json(
-        { error: "Previše neuspešnih pokušaja. Sačekaj 15 minuta." },
-        { status: 429, headers: { "Retry-After": "900" } },
-      );
+      return Response.json({ error: GENERIC_LIMIT_ERROR }, { status: 401 });
     }
 
-    const passwordOk = Boolean(user.passwordHash && (await verifyPassword(user.passwordHash, password)));
+    const passwordOk =
+      !locked &&
+      !inactive &&
+      Boolean(user.passwordHash && (await verifyPassword(user.passwordHash, password)));
+    const twoFactorOk =
+      passwordOk && (!user.twoFactorEnabled || Boolean(totp && (await verifyTwoFactor(user, totp))));
+    const needsTwoFactor = passwordOk && user.twoFactorEnabled && !totp;
 
-    if (!passwordOk) {
-      const newCount = user.failedLoginCount + 1;
-      await db
-        .update(users)
-        .set({ failedLoginCount: newCount, updatedAt: new Date() })
-        .where(eq(users.id, user.id));
-      await db.insert(loginAttempts).values([
-        { key: `ip:${ipHash}`, success: false },
-        { key: `user:${user.id}`, success: false },
-      ]);
-      if (newCount === 5) {
-        await sendSecurityAlert(normalizedEmail, "ponovljeni neuspešni pokušaji prijave");
-        await db.insert(auditLogs).values({
-          actorId: user.id,
-          action: "auth.login_repeated_failures",
-          entityType: "user",
-          entityId: user.id,
-          ipHash,
-        });
-      }
-      return Response.json({ error: GENERIC_ERROR }, { status: 401 });
+    if (needsTwoFactor && !locked && !inactive) {
+      return Response.json({ twoFactorRequired: true }, { status: 200 });
     }
 
-    if (user.twoFactorEnabled) {
-      if (!totp) {
-        return Response.json({ twoFactorRequired: true }, { status: 200 });
-      }
-      if (!(await verifyTwoFactor(user, totp))) {
+    if (!passwordOk || !twoFactorOk || locked || inactive) {
+      if (!inactive) {
         const newCount = user.failedLoginCount + 1;
         await db
           .update(users)
           .set({ failedLoginCount: newCount, updatedAt: new Date() })
           .where(eq(users.id, user.id));
-        await db.insert(loginAttempts).values([
-          { key: `ip:${ipHash}`, success: false },
-          { key: `user:${user.id}`, success: false },
-        ]);
-        return Response.json({ error: "Neispravan kod za dvofaktorsku prijavu." }, { status: 401 });
+        const attempts = [{ key: `user:${user.id}`, success: false }];
+        if (ipHash) attempts.unshift({ key: `ip:${ipHash}`, success: false });
+        await db.insert(loginAttempts).values(attempts);
+        if (newCount === 5) {
+          await sendSecurityAlert(normalizedEmail, "ponovljeni neuspešni pokušaji prijave");
+          await db.insert(auditLogs).values({
+            actorId: user.id,
+            action: "auth.login_repeated_failures",
+            entityType: "user",
+            entityId: user.id,
+            ipHash,
+          });
+        }
+      } else {
+        await sleep(120);
       }
+      return Response.json({ error: GENERIC_ERROR }, { status: 401 });
     }
 
     // Uspešna prijava
@@ -144,10 +142,9 @@ export async function POST(req: Request) {
         updatedAt: new Date(),
       })
       .where(eq(users.id, user.id));
-    await db.insert(loginAttempts).values([
-      { key: `ip:${ipHash}`, success: true },
-      { key: `user:${user.id}`, success: true },
-    ]);
+    const successAttempts = [{ key: `user:${user.id}`, success: true }];
+    if (ipHash) successAttempts.unshift({ key: `ip:${ipHash}`, success: true });
+    await db.insert(loginAttempts).values(successAttempts);
     await db.insert(auditLogs).values({
       actorId: user.id,
       action: "auth.login",

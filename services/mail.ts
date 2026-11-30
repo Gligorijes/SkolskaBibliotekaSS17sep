@@ -6,8 +6,9 @@
  */
 import nodemailer, { type Transporter } from "nodemailer";
 import { and, eq, gte, inArray, isNull, or, asc, lt } from "drizzle-orm";
-import { db } from "@/db";
+import { db, type Database } from "@/db";
 import { emailQueue, emailTemplates } from "@/db/schema";
+import { addSchoolCalendarDays } from "@/lib/dates";
 import { getEnv } from "@/lib/env";
 
 let transporter: Transporter | null = null;
@@ -64,26 +65,53 @@ function escapeHtml(value: string): string {
 
 /** Koliko dugo se zaglavljeni (stale) claim sme zadržati pre ponovnog slanja. */
 const CLAIM_STALE_MS = 10 * 60_000;
+const MAX_ATTEMPTS = 5;
+const EMAIL_QUEUE_RETENTION_DAYS = 90;
+
+export interface EmailQueueResult {
+  sent: number;
+  deadLetters: number;
+}
+
+/**
+ * Produžava lease dok traje SMTP slanje. `token` je vrednost locked_at koju
+ * je worker preuzeo – svaka izmena je uslovljena istim tokenom, pa stari
+ * worker ne može da završi poruku koju je drugi worker preuzeo.
+ */
+async function extendLease(database: Database, id: string, token: Date): Promise<Date | null> {
+  const next = new Date();
+  const [claimed] = await database
+    .update(emailQueue)
+    .set({ lockedAt: next })
+    .where(and(eq(emailQueue.id, id), isNull(emailQueue.sentAt), eq(emailQueue.lockedAt, token)))
+    .returning({ lockedAt: emailQueue.lockedAt });
+  return claimed?.lockedAt ?? null;
+}
 
 /**
  * Prozira red mejlova (poziva se iz cron job-a).
  * Redovi se preuzimaju atomarnim `UPDATE ... WHERE locked_at IS NULL` u
- * transakciji sa `SKIP LOCKED`, tako da dva istovremena workera ne šalju
- * istu poruku dvaput. Ako worker pukne, claim ističe posle 10 minuta.
+ * transakciji sa `SKIP LOCKED`. Claim se tokom slanja produžava (heartbeat),
+ * a završetak je uslovljen `sent_at IS NULL` i nepromenjenim claim tokenom.
+ * Posle 5 neuspešnih pokušaja poruka ide u dead-letter (vidi `error` i rezultat).
  */
-export async function processEmailQueue(batchSize = 20) {
+export async function processEmailQueue(
+  batchSize = 20,
+  database: Database = db,
+  heartbeatMs = Math.max(1_000, CLAIM_STALE_MS / 4),
+): Promise<EmailQueueResult> {
   const env = getEnv();
   const transport = getTransporter();
   const now = new Date();
   const staleBefore = new Date(now.getTime() - CLAIM_STALE_MS);
   const claimable = and(
     isNull(emailQueue.sentAt),
-    lt(emailQueue.attempts, 5),
+    lt(emailQueue.attempts, MAX_ATTEMPTS),
     or(isNull(emailQueue.lockedAt), lt(emailQueue.lockedAt, staleBefore)),
   );
-  const rows = await db.transaction(async (tx) => {
+  const rows = await database.transaction(async (tx) => {
     const candidates = await tx
-      .select({ id: emailQueue.id })
+      .select()
       .from(emailQueue)
       .where(claimable)
       .orderBy(asc(emailQueue.createdAt))
@@ -97,7 +125,24 @@ export async function processEmailQueue(batchSize = 20) {
       .returning();
   });
 
+  let sent = 0;
+  let deadLetters = 0;
   for (const row of rows) {
+    let token = row.lockedAt ?? now;
+    let heartbeatError: unknown = null;
+    let pending: Promise<void> = Promise.resolve();
+    const timer = setInterval(() => {
+      pending = pending
+        .then(async () => {
+          const next = await extendLease(database, row.id, token);
+          if (next) token = next;
+        })
+        .catch((error: unknown) => {
+          if (!heartbeatError) heartbeatError = error;
+        });
+    }, heartbeatMs);
+
+    let sendError: unknown = null;
     try {
       if (!transport) {
         if (env.NODE_ENV !== "production") {
@@ -113,27 +158,48 @@ export async function processEmailQueue(batchSize = 20) {
           html: row.bodyHtml,
         });
       }
-      await db
+    } catch (error) {
+      sendError = error;
+    }
+
+    await pending;
+    clearInterval(timer);
+    const error = sendError ?? heartbeatError;
+
+    if (!error) {
+      const [finalized] = await database
         .update(emailQueue)
         .set({ sentAt: new Date(), lockedAt: null, error: null })
-        .where(eq(emailQueue.id, row.id));
-    } catch (error) {
-      await db
-        .update(emailQueue)
-        .set({
-          attempts: row.attempts + 1,
-          error: String(error).slice(0, 500),
-          lockedAt: null,
-        })
-        .where(eq(emailQueue.id, row.id));
+        .where(and(eq(emailQueue.id, row.id), isNull(emailQueue.sentAt), eq(emailQueue.lockedAt, token)))
+        .returning({ id: emailQueue.id });
+      if (finalized) sent++;
+      continue;
+    }
+
+    const attempts = row.attempts + 1;
+    const dead = attempts >= MAX_ATTEMPTS;
+    const message = `${dead ? "DEAD_LETTER: " : ""}${String(error).slice(0, 500)}`;
+    const [updated] = await database
+      .update(emailQueue)
+      .set({ attempts, error: message, lockedAt: null })
+      .where(and(eq(emailQueue.id, row.id), isNull(emailQueue.sentAt), eq(emailQueue.lockedAt, token)))
+      .returning({ attempts: emailQueue.attempts });
+    if (updated && dead) {
+      deadLetters++;
+      console.error(`[MAIL dead-letter] ${row.id} posle ${attempts} pokušaja: ${message}`);
     }
   }
+  return { sent, deadLetters };
 }
 
-/** Čišćenje starih redova (retencija 90 dana). */
-export async function pruneEmailQueue() {
-  const cutoff = new Date(Date.now() - 90 * 86400000);
-  await db.delete(emailQueue).where(lt(emailQueue.createdAt, cutoff));
+/** Čišćenje starih redova (retencija 90 dana, po kalendaru škole). */
+export async function pruneEmailQueue(database: Database = db, now = new Date()): Promise<number> {
+  const cutoff = addSchoolCalendarDays(now, -EMAIL_QUEUE_RETENTION_DAYS);
+  const deleted = await database
+    .delete(emailQueue)
+    .where(lt(emailQueue.createdAt, cutoff))
+    .returning({ id: emailQueue.id });
+  return deleted.length;
 }
 
 /* ---------------------------------- Šabloni -------------------------------- */

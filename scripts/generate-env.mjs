@@ -35,7 +35,12 @@ REFRESH_TOKEN_TTL_DAYS=30
 
 FIELD_ENCRYPTION_KEY=${randomBytes(32).toString("base64")}
 IP_HASH_SECRET=${randomBytes(32).toString("base64url")}
+# CRON_SECRET se nikad ne upisuje u Task Scheduler komandu: kopiraj ga u
+# ACL-ograničen fajl i čitaj ga pri svakom pozivu (docs/pokretanje-windows.md §8).
 CRON_SECRET=${randomBytes(32).toString("base64url")}
+# Samo za E2E/Playwright provizorij (gde seedovani bibliotekar/admin nema 2FA).
+# Nikad ne postavljati na 1 u produkciji; normalan default je 0.
+ALLOW_STAFF_WITHOUT_2FA=0
 
 SMTP_HOST=
 SMTP_PORT=587
@@ -65,6 +70,12 @@ REFRESH_TOKEN_TTL_DAYS=30
 
 FIELD_ENCRYPTION_KEY=${randomBytes(32).toString("base64")}
 IP_HASH_SECRET=${randomBytes(32).toString("base64url")}
+# CRON_SECRET se nikad ne upisuje u Task Scheduler komandu: kopiraj ga u
+# ACL-ograničen fajl i čitaj ga pri svakom pozivu (docs/pokretanje-windows.md §8).
+CRON_SECRET=${randomBytes(32).toString("base64url")}
+# Samo za E2E/Playwright provizorij (gde seedovani bibliotekar/admin nema 2FA).
+# Nikad ne postavljati na 1 u produkciji; normalan default je 0.
+ALLOW_STAFF_WITHOUT_2FA=0
 
 SMTP_HOST=
 SMTP_PORT=587

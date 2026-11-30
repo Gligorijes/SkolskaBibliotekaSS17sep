@@ -13,6 +13,7 @@
  * ALLOW_DESTRUCTIVE_SEED=1 i SEED_PASSWORD (bar 12 znakova). Nikad je ne
  * pokretati nad stvarnim podacima.
  */
+import { randomBytes } from "node:crypto";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import argon2 from "argon2";
@@ -27,14 +28,45 @@ if (!url) throw new Error("DATABASE_URL_MIGRATIONS nije podešen.");
 const client = postgres(url, { max: 1 });
 const db = drizzle(client, { schema });
 
+// Produkcija nikad ne sme da izbriše i ponovo upiše prave naloge, čak ni ako
+// su destruktivni flagovi slučajno postavljeni.
+if ((process.env.NODE_ENV ?? "development") === "production") {
+  throw new Error("Seed odbijen: destruktivni seed je zabranjen u produkciji.");
+}
 if (process.env.ALLOW_DESTRUCTIVE_SEED !== "1") {
   throw new Error(
     "Seed odbijen: postavite ALLOW_DESTRUCTIVE_SEED=1 samo u testnom okruženju. Ova skripta briše celu bazu.",
   );
 }
+
+/** Eksplicitna potvrda imena baze sprečava brisanje pogrešne instance. */
+function databaseNameFromUrl(value: string): string {
+  try {
+    return decodeURIComponent(new URL(value).pathname.replace(/^\//, ""));
+  } catch {
+    return "";
+  }
+}
+const targetDb = databaseNameFromUrl(url);
+const confirmedDb = process.env.SEED_DB_NAME ?? process.env.PGDATABASE;
+if (!targetDb || !confirmedDb || confirmedDb !== targetDb) {
+  throw new Error(
+    `Seed odbijen: potvrdi ime baze (${targetDb || "nepoznato"}) preko SEED_DB_NAME ili PGDATABASE.`,
+  );
+}
+
 const TEST_PASSWORD = process.env.SEED_PASSWORD ?? "";
 if (TEST_PASSWORD.length < 12) {
   throw new Error("Seed odbijen: SEED_PASSWORD mora imati bar 12 znakova i ne sme biti podrazumevana javna lozinka.");
+}
+// Drugi administrator mora imati sopstvenu lozinku; ako nije zadana, generiše se
+// nasumična (testna) vrednost koja se ispisuje samo na kraju seed-a.
+const SEED_ADMIN2_PASSWORD = process.env.SEED_ADMIN2_PASSWORD ?? randomBytes(24).toString("base64url");
+if (SEED_ADMIN2_PASSWORD.length < 12) {
+  throw new Error("Seed odbijen: SEED_ADMIN2_PASSWORD mora imati bar 12 znakova.");
+}
+if (SEED_ADMIN2_PASSWORD === TEST_PASSWORD) {
+  throw new Error("Seed odbijen: administratori ne smeju deliti istu lozinku.");
 }
 // Podrazumevano je obavezna promena lozinke. CI postavlja 0 samo za stabilne E2E fixture.
 const SEED_MUST_CHANGE = process.env.SEED_MUST_CHANGE_PASSWORD !== "0";
@@ -54,6 +86,12 @@ async function main() {
     school_years, educational_profiles, settings RESTART IDENTITY CASCADE`;
 
   const passwordHash = await argon2.hash(TEST_PASSWORD, {
+    type: argon2.argon2id,
+    memoryCost: 19456,
+    timeCost: 2,
+    parallelism: 1,
+  });
+  const admin2PasswordHash = await argon2.hash(SEED_ADMIN2_PASSWORD, {
     type: argon2.argon2id,
     memoryCost: 19456,
     timeCost: 2,
@@ -98,7 +136,7 @@ async function main() {
       },
       {
         email: "admin2@biblioteka.ss17sep.edu.rs",
-        passwordHash,
+        passwordHash: admin2PasswordHash,
         firstName: "Admin",
         lastName: "Drugi",
         role: "admin",
@@ -322,9 +360,9 @@ async function main() {
   console.log(`
 ✓ Seed završen.
 
-  Test nalozi (lozinka za sve je iz SEED_PASSWORD; obavezna promena: ${SEED_MUST_CHANGE ? "da" : "ne (CI)"}):
-    admin@biblioteka.ss17sep.edu.rs
-    admin2@biblioteka.ss17sep.edu.rs
+  Test nalozi (obavezna promena: ${SEED_MUST_CHANGE ? "da" : "ne (CI)"}):
+    admin@biblioteka.ss17sep.edu.rs (SEED_PASSWORD)
+    admin2@biblioteka.ss17sep.edu.rs (zasebna lozinka: ${SEED_ADMIN2_PASSWORD})
     bibliotekar@biblioteka.ss17sep.edu.rs
     nastavnik1@biblioteka.ss17sep.edu.rs
     ucenik1@skola.ss17sep.edu.rs ... ucenik30@skola.ss17sep.edu.rs

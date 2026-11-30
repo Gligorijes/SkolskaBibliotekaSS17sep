@@ -1,10 +1,11 @@
 /**
  * TOTP (Google Authenticator / Authy) i jednokratni rezervni kodovi.
  * Tajne se u bazi čuvaju AES-256-GCM šifrovane.
- * Isti TOTP kod se ne može iskoristiti dvaput u istom 30-sekundnom koraku.
+ * Atomarni `claimTotpStep()` sprečava ponovno korišćenje istog koraka pri
+ * uključivanju 2FA; prijava i step-up samo proveravaju kod.
  */
 import { authenticator } from "otplib";
-import { and, eq, isNull, ne, or } from "drizzle-orm";
+import { and, eq, isNull, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { twoFactorBackupCodes, users, type User } from "@/db/schema";
 import { decryptField } from "./crypto";
@@ -33,21 +34,26 @@ export async function claimTotpStep(
   userId: string,
   secret: string,
   code: string,
-  lastStep: number | null = null,
+  _lastStep: number | null = null,
 ): Promise<boolean> {
+  // Argument zadržan je zbog kompatibilnosti poziva; nova logika ne koristi
+  // prosleđenu vrednost, već atomarno upoređuje stanje u bazi.
+  void _lastStep;
   if (!/^\d{6}$/.test(code)) return false;
   try {
     const delta = authenticator.checkDelta(code, secret);
     if (delta === null) return false;
     const step = Math.floor(Date.now() / 30_000) + delta;
+    // Monotonic claim: accept only a step newer than the last consumed step.
+    // This allows window=1 skew while atomically rejecting replay of the same
+    // or any older step, even under concurrent requests.
     const [claimed] = await db
       .update(users)
       .set({ lastTotpStep: step })
       .where(
         and(
           eq(users.id, userId),
-          or(isNull(users.lastTotpStep), ne(users.lastTotpStep, step)),
-          lastStep === null ? undefined : ne(users.lastTotpStep, lastStep),
+          or(isNull(users.lastTotpStep), sql`${users.lastTotpStep} < ${step}`),
         ),
       )
       .returning({ id: users.id });
@@ -60,15 +66,16 @@ export async function claimTotpStep(
 export async function verifyTwoFactor(user: User, code: string): Promise<boolean> {
   if (!user.twoFactorEnabled || !user.twoFactorSecret) return false;
 
-  // 1) TOTP aplikacija – atomarno trošenje koraka (replay zaštita)
+  // 1) TOTP aplikacija. Korak se NE troši: isti kod mora da važi ceo svoj
+  // prozor (npr. potvrda 2FA pa odmah prijava). Jednokratnost je obezbeđena
+  // tamo gde je zaista potrebna – `claimTotpStep()` pri uključivanju 2FA i
+  // jednokratni step-up token u bazi.
   if (/^\d{6}$/.test(code)) {
-    let secret: string | null = null;
     try {
-      secret = decryptField(user.twoFactorSecret);
+      if (verifyTotpCode(decryptField(user.twoFactorSecret), code)) return true;
     } catch {
-      // neispravna šifrovana tajna – tretiraj kao neuspeh i probaj rezervni kod
+      // neispravna šifrovana tajna – probaj rezervni kod
     }
-    if (secret && (await claimTotpStep(user.id, secret, code, user.lastTotpStep))) return true;
   }
 
   // 2) Rezervni kod (argon2 heš) – uspešno trošenje samo ako je još neiskorišćen

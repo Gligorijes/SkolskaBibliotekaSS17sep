@@ -18,8 +18,10 @@ const schema = z.object({
 
 export async function POST(req: Request) {
   try {
-    // Step-up mora da radi i dok je sistem zaključan, da bi admin mogao da ga otključa.
-    const user = await requireAuth({ allowWhenLocked: true });
+    // Step-up mora da radi i dok je sistem zaključan (admin ga otključava) i
+    // za osoblje koje tek treba da uključi obaveznu 2FA: bez ovog izuzetka
+    // ne bi moglo da dođe do /api/auth/2fa/setup.
+    const user = await requireAuth({ allowWhenLocked: true, allowWithoutTwoFactor: true });
     const ipHash = clientIpHash(req);
     const limited = rateLimitResponse(
       rateLimit(`stepup:user:${user.id}`, 10, 15 * 60_000),

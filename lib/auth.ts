@@ -41,7 +41,7 @@ export interface AuthGuardOptions {
   allowWhenLocked?: boolean;
   /** Dozvoli promenu lozinke i prikaz sopstvenih podataka pre promene lozinke. */
   allowWithoutPasswordChange?: boolean;
-  /** Samo za tok uključivanja 2FA i pomoćne rute (me/logout). */
+  /** Samo za tok uključivanja 2FA, step-up i pomoćne rute (me/logout). */
   allowWithoutTwoFactor?: boolean;
 }
 

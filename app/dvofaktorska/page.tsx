@@ -14,7 +14,9 @@ export default async function TwoFactorPage() {
   const script: Script = store.get("sb_script")?.value === "cyrillic" ? "cyrillic" : "latin";
   let user;
   try {
-    user = await requireAuth();
+    // Stranica mora da se otvori i pre uključivanja 2FA, jer je to jedini
+    // put do obavezne registracije za administratore i bibliotekare.
+    user = await requireAuth({ allowWithoutTwoFactor: true });
   } catch {
     return <p className="card p-6">{display("Prijavite se da biste upravljali bezbednošću naloga.", script)}</p>;
   }

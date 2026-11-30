@@ -19,7 +19,8 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:watch": "vitest",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:staff-2fa": "node scripts/check-staff-2fa-enrollment.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.9.1",

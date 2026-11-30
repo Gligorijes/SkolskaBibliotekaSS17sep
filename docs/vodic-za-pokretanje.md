@@ -1,8 +1,8 @@
-# Vodič za pokretanje na bilo kom računaru (v1.0.2)
+# Vodič za pokretanje na bilo kom računaru (v1.0.3)
 
 Ovaj vodič objašnjava kako se sistem pokreće na **Windowsu, macOS-u i Linuxu**, za razvoj, za lokalnu LAN demonstraciju i za stvarnu produkciju. Sve tajne ostaju na računaru; repozitorijum ne sadrži `.env.local`, lozinke, sadržaj baze ni rezervne kopije.
 
-> **Preporučena verzija:** `v1.0.2`. `v1.0.0` je zamenjeno i ne treba ga instalirati.
+> **Preporučena verzija:** `v1.0.3`. `v1.0.0` je zamenjeno i ne treba ga instalirati.
 
 ## 0. Izaberi put
 
@@ -69,7 +69,7 @@ Na Windowsu u PowerShellu uvek koristi `npm.cmd` umesto `npm` ako execution poli
 mkdir C:\opt\biblioteka
 cd C:\opt\biblioteka
 git clone https://github.com/Gligorijes/SkolskaBibliotekaSS17sep.git .
-git checkout v1.0.2
+git checkout v1.0.3
 npm.cmd ci
 ```
 
@@ -78,7 +78,7 @@ npm.cmd ci
 sudo mkdir -p /opt/biblioteka && sudo chown "$USER" /opt/biblioteka
 git clone https://github.com/Gligorijes/SkolskaBibliotekaSS17sep.git /opt/biblioteka
 cd /opt/biblioteka
-git checkout v1.0.2
+git checkout v1.0.3
 npm ci
 ```
 

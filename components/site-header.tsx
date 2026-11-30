@@ -18,16 +18,16 @@ export async function SiteHeader({
   const user = await getCurrentUser();
 
   return (
-    <header className="sticky top-0 z-40 border-b border-navy-200/80 bg-white/95 backdrop-blur dark:border-navy-800 dark:bg-navy-950/95">
-      {/* Tanka brend linija na vrhu */}
-      <div aria-hidden className="h-1 w-full bg-brand-600" />
+    <header className="sticky top-0 z-40 border-b border-navy-200/80 bg-cream-50/95 backdrop-blur dark:border-navy-800 dark:bg-navy-950/95">
+      {/* Tanka linija u bojama logotipa: mornarsko-plava → tirkiz */}
+      <div aria-hidden className="h-1 w-full bg-gradient-to-r from-brand-700 via-brand-600 to-accent-400" />
       <div className="mx-auto flex max-w-7xl items-center gap-2 px-3 py-2.5 sm:gap-3 sm:px-4">
         <Link
           href="/"
           className="group flex min-w-0 items-center gap-2.5 rounded-xl focus-visible:outline-none"
           aria-label={`${t("schoolName", script)} – ${t("library", script)}`}
         >
-          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-white ring-1 ring-navy-100 transition group-hover:ring-brand-300 dark:bg-navy-900 dark:ring-navy-700">
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-cream-50 ring-1 ring-navy-100 transition group-hover:ring-brand-300 dark:bg-navy-900 dark:ring-navy-700">
             {/* eslint-disable-next-line @next/next/no-img-element -- CSP blokira inline stilove koje next/image ubacuje */}
             <img
               src="/skola-logo.png"

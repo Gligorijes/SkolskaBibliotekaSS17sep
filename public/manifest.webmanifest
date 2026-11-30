@@ -6,8 +6,8 @@
   "scope": "/",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#f45d46",
+  "background_color": "#fdf7eb",
+  "theme_color": "#112d5e",
   "lang": "sr",
   "categories": ["education", "books"],
   "icons": [

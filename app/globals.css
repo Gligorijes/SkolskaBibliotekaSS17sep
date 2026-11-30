@@ -3,14 +3,14 @@
 @tailwind utilities;
 
 :root {
-  --background: 246 246 249; /* navy-50 – neutralna podloga aplikacije */
-  --surface: 255 255 255;
-  --foreground: 39 37 54; /* navy-900 */
-  --muted: 236 235 241; /* navy-100 */
-  --border: 226 224 234; /* navy-200 */
-  --primary: 224 69 44; /* brand-600 */
+  --background: 253 247 235; /* cream-100 – krem podloga sa logotipa */
+  --surface: 255 253 247; /* cream-50 */
+  --foreground: 24 34 58; /* navy-900 */
+  --muted: 234 239 247; /* navy-100 */
+  --border: 215 224 238; /* navy-200 */
+  --primary: 17 45 94; /* brand-700 – mornarsko-plava sa logotipa */
   --primary-foreground: 255 255 255;
-  --ring: 224 69 44;
+  --ring: 17 45 94;
   --header-h: 69px;
 }
 
@@ -21,14 +21,14 @@
 }
 
 .dark {
-  --background: 24 23 30; /* navy-950 */
-  --surface: 39 37 54; /* navy-900 */
-  --foreground: 236 235 241;
-  --muted: 48 45 64; /* navy-800 */
-  --border: 48 45 64;
-  --primary: 251 122 95; /* brand-400 */
-  --primary-foreground: 24 23 30;
-  --ring: 251 122 95;
+  --background: 10 21 38; /* duboka mornarska podloga */
+  --surface: 17 31 56;
+  --foreground: 230 237 248;
+  --muted: 24 42 71;
+  --border: 30 51 82;
+  --primary: 91 133 211; /* brand-400 */
+  --primary-foreground: 10 21 38;
+  --ring: 91 133 211;
 }
 
 @layer base {
@@ -55,7 +55,8 @@
     letter-spacing: -0.02em;
   }
   ::selection {
-    background: rgba(244, 93, 70, 0.18);
+    /* tirkiz sa logotipa radi i na krem i na tamnoj podlozi */
+    background: rgba(0, 192, 192, 0.28);
   }
   :focus-visible {
     outline: 2px solid rgb(var(--ring));
@@ -65,7 +66,7 @@
 
 @layer components {
   .card {
-    @apply rounded-xl border border-navy-200/70 bg-white shadow-card dark:border-navy-800 dark:bg-navy-900;
+    @apply rounded-xl border border-navy-200/70 bg-cream-50 shadow-card dark:border-navy-800 dark:bg-navy-900;
   }
   .card-hover {
     @apply transition-[border-color,box-shadow] duration-150 ease-out hover:border-navy-300 hover:shadow-soft dark:hover:border-navy-700;
@@ -93,17 +94,18 @@
     /* Tamnija nijansa brenda zadržava izgled škole, a beli tekst ima ≥ 4.5:1 kontrast. */
     @apply bg-brand-700 text-white hover:bg-brand-800 dark:bg-brand-400 dark:text-navy-950 dark:hover:bg-brand-300;
   }
-  .btn-gold {
-    @apply bg-gold-300 text-navy-950 hover:bg-gold-400;
+  .btn-accent {
+    /* tirkiz sa logotipa; tamni tekst daje ≥ 4.5:1 kontrast */
+    @apply bg-accent-400 text-brand-950 hover:bg-accent-300;
   }
   .btn-outline {
-    @apply border border-navy-200 bg-white text-navy-800 hover:border-navy-300 hover:bg-navy-50 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-100 dark:hover:bg-navy-800;
+    @apply border border-navy-200 bg-cream-50 text-navy-800 hover:border-navy-300 hover:bg-navy-50 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-100 dark:hover:bg-navy-800;
   }
   .btn-ghost {
     @apply text-navy-700 hover:bg-navy-100 dark:text-navy-200 dark:hover:bg-navy-800;
   }
   .input {
-    @apply min-h-touch w-full rounded-lg border border-navy-200 bg-white px-3.5 py-2.5 text-sm shadow-none outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-navy-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15 dark:border-navy-700 dark:bg-navy-900;
+    @apply min-h-touch w-full rounded-lg border border-navy-200 bg-cream-50 px-3.5 py-2.5 text-sm shadow-none outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-navy-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15 dark:border-navy-700 dark:bg-navy-900;
   }
   .badge {
     @apply inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-semibold;
@@ -144,10 +146,10 @@
   }
   /* Čipovi filtera (katalog) */
   .chip {
-    @apply inline-flex min-h-touch items-center gap-1.5 rounded-lg border border-navy-200 bg-white px-3 text-xs font-medium text-navy-600 transition-colors duration-150 hover:border-navy-300 hover:bg-navy-50 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-300 dark:hover:bg-navy-800;
+    @apply inline-flex min-h-touch items-center gap-1.5 rounded-lg border border-navy-200 bg-cream-50 px-3 text-xs font-medium text-navy-600 transition-colors duration-150 hover:border-navy-300 hover:bg-navy-50 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-300 dark:hover:bg-navy-800;
   }
   .chip-active {
-    @apply border-navy-900 bg-navy-900 text-white hover:border-navy-900 hover:bg-navy-900 hover:text-white dark:border-navy-100 dark:bg-navy-100 dark:text-navy-900 dark:hover:bg-navy-100 dark:hover:text-navy-900;
+    @apply border-brand-700 bg-brand-700 text-white hover:border-brand-700 hover:bg-brand-700 hover:text-white dark:border-brand-300 dark:bg-brand-300 dark:text-brand-950 dark:hover:bg-brand-300 dark:hover:text-brand-950;
   }
   .skeleton {
     @apply rounded-lg bg-navy-100 dark:bg-navy-800;
@@ -203,12 +205,12 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(107, 103, 132, 0.4);
+  background: rgba(91, 108, 136, 0.4);
   border-radius: 999px;
   border: 2px solid rgb(var(--background));
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(107, 103, 132, 0.65);
+  background: rgba(91, 108, 136, 0.65);
 }
 
 /* Smanjena animacija za korisnike koji to preferiraju */

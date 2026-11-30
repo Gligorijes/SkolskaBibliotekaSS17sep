@@ -100,14 +100,14 @@ export default async function ProfilePage() {
           </a>
         </div>
 
-        <div className="relative isolate overflow-hidden bg-navy-950 p-5 text-white sm:p-7">
+        <div className="relative isolate overflow-hidden bg-gradient-to-br from-brand-950 via-brand-900 to-brand-800 p-5 text-white sm:p-7">
           <div aria-hidden className="brand-grid pointer-events-none absolute inset-0 opacity-[0.05]" />
 
           <div className="relative flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
-                <span aria-hidden className="h-1 w-10 rounded-full bg-gold-300" />
-                <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-gold-300">
+                <span aria-hidden className="h-1 w-10 rounded-full bg-accent-300" />
+                <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-accent-300">
                   {display("Školska biblioteka", script)}
                 </p>
               </div>
@@ -119,7 +119,7 @@ export default async function ProfilePage() {
               </p>
 
               <div className="mt-6 rounded-xl bg-white/5 p-3.5 ring-1 ring-white/10 sm:inline-block">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-gold-300">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-accent-300">
                   {display("Članski broj", script)}
                 </p>
                 <p data-testid="clanski-broj" className="mt-1 font-mono text-xl font-bold tracking-wider text-white sm:text-2xl">

@@ -68,6 +68,25 @@ curl -I https://biblioteka.tvoja-skola.edu.rs/katalog
 CI proverava `docker compose config`, oba Docker build cilja (`default` i
 `migrator`) i pokretanje `db` + `migrate` do uspešnog izlaza.
 
+### Vercel (samo demo/preview)
+
+Vercel je zgodan za prikaz UI-ja, ali nije primarni produkcijski put (vidi
+odeljak 1 i DPIA). Dve stvari su obavezne da stranice ne bi vraćale 500:
+
+- **Spoljna PostgreSQL baza.** Vercel ne hostuje bazu. `DATABASE_URL` mora da
+  pokazuje na bazu dostupnu sa interneta (npr. Neon ili Supabase), uz
+  `DB_SSL=true`. `localhost` baza sa razvojnog računara se ne vidi sa Vercela.
+- **Sve obavezne promenljive u Project → Settings → Environment Variables:**
+  `DATABASE_URL`, `JWT_PRIVATE_KEY`, `JWT_PUBLIC_KEY`, `FIELD_ENCRYPTION_KEY`,
+  `IP_HASH_SECRET`, `APP_URL=https://<projekat>.vercel.app`, `CRON_SECRET`,
+  `TRUST_PROXY=1`, `ALLOW_STAFF_WITHOUT_2FA=0`. Ako neka nedostaje, svaka ruta
+  vraća 500 uz `Neispravna ili nedostajuća okruženjska promenljiva`.
+
+Nakon unosa promenljivih pokrenuti migracije i seed nad tom bazom
+(`npm run db:migrate`, `npm run db:seed`) sa `DATABASE_URL_MIGRATIONS`, pa
+redeploy. Za stvarne podatke učenika koristiti primarni put iz odeljka 1;
+demo na Vercelu ne treba da sadrži lične podatke.
+
 ## 4. Cron raspored i tajna
 
 | Posao | Učestalost | Kako |

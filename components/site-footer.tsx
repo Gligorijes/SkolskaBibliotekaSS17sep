@@ -5,7 +5,7 @@ const SCHOOL_SITE = "https://tehnika.edu.rs/";
 
 export function SiteFooter({ script }: { script: Script }) {
   return (
-    <footer className="relative mt-16 overflow-hidden border-t-4 border-brand-600 bg-navy-950 text-navy-200">
+    <footer className="relative mt-16 overflow-hidden border-t-4 border-brand-600 bg-brand-950 text-navy-200">
       <div aria-hidden className="brand-grid pointer-events-none absolute inset-0 opacity-[0.05]" />
       <div className="relative mx-auto grid max-w-7xl grid-cols-2 gap-8 px-4 py-12 sm:grid-cols-2 lg:grid-cols-4">
         <div className="col-span-2 sm:col-span-1">
@@ -33,7 +33,7 @@ export function SiteFooter({ script }: { script: Script }) {
           <p className="mt-3 text-sm leading-relaxed">
             <a
               href="tel:+381143431145"
-              className="transition hover:text-gold-300"
+              className="transition hover:text-accent-300"
               aria-label={`${display("Pozovi školu telefonom", script)}: +381 (14) 3431-145`}
             >
               +381 (14) 3431-145
@@ -41,7 +41,7 @@ export function SiteFooter({ script }: { script: Script }) {
             <br />
             <a
               href="mailto:skolalajkovac@gmail.com"
-              className="transition hover:text-gold-300"
+              className="transition hover:text-accent-300"
               aria-label={`${display("Pošalji email školi", script)}: skolalajkovac@gmail.com`}
             >
               skolalajkovac@gmail.com
@@ -50,7 +50,7 @@ export function SiteFooter({ script }: { script: Script }) {
         </div>
 
         <div>
-          <h2 className="eyebrow text-gold-300">{display("Korisni linkovi", script)}</h2>
+          <h2 className="eyebrow text-accent-300">{display("Korisni linkovi", script)}</h2>
           <ul className="mt-3 space-y-2 text-sm">
             <li>
               <Link href="/o-biblioteci" className="transition hover:text-white">
@@ -71,7 +71,7 @@ export function SiteFooter({ script }: { script: Script }) {
         </div>
 
         <div>
-          <h2 className="eyebrow text-gold-300">{display("Društvene mreže", script)}</h2>
+          <h2 className="eyebrow text-accent-300">{display("Društvene mreže", script)}</h2>
           <ul className="mt-3 space-y-2 text-sm">
             <li>
               <a
@@ -97,7 +97,7 @@ export function SiteFooter({ script }: { script: Script }) {
         </div>
 
         <div className="col-span-2 sm:col-span-1">
-          <a href={SCHOOL_SITE} target="_blank" rel="noopener noreferrer" className="btn btn-gold">
+          <a href={SCHOOL_SITE} target="_blank" rel="noopener noreferrer" className="btn btn-accent">
             {display("Nazad na sajt škole", script)} ↗
           </a>
           <p className="mt-4 text-xs text-navy-400">

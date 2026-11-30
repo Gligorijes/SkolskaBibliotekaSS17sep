@@ -40,7 +40,7 @@ export default async function LoginPage({
   return (
     <div className="mx-auto max-w-5xl py-6 sm:py-10">
       <div className="overflow-hidden rounded-2xl border border-navy-200/70 bg-white shadow-card dark:border-navy-800 dark:bg-navy-900 lg:grid lg:grid-cols-[1fr_1fr]">
-        <aside className="relative overflow-hidden bg-navy-950 p-6 text-white sm:p-9">
+        <aside className="relative overflow-hidden bg-gradient-to-br from-brand-950 via-brand-900 to-brand-800 p-6 text-white sm:p-9">
           <div aria-hidden className="brand-grid pointer-events-none absolute inset-0 opacity-[0.06]" />
 
           <div className="relative">
@@ -61,7 +61,7 @@ export default async function LoginPage({
               </span>
             </div>
 
-            <p className="eyebrow mt-8 text-gold-300">{display("Školska biblioteka", script)}</p>
+            <p className="eyebrow mt-8 text-accent-300">{display("Školska biblioteka", script)}</p>
             <h1 className="mt-2 font-display text-3xl font-bold tracking-tight">
               {display("Prijava u biblioteku", script)}
             </h1>
@@ -74,7 +74,7 @@ export default async function LoginPage({
                 const Icon = b.icon;
                 return (
                   <li key={b.text} className="flex items-start gap-2.5 text-sm text-navy-200">
-                    <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-white/10 text-gold-300">
+                    <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-white/10 text-accent-300">
                       <Icon size={13} aria-hidden />
                     </span>
                     {b.text}

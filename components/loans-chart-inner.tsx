@@ -20,8 +20,8 @@ export function LoansChartInner({ data, script }: { data: Array<{ mesec: string;
           <BarChart data={rows} margin={{ top: 8, right: 8, left: -24, bottom: 0 }}>
             <XAxis dataKey="mesec" tick={{ fontSize: 11 }} />
             <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
-            <Tooltip cursor={{ fill: "rgba(224,69,44,0.06)" }} />
-            <Bar dataKey="broj" name={display("Pozajmice", script)} fill="#e0452c" radius={[4, 4, 0, 0]} />
+            <Tooltip cursor={{ fill: "rgba(17,45,94,0.06)" }} />
+            <Bar dataKey="broj" name={display("Pozajmice", script)} fill="#112d5e" radius={[4, 4, 0, 0]} />
           </BarChart>
         </ResponsiveContainer>
       </div>

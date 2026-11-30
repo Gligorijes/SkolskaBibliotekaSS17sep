@@ -44,25 +44,25 @@ export async function GET() {
     const m = 40;
     const w = pageW - m * 2;
 
-    // Zaglavlje u brend bojama škole.
-    doc.rect(0, 0, pageW, 150).fill("#18171e");
-    doc.rect(0, 146, pageW, 4).fill("#fdba3a");
-    doc.fillColor("#fdba3a").font("Helvetica-Bold").fontSize(11)
+    // Zaglavlje u bojama školskog logotipa (mornarsko-plava + tirkiz).
+    doc.rect(0, 0, pageW, 150).fill("#112d5e");
+    doc.rect(0, 146, pageW, 4).fill("#00c0c0");
+    doc.fillColor("#4fdfdf").font("Helvetica-Bold").fontSize(11)
       .text('SREDNJA SKOLA "17. SEPTEMBAR" - LAJKOVAC', m, 46, { width: w, align: "center", characterSpacing: 1 });
     doc.fillColor("#ffffff").fontSize(26)
       .text("CLANSKA KARTICA", m, 72, { width: w, align: "center", characterSpacing: 2 });
-    doc.fillColor("#b4b1c5").font("Helvetica").fontSize(10)
+    doc.fillColor("#b6c4da").font("Helvetica").fontSize(10)
       .text("SKOLSKA BIBLIOTEKA", m, 112, { width: w, align: "center", characterSpacing: 3 });
 
     // Telo kartice.
     const x = m;
     const y = 200;
     const h = 400;
-    doc.roundedRect(x + 3, y + 6, w, h, 18).fill("#ecebf1");
-    doc.roundedRect(x, y, w, h, 18).fillAndStroke("#ffffff", "#d6d4df");
+    doc.roundedRect(x + 3, y + 6, w, h, 18).fill("#eaeff7");
+    doc.roundedRect(x, y, w, h, 18).fillAndStroke("#ffffff", "#d7e0ee");
 
-    doc.rect(x + 26, y + 30, 52, 4).fill("#f45d46");
-    doc.fillColor("#272536").font("Helvetica-Bold").fontSize(24)
+    doc.rect(x + 26, y + 30, 52, 4).fill("#00c0c0");
+    doc.fillColor("#18223a").font("Helvetica-Bold").fontSize(24)
       .text(ascii(`${user.firstName} ${user.lastName}`), x + 26, y + 52, { width: 290 });
 
     const detalji = [
@@ -70,34 +70,34 @@ export async function GET() {
       user.grade ? `${user.grade}. razred` : "",
       user.department ? `Odeljenje ${user.department}` : "",
     ].filter(Boolean).map(ascii).join("  |  ");
-    doc.fillColor("#6b6784").font("Helvetica").fontSize(11)
+    doc.fillColor("#5b6c88").font("Helvetica").fontSize(11)
       .text(detalji, x + 26, y + 88, { width: 290 });
 
     doc.fillColor("#b45309").font("Helvetica-Bold").fontSize(8)
       .text("CLANSKI BROJ", x + 26, y + 170, { characterSpacing: 1.5 });
-    doc.fillColor("#272536").font("Courier-Bold").fontSize(22)
+    doc.fillColor("#18223a").font("Courier-Bold").fontSize(22)
       .text(user.memberNumber, x + 26, y + 186, { characterSpacing: 1 });
 
     // QR uvek na beloj pozadini (bez dodatnog okvira koji bi smetao skeneru).
     const qrSize = 168;
     const qrX = x + w - qrSize - 26;
     const qrY = y + 120;
-    doc.roundedRect(qrX - 8, qrY - 8, qrSize + 16, qrSize + 16, 12).fillAndStroke("#ffffff", "#ecebf1");
+    doc.roundedRect(qrX - 8, qrY - 8, qrSize + 16, qrSize + 16, 12).fillAndStroke("#ffffff", "#eaeff7");
     doc.image(png, qrX, qrY, { width: qrSize, height: qrSize });
-    doc.fillColor("#6b6784").font("Helvetica").fontSize(8)
+    doc.fillColor("#5b6c88").font("Helvetica").fontSize(8)
       .text("Skenirajte pri pozajmici", qrX - 20, qrY + qrSize + 20, { width: qrSize + 40, align: "center" });
 
     // Donja traka, isečena po zaobljenim uglovima kartice.
     doc.save();
     doc.roundedRect(x, y, w, h, 18).clip();
-    doc.rect(x, y + h - 46, w, 46).fill("#18171e");
+    doc.rect(x, y + h - 46, w, 46).fill("#112d5e");
     doc.restore();
-    doc.fillColor("#fdba3a").font("Helvetica-Bold").fontSize(9)
+    doc.fillColor("#4fdfdf").font("Helvetica-Bold").fontSize(9)
       .text("SB17SEP   |   SKOLSKA BIBLIOTEKA   |   LAJKOVAC", x, y + h - 30, { width: w, align: "center", characterSpacing: 1 });
 
-    doc.fillColor("#6b6784").font("Helvetica").fontSize(10)
+    doc.fillColor("#5b6c88").font("Helvetica").fontSize(10)
       .text("Prikazite QR kod bibliotekaru pri pozajmici knjige.", m, 630, { width: w, align: "center" });
-    doc.fillColor("#8b87a3").fontSize(9)
+    doc.fillColor("#7e90ad").fontSize(9)
       .text("Kartica je licna i ne sme se ustupati drugoj osobi.", m, 650, { width: w, align: "center" });
 
     doc.end();

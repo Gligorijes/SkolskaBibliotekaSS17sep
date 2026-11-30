@@ -17,12 +17,12 @@ export type CoverBook = {
 };
 
 const palettes = [
-  { bg: "bg-navy-900", fg: "text-navy-50", muted: "text-navy-300", rule: "bg-gold-300/80", frame: "border-white/15" },
-  { bg: "bg-brand-800", fg: "text-gold-50", muted: "text-brand-100", rule: "bg-gold-300/80", frame: "border-white/15" },
-  { bg: "bg-emerald-900", fg: "text-emerald-50", muted: "text-emerald-200", rule: "bg-gold-300/80", frame: "border-white/15" },
-  { bg: "bg-gold-500", fg: "text-navy-950", muted: "text-navy-800", rule: "bg-navy-950/45", frame: "border-navy-950/15" },
-  { bg: "bg-slate-700", fg: "text-slate-50", muted: "text-slate-300", rule: "bg-gold-300/80", frame: "border-white/15" },
-  { bg: "bg-rose-900", fg: "text-rose-50", muted: "text-rose-200", rule: "bg-gold-300/80", frame: "border-white/15" },
+  { bg: "bg-navy-900", fg: "text-navy-50", muted: "text-navy-300", rule: "bg-accent-300/80", frame: "border-white/15" },
+  { bg: "bg-brand-800", fg: "text-cream-100", muted: "text-brand-100", rule: "bg-accent-300/80", frame: "border-white/15" },
+  { bg: "bg-emerald-900", fg: "text-emerald-50", muted: "text-emerald-200", rule: "bg-accent-300/80", frame: "border-white/15" },
+  { bg: "bg-accent-500", fg: "text-brand-950", muted: "text-brand-900", rule: "bg-brand-950/45", frame: "border-brand-950/15" },
+  { bg: "bg-slate-700", fg: "text-slate-50", muted: "text-slate-300", rule: "bg-accent-300/80", frame: "border-white/15" },
+  { bg: "bg-rose-900", fg: "text-rose-50", muted: "text-rose-200", rule: "bg-accent-300/80", frame: "border-white/15" },
 ] as const;
 
 const sizes = {

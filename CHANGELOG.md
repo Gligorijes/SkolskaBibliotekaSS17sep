@@ -1,5 +1,29 @@
 # Istorija izmena
 
+## 1.0.3
+
+Novi vizuelni identitet u bojama školskog logotipa (`public/skola-logo.png`).
+
+- Cela aplikacija obojena paletom sa logotipa: mornarsko-plava `#112d5e` za
+  primarne akcije, linkove i naslove, krem `#fdf7eb` za podlogu i tirkiz
+  `#00c0c0` za akcenat.
+- Koralna `brand` skala (`#f45d46`) zamenjena je mornarsko-plavom; dodat je
+  `accent` token (tirkiz) i `accent` varijanta dugmeta, a `navy` skala je
+  neutralna plavo-siva radi čitljivosti.
+- Zlatna (`gold`) je zadržana samo za upozorenja i statusne poruke (nedostupni
+  primerci, 2FA kodovi, potvrda prelaska godine); dekorativni zlatni detalji
+  prebačeni su na tirkiz.
+- Tamne površine (hero, podnožje, prijava, profil) sada su u mornarsko-plavoj,
+  a PDF članske kartice i grafikoni pozajmica koriste iste boje.
+- Ažurirani `theme_color`/`background_color` manifesta i `themeColor`
+  metapodatak; tekst na krem podlozi i tirkiznim dugmadima zadržava najmanje
+  4.5:1 kontrast u svetlom i tamnom režimu.
+- U `docs/deploy.md` dodato kratko uputstvo za Vercel demo: spoljna PostgreSQL
+  baza i obavezne promenljive okruženja (bez njih sve rute vraćaju 500).
+
+**Validacija:** typecheck, 89 unit testova i `next build` prolaze; svetli i
+tamni režim provereni u pregledaču.
+
 ## 1.0.2
 
 Popravke build-a i razvojnog okruženja.

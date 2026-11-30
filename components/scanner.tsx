@@ -75,13 +75,13 @@ export function Scanner({
       <Label htmlFor={inputId}>{display(label, script)}</Label>
       <div className={`relative ${active ? "" : "hidden"}`}>
         <video ref={videoRef} className="w-full rounded-lg bg-black" playsInline muted aria-label={display("Prikaz kamere", script)} />
-        <div className="pointer-events-none absolute inset-0 rounded-lg border-2 border-gold-400" />
+        <div className="pointer-events-none absolute inset-0 rounded-lg border-2 border-accent-400" />
       </div>
       <div className="flex flex-wrap gap-2">
         {active ? (
           <Button variant="outline" onClick={stop}>{display("Zaustavi kameru", script)}</Button>
         ) : (
-          <Button variant="gold" onClick={start} disabled={disabled}>{display("Pokreni kameru", script)}</Button>
+          <Button variant="accent" onClick={start} disabled={disabled}>{display("Pokreni kameru", script)}</Button>
         )}
       </div>
       <form

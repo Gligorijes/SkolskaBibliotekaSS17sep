@@ -130,11 +130,11 @@ export default async function HomePage() {
 
   return (
     <div className="space-y-10">
-      <section className="overflow-hidden rounded-2xl bg-navy-950 text-white shadow-card">
+      <section className="overflow-hidden rounded-2xl bg-gradient-to-br from-brand-950 via-brand-900 to-brand-800 text-white shadow-card">
         <div className="relative grid gap-10 px-6 pb-8 pt-9 sm:px-10 sm:pb-10 sm:pt-11 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-center">
           <div aria-hidden className="brand-grid pointer-events-none absolute inset-0 opacity-[0.05]" />
           <div className="relative max-w-2xl">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-gold-300">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-accent-300">
               {display("Školska biblioteka · Srednja škola „17. septembar“", script)}
             </p>
             <h1 className="mt-3 font-display text-3xl font-bold leading-[1.1] tracking-tight sm:text-[38px]">
@@ -182,7 +182,7 @@ export default async function HomePage() {
                     className="group flex min-h-touch items-center justify-between gap-3 rounded-lg px-3 py-2 text-sm font-medium text-navy-100 transition-colors hover:bg-white/5 hover:text-white"
                   >
                     <span className="flex items-center gap-2.5">
-                      <Icon size={16} className="text-navy-400 transition-colors group-hover:text-gold-300" aria-hidden />
+                      <Icon size={16} className="text-navy-400 transition-colors group-hover:text-accent-300" aria-hidden />
                       {item.label}
                     </span>
                     <ArrowRight size={14} className="text-navy-500 transition-colors group-hover:text-white" aria-hidden />

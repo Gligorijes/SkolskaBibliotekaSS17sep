@@ -31,7 +31,7 @@ export function BottomNav({ script, role }: { script: Script; role?: Role }) {
 
   return (
     <nav
-      className="fixed inset-x-0 bottom-0 z-40 flex border-t border-navy-200/80 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur dark:border-navy-800 dark:bg-navy-950/95 md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 flex border-t border-navy-200/80 bg-cream-50/95 pb-[env(safe-area-inset-bottom)] backdrop-blur dark:border-navy-800 dark:bg-navy-950/95 md:hidden"
       aria-label={display("Donja navigacija", script)}
     >
       {items.map((item) => {

@@ -1,5 +1,18 @@
 # Istorija izmena
 
+## 1.0.4
+
+Sistem se pokreće iz **jednog foldera** i prenosi se kopiranjem — bez instaliranja PostgreSQL-a, Node.js-a i bez internet veze.
+
+- Novi skriptovi u `scripts/portable/`: `setup.ps1` jednokratno kopira PostgreSQL i Node.js u `vendor\`, inicijalizuje bazu u `.data\pg`, pravi role i `.env.local`, primenjuje migracije i pravi produkcijski build; `start.ps1` pokreće bazu i sajt i otvara pregledač; `stop.ps1` zaustavlja oboje. Dvoklik na `setup.cmd`, `start.cmd`, odnosno `stop.cmd`.
+- Baza koristi port **55432** da ne bi smetala PostgreSQL-u instaliranom u sistemu; sajt ostaje na portu **3000**. Svi podaci (korisnici, knjige, pozajmice, audit) ostaju u `.data\pg` i idu sa folderom na drugi računar; tajne su u `.env.local`.
+- Postojeći podaci se automatski uvoze iz `.data\import.dump` pri prvoj pripremi foldera (u ovom izdanju: 35 korisnika i 452 knjige); ako nema uvoza, baza se puni iz `db/seed.ts`. Uvoz je idempotentan i ne prepisuje podatke ako baza već ima korisnike.
+- `backup.cmd` i `scripts/backup-db.mjs` sada pronalaze `pg_dump` i u `vendor\pgsql\bin`, pa rezervna kopija radi i na računaru bez instaliranog PostgreSQL-a.
+- `.data/`, `vendor/`, `backups/` i `*.pid` dodati su u `.gitignore` — folder se prenosi fizičkom kopijom, ne kroz git.
+- Dokumentacija: novi `docs/prenosivi-folder.md`, ažuriran `README.md` (verzija `v1.0.3` → `v1.0.4`, novi put za školu) i `docs/vodic-za-pokretanje.md`; u `AGENTS.md` zapisana konvencija da svako izdanje dobija i GitHub Release.
+
+**Validacija:** `setup.ps1` je izvršen od nule; `next build` i migracije prolaze, uvezeno je 35 korisnika i 452 knjige, `/api/health`, `/`, `/prijava` i `/katalog` vraćaju 200, prijava bibliotekara uspešna, `stop.ps1` zaustavlja sajt i bazu, `backup.cmd` pravi dump sa SHA-256 otiskom.
+
 ## 1.0.3
 
 Novi vizuelni identitet u bojama školskog logotipa (`public/skola-logo.png`).

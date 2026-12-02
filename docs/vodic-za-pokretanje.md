@@ -1,13 +1,14 @@
-# Vodič za pokretanje na bilo kom računaru (v1.0.3)
+# Vodič za pokretanje na bilo kom računaru (v1.0.4)
 
 Ovaj vodič objašnjava kako se sistem pokreće na **Windowsu, macOS-u i Linuxu**, za razvoj, za lokalnu LAN demonstraciju i za stvarnu produkciju. Sve tajne ostaju na računaru; repozitorijum ne sadrži `.env.local`, lozinke, sadržaj baze ni rezervne kopije.
 
-> **Preporučena verzija:** `v1.0.3`. `v1.0.0` je zamenjeno i ne treba ga instalirati.
+> **Preporučena verzija:** `v1.0.4`. `v1.0.0` je zamenjeno i ne treba ga instalirati.
 
 ## 0. Izaberi put
 
 | Situacija | Put | Šta se koristi |
 |---|---|---|
+| Stvarni rad u školi na jednom Windows računaru, bez instalacije | **P – Prenosivi folder** | Dvoklik `setup.cmd`, pa `start.cmd`; baza, Node i PostgreSQL u folderu ([detalji](prenosivi-folder.md)) |
 | Razvoj, isprobavanje, učenje | **A – Lokalni razvoj** | Node 22 + PostgreSQL 17, `npm run dev`, `http://localhost:3000` |
 | Provera na telefonu, ista mreža | **B – LAN demo** | Produkcijski build + `npm run start:lan`, običan HTTP, samo privatna mreža |
 | Stvarni rad u školi | **C – Produkcija nativno** | Node 22 + PostgreSQL 17 + Caddy HTTPS, server sluša samo na `127.0.0.1` |

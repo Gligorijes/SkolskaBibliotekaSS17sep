@@ -56,6 +56,17 @@ Git sadrži izvorni kod, šeme baze i migracije, seed skriptu, šablon za uvoz k
 
 Novo okruženje se priprema ovim redosledom: baza/role → `.env.local` → `npm.cmd install` → `npm.cmd run db:migrate` → `npm.cmd run db:seed` → uvoz fonda. `db:seed` kreira probne korisnike i podešavanja, ne prave knjige; detalji su u `docs/priprema-podataka.md`. Seed zahteva `ALLOW_DESTRUCTIVE_SEED=1` (briše postojeće tabele) i `SEED_PASSWORD` od najmanje 12 znakova, a `mustChangePassword` je podrazumevano uključen (CI koristi `SEED_MUST_CHANGE_PASSWORD=0` za E2E).
 
+## Prenosivi folder (preporučeno za školu)
+
+Ceo sistem — sajt, baza, Node.js i PostgreSQL — može da radi iz **jednog foldera**, bez instaliranja baze i bez internet veze, i da se prenosi kopiranjem na drugi računar.
+
+1. Jednokratno: dvoklik na `setup.cmd` (folder dobija `vendor\pgsql`, `vendor\node` i bazu u `.data\pg`).
+2. Svaki put: dvoklik na `start.cmd` → sajt se otvara na `http://localhost:3000`.
+3. Zaustavljanje: `stop.cmd`.
+4. Rezervna kopija: `backup.cmd`.
+
+Svi podaci biblioteke su u `.data\pg`, tajne u `.env.local`; oba ostaju u folderu i ne idu u git. Detalji, prelazak na drugi računar i ograničenja: [`docs/prenosivi-folder.md`](docs/prenosivi-folder.md).
+
 ## Instalacija (razvojno okruženje)
 
 **Kompletan vodič za bilo koji računar** (Windows/macOS/Linux, minimalne specifikacije, razvoj, LAN demo, produkcija sa HTTPS-om i Docker alternativa): [`docs/vodic-za-pokretanje.md`](docs/vodic-za-pokretanje.md). U nastavku je kratka putanja za razvoj.
@@ -230,6 +241,6 @@ Endpoint `/api/cron` pokreće podsetnike, istek rezervacija, obradu i čišćenj
 - Google prijava proverava CSRF state i dozvoljeni domen, ne kreira naloge i ne zaobilazi obaveznu 2FA; sesija se proverava pri svakom zahtevu, a refresh token se rotira u transakciji. Umesto zaključavanja naloga zbog predvidivih email adresa koriste se ograničenja po IP adresi, korisniku i njihovoj kombinaciji, uz upozorenja administratore.
 - Tajne su u `.env` (bez commitovanja); transport mora biti HTTPS; kolačići su httpOnly/SameSite i `Secure` u produkciji (`LAN_DEMO=1` samo za lokalnu HTTP demonstraciju). CSP koristi nonce bez inline stilova, QR kodovi se štampaju na beloj podlozi, a podaci ostaju u Srbiji/EU.
 
-Preporučena instalaciona verzija je `v1.0.1`; `v1.0.0` je istorijsko izdanje i zamenjeno je ispravkom.
+Preporučena instalaciona verzija je `v1.0.4`; starija izdanja (`v1.0.0`–`v1.0.3`) su istorijska i zamenjena su novijim ispravkama.
 
 Istorija izmena: [`CHANGELOG.md`](CHANGELOG.md). Prijava ranjivosti i podržane verzije: [`SECURITY.md`](SECURITY.md). Poznata ograničenja i rizici: `docs/poznata-ogranicenja-i-rizici.md`. Pregled bezbednosti: `docs/izvestaj-bezbednosnog-pregleda.md`. Oporavak: `docs/runbook-oporavak.md`.

@@ -21,8 +21,14 @@ build.log
 audit.json
 backups/
 *.dump
+*.pid
 .DS_Store
 Thumbs.db
+
+# Prenosivi rezim ("sve u jednom folderu"): baza, logovi i binari se NE
+# commit-uju. Folder se prenosi kopiranjem (USB, mreza), ne kroz git.
+.data/
+vendor/
 
 # Testovi
 coverage/

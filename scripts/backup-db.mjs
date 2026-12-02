@@ -55,6 +55,8 @@ if (!Number.isInteger(retentionDays) || retentionDays < 1) {
 
 const candidates = [
   process.env.PG_DUMP,
+  // Prenosivi rezim: pg_dump je u folderu projekta.
+  join(root, "vendor", "pgsql", "bin", "pg_dump.exe"),
   "C:\\Program Files\\PostgreSQL\\17\\bin\\pg_dump.exe",
   "C:\\Program Files\\PostgreSQL\\16\\bin\\pg_dump.exe",
   "pg_dump",

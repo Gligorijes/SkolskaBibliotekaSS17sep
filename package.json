@@ -1,6 +1,6 @@
 {
   "name": "skolska-biblioteka-ss17sep",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "private": true,
   "description": "Sistem za upravljanje školskom bibliotekom – Srednja škola 17. septembar, Lajkovac",
   "scripts": {

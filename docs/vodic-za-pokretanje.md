@@ -161,7 +161,7 @@ Obavezno popuni/proveri:
 | `CRON_SECRET` | generisan | obavezan; čitati iz ACL-ograničenog fajla u zakazanom zadatku |
 | `APP_URL` | `http://localhost:3000` | `https://biblioteka.local` ili stvarni javni domen |
 | `SMTP_*` | prazno – poruke se samo loguju | popuniti ako se koristi e-pošta |
-| `GOOGLE_*` | opciono | opciono; Google prijava ne kreira naloge i ne zaobilazi 2FA |
+| `ALLOW_STAFF_WITHOUT_2FA` | lokalni default `1` | za javni/online režim postaviti `0` (zahteva 2FA za osoblje) |
 | `LAN_DEMO` | `0` | **uvek `0`** |
 | `TRUST_PROXY` | `0` | `1` **samo** iza lokalnog Caddyja koji prepisuje `X-Forwarded-For` |
 | `ALLOW_STAFF_WITHOUT_2FA` | `0` | **uvek `0`** |

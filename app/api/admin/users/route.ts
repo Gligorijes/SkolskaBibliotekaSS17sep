@@ -1,11 +1,9 @@
-/** POST /api/admin/users – pojedinačna pozivnica za novi nalog (step-up obavezan). */
+﻿/** POST /api/admin/users – kreiranje naloga (bibliotekar-first, lokalni režim). */
 import { z } from "zod";
 import { requireUserWithPermission } from "@/lib/auth";
 import { consumeStepUp } from "@/lib/step-up";
 import { apiError, stepUpResponse } from "@/lib/api";
-import { getEnv } from "@/lib/env";
-import { createInvite, OnboardingError } from "@/services/onboarding";
-import { sendUserInvite } from "@/services/mail";
+import { createUserDirect, adminSetPassword, OnboardingError } from "@/services/onboarding";
 import { and, desc, eq, ne } from "drizzle-orm";
 import { db } from "@/db";
 import { auditLogs, educationalProfiles, users } from "@/db/schema";
@@ -14,8 +12,8 @@ import { hashIp } from "@/lib/crypto";
 
 export const runtime = "nodejs";
 
-const inviteSchema = z.object({
-  email: z.string().email().max(320),
+const createSchema = z.object({
+  email: z.string().trim().max(320).optional().or(z.literal("")),
   firstName: z.string().trim().min(1).max(100),
   lastName: z.string().trim().min(1).max(100),
   role: z.enum(["student", "teacher", "librarian", "admin"]),
@@ -23,12 +21,18 @@ const inviteSchema = z.object({
   department: z.string().trim().max(40).nullable().optional(),
   profileId: z.string().uuid().nullable().optional(),
   memberNumber: z.string().trim().max(32).nullable().optional(),
+  password: z.string().max(128).optional().nullable(),
 });
 
-/** Povlačenje naloga učenika/nastavnika koji je napustio školu. */
 const withdrawSchema = z.object({
   action: z.literal("withdraw"),
   userId: z.string().uuid(),
+});
+
+const resetPasswordSchema = z.object({
+  action: z.literal("reset_password"),
+  userId: z.string().uuid(),
+  password: z.string().min(1).max(128),
 });
 
 export async function GET() {
@@ -50,23 +54,21 @@ export async function POST(req: Request) {
     const blocked = stepUpResponse(await consumeStepUp(user));
     if (blocked) return blocked;
 
-    const parsed = inviteSchema.safeParse(await req.json());
+    const parsed = createSchema.safeParse(await req.json());
     if (!parsed.success) return Response.json({ error: "Proveri unete podatke." }, { status: 400 });
 
-    const { memberNumber, ...input } = parsed.data;
-    const result = await createInvite(
-      { ...input, memberNumber },
+    const { memberNumber, password, ...input } = parsed.data;
+    const result = await createUserDirect(
+      { ...input, email: input.email ?? "", memberNumber, password: password || null },
       user.role,
       user.id,
     );
-    const link = `${getEnv().APP_URL.replace(/\/$/, "")}/promena-lozinke?token=${encodeURIComponent(result.token)}`;
-    await sendUserInvite(result.user.email, `${result.user.firstName} ${result.user.lastName}`, link);
     return Response.json({
       ok: true,
       email: result.user.email,
       memberNumber: result.user.memberNumber,
-      // Link se vraće u odgovoru samo u razvoju; u produkciji ide e-mailom.
-      inviteLink: process.env.NODE_ENV === "production" ? undefined : link,
+      generatedEmail: result.generatedEmail,
+      hasPassword: Boolean(password && password.trim()),
     });
   } catch (error) {
     if (error instanceof OnboardingError) {
@@ -76,16 +78,23 @@ export async function POST(req: Request) {
   }
 }
 
-/** PATCH /api/admin/users – povlačenje naloga (`withdrawn`, step-up obavezan). */
+/** PATCH /api/admin/users – povlačenje naloga ili ručni reset lozinke (step-up). */
 export async function PATCH(req: Request) {
   try {
     const actor = await requireUserWithPermission("users:write");
     const blocked = stepUpResponse(await consumeStepUp(actor));
     if (blocked) return blocked;
 
-    const parsed = withdrawSchema.safeParse(await req.json().catch(() => ({})));
+    const body = await req.json().catch(() => ({}));
+    const reset = resetPasswordSchema.safeParse(body);
+    if (reset.success) {
+      await adminSetPassword(reset.data.userId, reset.data.password, actor.id, actor.role);
+      return Response.json({ ok: true, passwordReset: true });
+    }
+
+    const parsed = withdrawSchema.safeParse(body);
     if (!parsed.success) {
-      return Response.json({ error: "Neispravan zahtev za povlačenje naloga." }, { status: 400 });
+      return Response.json({ error: "Neispravan zahtev." }, { status: 400 });
     }
     const { userId } = parsed.data;
     if (userId === actor.id) {
@@ -138,10 +147,13 @@ export async function PATCH(req: Request) {
     });
 
     if (!changed) {
-      return Response.json({ error: "Status naloga je izmenjen. Osvježi stranicu." }, { status: 409 });
+      return Response.json({ error: "Status naloga je izmenjen. Osveži stranicu." }, { status: 409 });
     }
     return Response.json({ ok: true, status: "withdrawn" });
   } catch (error) {
+    if (error instanceof OnboardingError) {
+      return Response.json({ error: error.message }, { status: error.status });
+    }
     return apiError(error);
   }
 }

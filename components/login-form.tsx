@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState } from "react";
 import Link from "next/link";
@@ -8,7 +8,7 @@ import { Input, Label } from "./ui/input";
 import { display, type Script } from "@/lib/translit";
 import { loginSchema } from "@/lib/login-schema";
 
-export function LoginForm({ script, next, googleEnabled = false }: { script: Script; next?: string; googleEnabled?: boolean }) {
+export function LoginForm({ script, next }: { script: Script; next?: string }) {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -71,7 +71,7 @@ export function LoginForm({ script, next, googleEnabled = false }: { script: Scr
         {fieldErrors.password && <p id="password-error" role="alert" className="mt-1 text-xs text-red-700 dark:text-red-300">{display(fieldErrors.password, script)}</p>}
       </div>
       {needsTotp && (
-        <div >
+        <div>
           <Label htmlFor="totp">{display("Kod iz aplikacije (ili rezervni kod)", script)}</Label>
           <Input id="totp" inputMode="numeric" autoComplete="one-time-code" value={totp}
             aria-invalid={!!fieldErrors.totp} aria-describedby={fieldErrors.totp ? "totp-error" : undefined}
@@ -83,18 +83,6 @@ export function LoginForm({ script, next, googleEnabled = false }: { script: Scr
       <Button type="submit" className="w-full" disabled={loading}>
         {loading ? display("Prijavljujem...", script) : display("Prijavi se", script)}
       </Button>
-      {googleEnabled && (
-        <>
-          <div className="flex items-center gap-3 text-xs font-medium text-navy-400 dark:text-navy-500">
-            <span className="h-px flex-1 bg-navy-100 dark:bg-navy-800" />
-            {display("ili", script)}
-            <span className="h-px flex-1 bg-navy-100 dark:bg-navy-800" />
-          </div>
-          <a href="/api/auth/google" className="btn btn-outline w-full">
-            {display("Prijava školskim Google nalogom", script)}
-          </a>
-        </>
-      )}
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
         <Link href="/zaboravljena-lozinka" className="link-brand">
           {display("Zaboravljena lozinka", script)}

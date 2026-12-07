@@ -95,6 +95,11 @@ export default async function AdminPage() {
         <p className="mt-2 text-navy-600 dark:text-navy-300">
           {display("Sve osetljive operacije zahtevaju ponovnu potvrdu identiteta i upisuju se u audit log. Prelazak školske godine može se poništiti u roku od 24 sata.", script)}
         </p>
+        <div className="mt-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-amber-900 dark:border-amber-700 dark:bg-amber-950/30 dark:text-amber-100">
+          <p className="font-semibold">{display("2FA / lokalni režim", script)}</p>
+          <p className="mt-1">{display("Podrazumevano je uključen lokalni single-machine režim (ALLOW_STAFF_WITHOUT_2FA=true), pa 2FA/step-up nije obavezan za izmene. Za javni/online režim postavi ALLOW_STAFF_WITHOUT_2FA=false i uključi 2FA na /dvofaktorska.", script)}</p>
+          <p className="mt-1">{display("Oporavak zaključanog admin naloga: ALLOW_STAFF_WITHOUT_2FA=1 u .env.local (samo lokalno), restart app, prijava, uključi 2FA na /dvofaktorska, vrati ALLOW_STAFF_WITHOUT_2FA=0 i restart. Enforcement: lib/auth.ts requireAuth.", script)}</p>
+        </div>
       </section>
     </div>
   );

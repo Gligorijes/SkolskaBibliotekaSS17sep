@@ -28,8 +28,7 @@ Pristup imaju ovlašćeni zaposleni škole (bibliotekar, administrator) u meri p
 
 Kada je konfigurisano, mogu biti uključeni:
 - **SMTP provajder** – radi dostave email poruka (samo neophodni podaci),
-- **Google prijava** – samo za autentikaciju postojećeg naloga sa dozvoljenog školskog domena (bez automatskog kreiranja naloga),
-- **Google Books** – samo za preuzimanje javnih podataka o knjigama po ISBN-u (bez vaših ličnih podataka).
+- **- **Google Books** – samo za preuzimanje javnih podataka o knjigama po ISBN-u (bez vaših ličnih podataka).
 
 ## 4. Koliko dugo čuvamo podatke
 

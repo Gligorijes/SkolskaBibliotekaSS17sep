@@ -162,8 +162,7 @@ proverava broj redova i da `sb_app` i dalje nema `UPDATE/DELETE` nad
 - [ ] `APP_URL` je tačan https domen; Caddy ima ispravan sertifikat.
 - [ ] Backup je prošao i probni restore je uspešan (evidencija sa datumom).
 - [ ] Prijava, 2FA, katalog, izdavanje i razduženje rade na pravom računaru.
-- [ ] Dozvoljeni domeni u administraciji odgovaraju školi; Google prijava ne kreira naloge i ne zaobilazi 2FA.
-- [ ] `LAN_DEMO=1` nije postavljen u produkciji; kolačići su `Secure`, CSP koristi nonce bez inline stilova.
+- [ ] Dozvoljeni domeni u administraciji odgovaraju školi; - [ ] `LAN_DEMO=1` nije postavljen u produkciji; kolačići su `Secure`, CSP koristi nonce bez inline stilova.
 - [ ] Seed nije pokrenut nad bazom sa stvarnim podacima.
 - [ ] `/api/cron` vraća `ok: true` sa tokenom pročitanim iz zaštićenog fajla.
 

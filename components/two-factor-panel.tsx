@@ -108,6 +108,18 @@ export function TwoFactorPanel({ script, enabled }: { script: Script; enabled: b
       <p className="text-sm text-navy-500 dark:text-navy-400">
         {display("Obavezna za administratore i bibliotekare. Preporučena svim korisnicima.", script)}
       </p>
+      <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950/30 dark:text-amber-100">
+        <p className="font-semibold">{display("Važno (lokalni/javni režim)", script)}</p>
+        <p className="mt-1">{display("Kada je ALLOW_STAFF_WITHOUT_2FA=false (javni/online režim), admin/bibliotekar bez uključene 2FA biće blokiran pri prijavi.", script)}</p>
+        <p className="mt-2 font-medium">{display("Oporavak ako se nalog zaključa:", script)}</p>
+        <ol className="mt-1 list-decimal pl-5 space-y-1">
+          <li>{display("U .env.local postavi ALLOW_STAFF_WITHOUT_2FA=1 (samo lokalno, direktan pristup).", script)}</li>
+          <li>{display("Restartuj aplikaciju.", script)}</li>
+          <li>{display("Prijavi se i uključi 2FA ovde na /dvofaktorska.", script)}</li>
+          <li>{display("Vrati ALLOW_STAFF_WITHOUT_2FA=0 i ponovo restartuj aplikaciju.", script)}</li>
+        </ol>
+        <p className="mt-2 text-xs">{display("Tehnički: enforcement je u lib/auth.ts (requireAuth). Na Vercel/javnom okruženju ne ostavljati bypass uključen.", script)}</p>
+      </div>
       {setupFlow.challenge && (
         <StepUpPrompt
           script={script}

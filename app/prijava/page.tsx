@@ -1,20 +1,10 @@
-import { pageMetadata } from "@/lib/metadata";
+﻿import { pageMetadata } from "@/lib/metadata";
 import { cookies } from "next/headers";
 import { BookMarked, BookOpen, ShieldCheck } from "lucide-react";
 import { display, type Script } from "@/lib/translit";
 import { LoginForm } from "@/components/login-form";
-import { getEnv } from "@/lib/env";
 
 export const metadata = pageMetadata("Prijava");
-
-const googleErrors: Record<string, string> = {
-  google_domen: "Dozvoljeni su samo školski Google nalozi.",
-  google_nalog: "Nalog sa tom adresom ne postoji u biblioteci.",
-  google_state: "Prijava nije uspela. Pokušaj ponovo.",
-  google_token: "Prijava nije uspela. Pokušaj ponovo.",
-  google_greska: "Prijava nije uspela. Pokušaj ponovo.",
-  google_nedostupno: "Google prijava trenutno nije dostupna.",
-};
 
 export default async function LoginPage({
   searchParams,
@@ -23,9 +13,7 @@ export default async function LoginPage({
 }) {
   const store = await cookies();
   const script: Script = store.get("sb_script")?.value === "cyrillic" ? "cyrillic" : "latin";
-  const env = getEnv();
   const params = await searchParams;
-  const error = params.error ? googleErrors[params.error] : undefined;
   // Dozvoli samo relativne putanje unutar sajta (ne //evil.com niti http://).
   const next = params.next?.startsWith("/") && !params.next.startsWith("//") && !params.next.includes("\\")
     ? params.next
@@ -95,15 +83,10 @@ export default async function LoginPage({
               {display("Podaci za pristup", script)}
             </h2>
             <p className="mt-1 text-sm text-navy-500 dark:text-navy-300">
-              {display("Unesite školski email i lozinku.", script)}
+              {display("Unesite školki email i lozinku.", script)}
             </p>
           </div>
-          {error && (
-            <p role="alert" className="status-error mb-5">
-              {display(error, script)}
-            </p>
-          )}
-          <LoginForm script={script} next={next} googleEnabled={Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET)} />
+          <LoginForm script={script} next={next} />
           <p className="mt-5 text-center text-xs leading-relaxed text-navy-500 dark:text-navy-300">
             {display("Pri prvoj prijavi na ručno kreiran nalog obavezna je promena lozinke.", script)}
           </p>
@@ -112,4 +95,3 @@ export default async function LoginPage({
     </div>
   );
 }
-

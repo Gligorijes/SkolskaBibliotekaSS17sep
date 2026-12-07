@@ -1,4 +1,16 @@
-﻿# Istorija izmena
+# Istorija izmena
+
+## 1.0.6 — 2026-12-07
+Lokalni single-machine (bibliotekar-first) režim: Google prijava uklonjena, 2FA/step-up isključen za izmene po defaultu, ručno kreiranje naloga.
+
+- Bezbednost/lokalni režim: `ALLOW_STAFF_WITHOUT_2FA` podrazumevano `true`. Kada je `true`, osoblje nije blokirano zbog neuključene 2FA (`lib/auth.ts`) i ne traži se step-up potvrda za osetljive izmene (`lib/step-up.ts`). Za javni/online režim postaviti `ALLOW_STAFF_WITHOUT_2FA=0` (HTTPS obavezan) i uključiti 2FA.
+- Upozorenja/opravak: `/dvofaktorska`, `/admin` i `/bibliotekar` sadrže uputstvo; enforcement je u `lib/auth.ts` (`requireAuth`). Oporavak: `ALLOW_STAFF_WITHOUT_2FA=1` samo lokalno u `.env.local`, restart, prijava, uključi 2FA na `/dvofaktorska`, vrati `0`, restart.
+- Korisnici (bibliotekar-first): nova forma „Novi nalog“ kreira nalog bez email invite toka; email je opciono. Bibliotekar može postaviti privremenu lozinku (prikazuje se samo jednom) ili ostaviti nalog bez lozinke; kada postoji lozinka, `mustChangePassword` ostaje za prvu prijavu. Dodat ručni reset lozinke (poništava sesije/reset tokene).
+- Google OAuth potpuno uklonjen (rute/UI/env/CSP/settings/schema/seed); migracija `drizzle/0007_remove_google_oauth.sql`.
+- Sitne ispravke: login koristi `readJsonBody` i vraća 429 za rate-limit; `/bibliotekar` i `/izvestaji` koriste `requireAuth()`; admin settings validira payload pre step-up; CI proverava semver verziju.
+- Dokumentacija ažurirana (uklonjene Google reference, dodat lokalni režim/uputstvo).
+
+**Validacija:** `npm run typecheck` ✅, `npm run lint` ✅, `npm run test` ✅ (15 fajlova, 89 testova). Migracija generisana (`0007_remove_google_oauth.sql`).
 
 ## 1.0.5
 

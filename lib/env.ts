@@ -1,11 +1,11 @@
-/**
- * Centralizovana validacija okruženja (Zod).
+﻿/**
+ * Centralizovana validacija okruÅ¾enja (Zod).
  * Sve tajne dolaze iz .env / secret manager-a, nikad iz koda.
  */
 import { z } from "zod";
 
 // Dokumentacija i skripte koriste LAN_DEMO=1 / TRUST_PROXY=1 / DB_SSL=true,
-// pa obe notacije moraju proći validaciju i imati isto značenje.
+// pa obe notacije moraju proÄ‡i validaciju i imati isto znaÄenje.
 const bool = z
   .enum(["true", "false", "1", "0"])
   .transform((v) => v === "true" || v === "1")
@@ -17,17 +17,17 @@ const schema = z.object({
   DATABASE_URL_MIGRATIONS: z.string().min(1).optional(),
   DB_SSL: bool,
 
-  // JWT: asimetrinski EdDSA ključevi, eksplicitni issuer/audience.
+  // JWT: asimetrinski EdDSA kljuÄevi, eksplicitni issuer/audience.
   JWT_PRIVATE_KEY: z.string().min(1),
   JWT_PUBLIC_KEY: z.string().min(1),
-  // Opcioni prethodni javni ključ za rotaciju: stari tokeni ostaju validni dok ne isteknu.
+  // Opcioni prethodni javni kljuÄ za rotaciju: stari tokeni ostaju validni dok ne isteknu.
   JWT_PREVIOUS_PUBLIC_KEY: z.string().min(1).optional(),
   JWT_ISSUER: z.string().default("skolska-biblioteka-ss17sep"),
   JWT_AUDIENCE: z.string().default("sb-app"),
   ACCESS_TOKEN_TTL_SECONDS: z.coerce.number().default(900), // 15 min
   REFRESH_TOKEN_TTL_DAYS: z.coerce.number().default(30),
 
-  // Šifrovanje osetljivih polja i hešovanje IP adresa
+  // Å ifrovanje osetljivih polja i heÅ¡ovanje IP adresa
   FIELD_ENCRYPTION_KEY: z.string().min(32), // 32 bajta, base64
   IP_HASH_SECRET: z.string().min(16),
 
@@ -36,25 +36,23 @@ const schema = z.object({
   SMTP_PORT: z.coerce.number().default(587),
   SMTP_USER: z.string().default(""),
   SMTP_PASS: z.string().default(""),
-  SMTP_FROM: z.string().default("Srednja škola 17. septembar <skolalajkovac@gmail.com>"),
+  SMTP_FROM: z.string().default("Srednja Å¡kola 17. septembar <skolalajkovac@gmail.com>"),
 
-  // Google Sign-In
-  GOOGLE_CLIENT_ID: z.string().optional(),
-  GOOGLE_CLIENT_SECRET: z.string().optional(),
+APP_URL: z.string().url().default("http://localhost:3000"),
 
-  APP_URL: z.string().url().default("http://localhost:3000"),
-
-  // Samo za lokalnu LAN demonstraciju preko običnog HTTP-a (localhost/private IP).
+  // Samo za lokalnu LAN demonstraciju preko obiÄnog HTTP-a (localhost/private IP).
   LAN_DEMO: bool,
 
   // X-Forwarded-For se koristi samo iza pouzdanog reverse proxy-ja koji ga prepisuje.
   TRUST_PROXY: bool,
 
   // Samo za testove na produkcionom buildu: E2E koristi seedovane naloge bez 2FA.
-  // U produkciji ostaje 0 i osoblje mora da uključi 2FA pre rada.
-  ALLOW_STAFF_WITHOUT_2FA: bool,
+  // U produkciji ostaje 0 i osoblje mora da ukljuÄi 2FA pre rada.
+    // Single-machine/lokalni režim (podrazumevano): osoblje može bez 2FA.
+  // Za javni/online režim OBAVEZNO postaviti false (ALLOW_STAFF_WITHOUT_2FA=false).
+  ALLOW_STAFF_WITHOUT_2FA: z.enum(["true","false","1","0"]).transform((v)=>v==="true"||v==="1").default(true),
 
-  // Zaštita cron endpointa (Bearer token)
+  // ZaÅ¡tita cron endpointa (Bearer token)
   CRON_SECRET: z.string().default(""),
 }).superRefine((env, ctx) => {
   if (!env.LAN_DEMO) return;
@@ -76,7 +74,7 @@ const schema = z.object({
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
       path: ["LAN_DEMO"],
-      message: "LAN_DEMO=1 je dozvoljen samo za lokalnu demonstraciju preko HTTP-a na localhost/privatnoj adresi; u produkciji kolačići moraju biti Secure.",
+      message: "LAN_DEMO=1 je dozvoljen samo za lokalnu demonstraciju preko HTTP-a na localhost/privatnoj adresi; u produkciji kolaÄiÄ‡i moraju biti Secure.",
     });
   }
 });
@@ -89,10 +87,11 @@ export function getEnv(): Env {
   if (cached) return cached;
   const parsed = schema.safeParse(process.env);
   if (!parsed.success) {
-    // Ne štampamo vrednosti, samo imena polja.
+    // Ne Å¡tampamo vrednosti, samo imena polja.
     const fields = parsed.error.issues.map((i) => i.path.join(".")).join(", ");
-    throw new Error(`Neispravna ili nedostajuća okruženjska promenljiva: ${fields}`);
+    throw new Error(`Neispravna ili nedostajuÄ‡a okruÅ¾enjska promenljiva: ${fields}`);
   }
   cached = parsed.data;
   return cached;
 }
+

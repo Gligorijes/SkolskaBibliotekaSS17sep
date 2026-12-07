@@ -60,7 +60,6 @@ export function SettingsPanel({ script }: { script: Script }) {
   const { request, challenge, confirm, cancel, busy, error, setError } = useStepUpRequest();
   const [items, setItems] = useState<SettingRow[]>([]);
   const [rules, setRules] = useState<LoanRules>(DEFAULT_LOAN_RULES);
-  const [domains, setDomains] = useState("ss17sep.edu.rs");
   const [emailDomains, setEmailDomains] = useState("ss17sep.edu.rs");
   const [message, setMessage] = useState("");
 
@@ -73,8 +72,6 @@ export function SettingsPanel({ script }: { script: Script }) {
       setItems(rows);
       const found = rows.find((r) => r.key === "loan_rules");
       if (found) setRules({ ...DEFAULT_LOAN_RULES, ...asRecord(found.value) });
-      const dom = rows.find((r) => r.key === "allowed_google_domains");
-      if (dom && Array.isArray(dom.value)) setDomains((dom.value as string[]).join(", "));
       const mailDom = rows.find((r) => r.key === "allowed_email_domains");
       if (mailDom && Array.isArray(mailDom.value)) setEmailDomains((mailDom.value as string[]).join(", "));
     } catch (e) {
@@ -170,34 +167,6 @@ export function SettingsPanel({ script }: { script: Script }) {
       </section>
 
       <section className="card p-5">
-        <h2 className="text-lg font-bold">{display("Dozvoljeni domeni za Google prijavu", script)}</h2>
-        <p className="mt-1 text-sm text-navy-500 dark:text-navy-400">
-          {display("Razdvojite domene zarezom. Samo postojeći nalozi sa ovih domena mogu da se prijave.", script)}
-        </p>
-        <div className="mt-4">
-          <Label htmlFor="domains">{display("Domeni", script)}</Label>
-          <Input
-            id="domains"
-            value={domains}
-            onChange={(e) => setDomains(e.target.value)}
-            placeholder="ss17sep.edu.rs, skola.ss17sep.edu.rs"
-          />
-        </div>
-        <Button
-          className="mt-4"
-          onClick={() =>
-            save(
-              "allowed_google_domains",
-              domains.split(",").map((d) => d.trim().toLowerCase()).filter(Boolean),
-            )
-          }
-          disabled={busy}
-        >
-          {display("Sačuvaj domene", script)}
-        </Button>
-      </section>
-
-      <section className="card p-5">
         <h2 className="text-lg font-bold">{display("Dozvoljeni domeni za školske mejlove", script)}</h2>
         <p className="mt-1 text-sm text-navy-500 dark:text-navy-400">
           {display("Važi za nove naloge i uvoz iz CSV-a. Postojeći nalozi se ne menjaju.", script)}
@@ -231,7 +200,7 @@ export function SettingsPanel({ script }: { script: Script }) {
           {display("Vrednosti koje sistem trenutno koristi.", script)}
         </p>
         <div className="mt-3 divide-y">
-          {items.filter((i) => i.key !== "loan_rules" && i.key !== "allowed_google_domains").map((i) => (
+          {items.filter((i) => i.key !== "loan_rules").map((i) => (
             <div key={i.key} className="grid gap-1 py-3 sm:grid-cols-[14rem_1fr] sm:gap-4">
               <p className="font-medium text-navy-700 dark:text-navy-200">
                 {display(SETTING_LABELS[i.key] ?? i.key.replaceAll("_", " "), script)}

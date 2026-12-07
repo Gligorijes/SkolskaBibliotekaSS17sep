@@ -49,8 +49,11 @@ export function UsersPanel({ script, canManageStaff }: { script: Script; canMana
   const [result, setResult] = useState("");
   const [loading, setLoading] = useState(false);
   const [invite, setInvite] = useState({
-    email: "", firstName: "", lastName: "", role: "student", grade: "1", department: "",
+    email: "", firstName: "", lastName: "", role: "student", grade: "1", department: "", password: "",
   });
+  const [createdCreds, setCreatedCreds] = useState<{ email: string; password: string | null; memberNumber: string } | null>(null);
+  const [resetUserId, setResetUserId] = useState("");
+  const [resetPassword, setResetPassword] = useState("");
   const { request, challenge, confirm, cancel, busy, error, setError } = useStepUpRequest();
 
   const loadHistory = useCallback(async () => {
@@ -127,19 +130,41 @@ export function UsersPanel({ script, canManageStaff }: { script: Script; canMana
 
   function sendInvite() {
     setError("");
+    setCreatedCreds(null);
     void request(
       () => fetch("/api/admin/users", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          ...invite,
+          email: invite.email.trim() || null,
+          firstName: invite.firstName,
+          lastName: invite.lastName,
+          role: invite.role,
           grade: invite.role === "student" ? Number(invite.grade) : null,
           department: invite.department || null,
+          password: invite.password.trim() || null,
         }),
       }),
       (data) => {
-        setResult(display(`Pozivnica za ${data.email} je poslata. Članski broj: ${data.memberNumber}.`, script));
+        const d = data as { email?: string; memberNumber?: string };
+        const pass = invite.password.trim() || null;
+        setCreatedCreds({ email: String(d.email ?? ""), password: pass, memberNumber: String(d.memberNumber ?? "") });
+        setResult(display("Nalog je kreiran.", script));
+        setInvite({ email: "", firstName: "", lastName: "", role: "student", grade: "1", department: "", password: "" });
       },
+    );
+  }
+
+  function doResetPassword() {
+    if (!resetUserId.trim() || !resetPassword.trim()) { setError(display("Unesi ID korisnika i novu lozinku.", script)); return; }
+    setError("");
+    void request(
+      () => fetch("/api/admin/users", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "reset_password", userId: resetUserId.trim(), password: resetPassword }),
+      }),
+      () => { setResult(display("Lozinka je resetovana. Korisnik mora da je promeni na prvoj prijavi.", script)); setResetPassword(""); },
     );
   }
 
@@ -157,9 +182,9 @@ export function UsersPanel({ script, canManageStaff }: { script: Script; canMana
       {result && <p role="status" className="status-ok">{result}</p>}
 
       <section className="card p-5">
-        <h2 className="text-lg font-bold">{display("Pozivnica za novi nalog", script)}</h2>
+        <h2 className="text-lg font-bold">{display("Novi nalog (lokalni režim)", script)}</h2>
         <p className="mt-1 text-sm text-navy-500 dark:text-navy-400">
-          {display("Korisnik sam bira lozinku putem linka koji važi 7 dana. Postojeći nalozi se ne menjaju.", script)}
+          {display("Bibliotekar kreira nalog. Email je opciono (za kasniji online prelaz). Ako postaviš privremenu lozinku, korisnik mora da je promeni na prvoj prijavi. Ako lozinku ne postaviš, nalog nema prijavu (evidencija se vodi preko bibliotekara).", script)}
         </p>
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <div>
@@ -171,8 +196,8 @@ export function UsersPanel({ script, canManageStaff }: { script: Script; canMana
             <Input id="invite-last" value={invite.lastName} onChange={(e) => setInvite({ ...invite, lastName: e.target.value })} />
           </div>
           <div>
-            <Label htmlFor="invite-email">{display("Školski email", script)}</Label>
-            <Input id="invite-email" type="email" value={invite.email} onChange={(e) => setInvite({ ...invite, email: e.target.value })} />
+            <Label htmlFor="invite-email">{display("Email (opciono)", script)}</Label>
+            <Input id="invite-email" type="email" value={invite.email} onChange={(e) => setInvite({ ...invite, email: e.target.value })} placeholder={display("prazno ako nema email", script)} />
           </div>
           <div>
             <Label htmlFor="invite-role">{display("Uloga", script)}</Label>
@@ -187,6 +212,10 @@ export function UsersPanel({ script, canManageStaff }: { script: Script; canMana
               {canManageStaff && <option value="librarian">{display("bibliotekar", script)}</option>}
             </select>
           </div>
+          <div>
+            <Label htmlFor="invite-pass">{display("Privremena lozinka (opciono)", script)}</Label>
+            <Input id="invite-pass" type="text" value={invite.password} onChange={(e) => setInvite({ ...invite, password: e.target.value })} placeholder={display("ostavi prazno ako login nije potreban", script)} />
+          </div>
           {invite.role === "student" && (
             <>
               <div>
@@ -200,8 +229,37 @@ export function UsersPanel({ script, canManageStaff }: { script: Script; canMana
             </>
           )}
         </div>
-        <Button className="mt-4" onClick={sendInvite} disabled={busy || !invite.email || !invite.firstName || !invite.lastName}>
-          {display("Pošalji pozivnicu", script)}
+        <Button className="mt-4" onClick={sendInvite} disabled={busy || !invite.firstName || !invite.lastName}>
+          {busy ? display("Čuvam...", script) : display("Kreiraj nalog", script)}
+        </Button>
+        {createdCreds && (
+          <div className="mt-4 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm dark:border-amber-700 dark:bg-amber-950/30">
+            <p className="font-semibold text-amber-900 dark:text-amber-100">{display("Sačuvaj ove podatke (prikazuju se samo sada):", script)}</p>
+            <p className="mt-1">{display("Email / nalog", script)}: <code className="font-mono">{createdCreds.email}</code></p>
+            <p>{display("Članski broj", script)}: <code className="font-mono">{createdCreds.memberNumber || "—"}</code></p>
+            <p>{display("Privremena lozinka", script)}: <code className="font-mono">{createdCreds.password ?? display("(nije postavljena — nalog bez prijave)", script)}</code></p>
+            {createdCreds.password && <p className="mt-2 text-amber-800 dark:text-amber-200">{display("Korisnik mora da promeni lozinku na prvoj prijavi.", script)}</p>}
+          </div>
+        )}
+      </section>
+
+      <section className="card p-5">
+        <h2 className="text-lg font-bold">{display("Ručno resetovanje lozinke", script)}</h2>
+        <p className="mt-1 text-sm text-navy-500 dark:text-navy-400">
+          {display("Ako korisnik zaboravi lozinku, postavi novu privremenu lozinku. Korisnik je mora promeniti na prvoj sledećoj prijavi. Sve aktivne sesije se poništavaju.", script)}
+        </p>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <div>
+            <Label htmlFor="reset-user">{display("ID korisnika", script)}</Label>
+            <Input id="reset-user" value={resetUserId} onChange={(e) => setResetUserId(e.target.value)} placeholder={display("UUID korisnika iz liste/URL-a", script)} />
+          </div>
+          <div>
+            <Label htmlFor="reset-pass">{display("Nova privremena lozinka", script)}</Label>
+            <Input id="reset-pass" type="text" value={resetPassword} onChange={(e) => setResetPassword(e.target.value)} />
+          </div>
+        </div>
+        <Button className="mt-4" variant="outline" onClick={doResetPassword} disabled={busy || !resetUserId.trim() || !resetPassword.trim()}>
+          {busy ? display("Čuvam...", script) : display("Resetuj lozinku", script)}
         </Button>
       </section>
 

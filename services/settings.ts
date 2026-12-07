@@ -1,4 +1,4 @@
-/** Čitanje i upis podešavanja sistema iz/u tabelu `settings`. */
+﻿/** Čitanje i upis podešavanja sistema iz/u tabelu `settings`. */
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
@@ -50,14 +50,6 @@ export async function setSetting(key: string, value: unknown, actorId?: string) 
 
 export async function getLoanRules(): Promise<LoanRules> {
   return parseLoanRules(await getSetting("loan_rules", DEFAULT_LOAN_RULES));
-}
-
-/** Domeni dozvoljeni za Google prijavu – uvek validirani, nikad slepo povereni. */
-export async function getAllowedGoogleDomains(): Promise<string[]> {
-  const parsed = domainsSchema.safeParse(
-    await getSetting("allowed_google_domains", DEFAULT_EMAIL_DOMAINS),
-  );
-  return parsed.success ? parsed.data : DEFAULT_EMAIL_DOMAINS;
 }
 
 /** Domeni školskih mejlova za nove naloge i uvoz (stari nalozi se ne diraju). */

@@ -1,4 +1,4 @@
-name: CI
+﻿name: CI
 
 on:
   push:
@@ -64,7 +64,7 @@ jobs:
       - name: Provera spremnosti izdanja
         run: |
           test -f SECURITY.md
-          node -e "const p=require('./package.json'); if(p.version!=='1.0.1') throw new Error('Verzija nije 1.0.1')"
+          node -e "const p=require('./package.json'); if(!/^\d+\.\d+\.\d+$/.test(p.version)) throw new Error('Neispravna verzija: '+p.version)"
           if grep -R -n -E '\[popuniti\]|\[ime, funkcija|Dokument je nacrt' README.md app/politika-privatnosti docs/dpia.md docs/evidencija-obrade.md; then
             echo "Otkriveni su nepopunjeni placeholderi u objavljenim dokumentima." >&2
             exit 1
@@ -80,7 +80,7 @@ jobs:
           -v ON_ERROR_STOP=1
           -f scripts/postgres-init.sql
 
-      - name: Generiši lokalne tajne (JWT, enkripcija)
+      - name: GeneriÅ¡i lokalne tajne (JWT, enkripcija)
         run: node scripts/generate-env.mjs
 
       - name: Typecheck
@@ -95,34 +95,34 @@ jobs:
       - name: Pokrivenost koda (minimalni pragovi)
         run: npm run test:coverage
 
-      - name: Provera zaštite destruktivnih skripti
+      - name: Provera zaÅ¡tite destruktivnih skripti
         run: |
           if npm run db:seed > /dev/null 2> "$RUNNER_TEMP/seed-bez-flag.err"; then
-            echo "Seed je prošao bez ALLOW_DESTRUCTIVE_SEED." >&2
+            echo "Seed je proÅ¡ao bez ALLOW_DESTRUCTIVE_SEED." >&2
             exit 1
           fi
           if ! grep -q 'Seed odbijen' "$RUNNER_TEMP/seed-bez-flag.err"; then
-            echo "Seed nije odbijen očekivanom porukom." >&2
+            echo "Seed nije odbijen oÄekivanom porukom." >&2
             cat "$RUNNER_TEMP/seed-bez-flag.err" >&2
             exit 1
           fi
 
           if ALLOW_DESTRUCTIVE_SEED=1 SEED_PASSWORD=kratka npm run db:seed > /dev/null 2> "$RUNNER_TEMP/seed-kratka.err"; then
-            echo "Seed je prošao sa prekratkom lozinkom." >&2
+            echo "Seed je proÅ¡ao sa prekratkom lozinkom." >&2
             exit 1
           fi
           if ! grep -q 'Seed odbijen' "$RUNNER_TEMP/seed-kratka.err"; then
-            echo "Seed sa kratkom lozinkom nije odbijen očekivanom porukom." >&2
+            echo "Seed sa kratkom lozinkom nije odbijen oÄekivanom porukom." >&2
             cat "$RUNNER_TEMP/seed-kratka.err" >&2
             exit 1
           fi
 
           if npm run db:purge-books > /dev/null 2> "$RUNNER_TEMP/purge-bez-force.err"; then
-            echo "Purge je prošao bez --force." >&2
+            echo "Purge je proÅ¡ao bez --force." >&2
             exit 1
           fi
           if ! grep -q 'destruktivna operacija' "$RUNNER_TEMP/purge-bez-force.err"; then
-            echo "Purge nije odbijen očekivanom porukom." >&2
+            echo "Purge nije odbijen oÄekivanom porukom." >&2
             cat "$RUNNER_TEMP/purge-bez-force.err" >&2
             exit 1
           fi
@@ -148,7 +148,7 @@ jobs:
           BACKUP_RETENTION_DAYS: "35"
         run: |
           mkdir -p "$BACKUP_DIR/daily" "$BACKUP_DIR/monthly"
-          # Veštački stari fajlovi dokazuju da rotacija zaista radi.
+          # VeÅ¡taÄki stari fajlovi dokazuju da rotacija zaista radi.
           touch -d '40 days ago' "$BACKUP_DIR/daily/backup_2000-01-01.dump" \
             "$BACKUP_DIR/daily/backup_2000-01-01.dump.sha256"
 
@@ -168,7 +168,7 @@ jobs:
           PGPASSWORD=postgres pg_restore -h 127.0.0.1 -U postgres -d biblioteka_restore_ci \
             --no-owner --exit-on-error "$dump"
           PGPASSWORD=postgres psql -h 127.0.0.1 -U postgres -d biblioteka_restore_ci -v ON_ERROR_STOP=1 -c \
-            "do \$\$ begin if to_regclass('public.users') is null or to_regclass('public.books') is null then raise exception 'osećljive tabele nisu restorovane'; end if; if (select count(*) from users) = 0 then raise exception 'restore je izgubio korisnike'; end if; if has_table_privilege('sb_app','audit_logs','UPDATE') or has_table_privilege('sb_app','audit_logs','DELETE') then raise exception 'sb_app ima pravo izmene audita posle restore-a'; end if; end \$\$;"
+            "do \$\$ begin if to_regclass('public.users') is null or to_regclass('public.books') is null then raise exception 'oseÄ‡ljive tabele nisu restorovane'; end if; if (select count(*) from users) = 0 then raise exception 'restore je izgubio korisnike'; end if; if has_table_privilege('sb_app','audit_logs','UPDATE') or has_table_privilege('sb_app','audit_logs','DELETE') then raise exception 'sb_app ima pravo izmene audita posle restore-a'; end if; end \$\$;"
           PGPASSWORD=postgres psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 \
             -c 'DROP DATABASE biblioteka_restore_ci;'
 
@@ -202,7 +202,7 @@ jobs:
           exit_code="$(docker inspect --format '{{.State.ExitCode}}' "$container")"
           test "$exit_code" = "0"
 
-      - name: Čišćenje Docker stacka
+      - name: ÄŒiÅ¡Ä‡enje Docker stacka
         if: always()
         run: docker compose down -v --remove-orphans || true
 
@@ -216,7 +216,7 @@ jobs:
           ALLOW_STAFF_WITHOUT_2FA: "1"
         run: npm run test:e2e
 
-      - name: Sačuvaj Playwright izveštaj
+      - name: SaÄuvaj Playwright izveÅ¡taj
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -225,7 +225,7 @@ jobs:
           retention-days: 30
           if-no-files-found: error
 
-      - name: Sačuvaj E2E tragove
+      - name: SaÄuvaj E2E tragove
         if: failure()
         uses: actions/upload-artifact@v4
         with:
@@ -250,3 +250,4 @@ jobs:
         run: |
           npm audit --json > audit.json || true
           node -e "const a=require('./audit.json'); console.log('Ranjivosti po ozbiljnosti:', JSON.stringify(a.metadata?.vulnerabilities ?? {}))"
+

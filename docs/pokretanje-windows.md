@@ -227,7 +227,7 @@ mesečni probni restore vidi u `docs/runbook-oporavak.md`.
 Hosting je **potvrđeno lokalni Windows računar u školi** (Docker varijanta iz
 `docs/deploy.md` je alternativa, ne podrazumevani put). Ostaje da se potvrde:
 ime računara/domen (`biblioteka.local` ili javni domen škole), kontakt
-odgovornog lica i DPO-a, da li se koriste SMTP i Google prijava, i odluka
+odgovornog lica i DPO-a, da li se koristi SMTP, i odluka
 o eksternom penetracionom testu (koji do sada **nije** obavljen). Odluka o
 retenciji je doneta: 12 meseci lični podaci i rezervacije, 24 meseca audit,
 35 dana backupi.

@@ -1,12 +1,12 @@
-/**
- * Kompletna šema baze podataka (Drizzle ORM + PostgreSQL).
+﻿/**
+ * Kompletna Ã…Â¡ema baze podataka (Drizzle ORM + PostgreSQL).
  *
  * KLASIFIKACIJA PODATAKA (vidi docs/klasifikacija-podataka.md):
- * - JAVNO: podaci o knjigama, kontakt škole.
- * - INTERNO: članski broj, razred, profil, statistika.
- * - POVERLJIVO: ime/prezime, email, istorija pozajmica, TOTP tajne, heševi tokena.
+ * - JAVNO: podaci o knjigama, kontakt Ã…Â¡kole.
+ * - INTERNO: Ã„Âlanski broj, razred, profil, statistika.
+ * - POVERLJIVO: ime/prezime, email, istorija pozajmica, TOTP tajne, heÃ…Â¡evi tokena.
  *
- * Napomena: JMBG, adresa, telefon učenika i podaci o roditeljima se namerno NE čuvaju.
+ * Napomena: JMBG, adresa, telefon uÃ„Âenika i podaci o roditeljima se namerno NE Ã„Âuvaju.
  */
 import {
   pgTable,
@@ -46,7 +46,7 @@ export const copyStatusEnum = pgEnum("copy_status", [
 ]);
 
 export const reservationStatusEnum = pgEnum("reservation_status", [
-  "waiting", // u redu čekanja
+  "waiting", // u redu Ã„Âekanja
   "ready", // spreman za preuzimanje
   "fulfilled", // preuzet
   "expired", // istekao
@@ -64,7 +64,7 @@ export const dataRequestTypeEnum = pgEnum("data_request_type", [
   "access", // pristup / kopija podataka
   "correction", // ispravka
   "deletion", // brisanje
-  "restriction", // ograničenje obrade
+  "restriction", // ograniÃ„Âenje obrade
   "objection", // prigovor
 ]);
 
@@ -75,7 +75,7 @@ export const dataRequestStatusEnum = pgEnum("data_request_status", [
   "rejected",
 ]);
 
-/** Zahtev za izmenu ličnih podataka – izmena stupa na snagu tek po odobrenju. */
+/** Zahtev za izmenu liÃ„Ânih podataka Ã¢â‚¬â€œ izmena stupa na snagu tek po odobrenju. */
 export const profileRequestStatusEnum = pgEnum("profile_request_status", [
   "pending",
   "approved",
@@ -84,7 +84,7 @@ export const profileRequestStatusEnum = pgEnum("profile_request_status", [
 
 /**
  * Eksplicitan status naloga. `active` je i dalje podrazumevani; `graduate`
- * može da vrati knjige ali ne pozajmljuje nove, `archived` je posle roka,
+ * moÃ…Â¾e da vrati knjige ali ne pozajmljuje nove, `archived` je posle roka,
  * `anonymized` je nepovratan, a `withdrawn` za ispisane/prekid.
  */
 export const accountStatusEnum = pgEnum("account_status", [
@@ -96,12 +96,12 @@ export const accountStatusEnum = pgEnum("account_status", [
 ]);
 
 /* -------------------------------------------------------------------------- */
-/* Obrazovni profili i školske godine                                         */
+/* Obrazovni profili i Ã…Â¡kolske godine                                         */
 /* -------------------------------------------------------------------------- */
 
 export const educationalProfiles = pgTable("educational_profiles", {
   id: uuid("id").defaultRandom().primaryKey(),
-  name: varchar("name", { length: 160 }).notNull(), // npr. "Elektrotehničar računara"
+  name: varchar("name", { length: 160 }).notNull(), // npr. "ElektrotehniÃ„Âar raÃ„Âunara"
   field: varchar("field", { length: 160 }).notNull(), // npr. "Elektrotehnika"
   durationYears: integer("duration_years").notNull().default(4),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
@@ -134,12 +134,12 @@ export const users = pgTable(
   {
     id: uuid("id").defaultRandom().primaryKey(),
     email: varchar("email", { length: 320 }).notNull(),
-    passwordHash: text("password_hash"), // null za Google-only naloge
+    passwordHash: text("password_hash"), // null kada nalog nema lokalnu lozinku (login nije potreban)
     firstName: varchar("first_name", { length: 100 }).notNull(),
     lastName: varchar("last_name", { length: 100 }).notNull(),
     role: roleEnum("role").notNull().default("student"),
 
-    // Školski podaci (minimum potrebnih)
+    // Ã…Â kolski podaci (minimum potrebnih)
     grade: integer("grade"), // 1..4
     department: varchar("department", { length: 40 }), // npr. "I-1"
     profileId: uuid("profile_id").references(() => educationalProfiles.id),
@@ -153,9 +153,8 @@ export const users = pgTable(
     // Bezbednost
     mustChangePassword: boolean("must_change_password").notNull().default(true),
     twoFactorEnabled: boolean("two_factor_enabled").notNull().default(false),
-    twoFactorSecret: text("two_factor_secret"), // AES-256-GCM šifrovano (vidi lib/crypto.ts)
-    lastTotpStep: bigint("last_totp_step", { mode: "number" }), // sprečava ponovnu upotrebu koda
-    googleSubject: varchar("google_subject", { length: 255 }),
+    twoFactorSecret: text("two_factor_secret"), // AES-256-GCM Ã…Â¡ifrovano (vidi lib/crypto.ts)
+    lastTotpStep: bigint("last_totp_step", { mode: "number" }), // spreÄava ponovnu upotrebu koda
 
     // Stanje naloga
     accountStatus: accountStatusEnum("account_status").notNull().default("active"),
@@ -169,7 +168,7 @@ export const users = pgTable(
     failedLoginCount: integer("failed_login_count").notNull().default(0),
     lockedUntil: timestamp("locked_until", { withTimezone: true }),
 
-    // Saglasnost za opcione obaveštaje o novim knjigama (PRISTANAK, ne pravni osnov)
+    // Saglasnost za opcione obaveÃ…Â¡taje o novim knjigama (PRISTANAK, ne pravni osnov)
     newBookEmailConsent: boolean("new_book_email_consent").notNull().default(false),
     privacyNoticeAcceptedAt: timestamp("privacy_notice_accepted_at", { withTimezone: true }),
 
@@ -179,7 +178,6 @@ export const users = pgTable(
   (t) => ({
     emailIdx: uniqueIndex("users_email_idx").on(t.email),
     memberIdx: uniqueIndex("users_member_number_idx").on(t.memberNumber),
-    googleIdx: uniqueIndex("users_google_subject_idx").on(t.googleSubject),
     gradeIdx: index("users_grade_idx").on(t.grade, t.department),
     profileIdx: index("users_profile_idx").on(t.profileId),
   }),
@@ -192,7 +190,7 @@ export const twoFactorBackupCodes = pgTable(
     userId: uuid("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-    codeHash: text("code_hash").notNull(), // argon2 heš jednokratnog koda
+    codeHash: text("code_hash").notNull(), // argon2 heÃ…Â¡ jednokratnog koda
     usedAt: timestamp("used_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },
@@ -200,12 +198,12 @@ export const twoFactorBackupCodes = pgTable(
 );
 
 /* -------------------------------------------------------------------------- */
-/* Sesije, tokeni, pokušaji prijave                                           */
+/* Sesije, tokeni, pokuÃ…Â¡aji prijave                                           */
 /* -------------------------------------------------------------------------- */
 
 /**
- * Refresh token porodice. Rotacija: stari token se poništava, novi se izdaje.
- * Ako se iskoristi već iskorišćen token -> cela porodica se poništava (reuse detection).
+ * Refresh token porodice. Rotacija: stari token se poniÃ…Â¡tava, novi se izdaje.
+ * Ako se iskoristi veÃ„â€¡ iskoriÃ…Â¡Ã„â€¡en token -> cela porodica se poniÃ…Â¡tava (reuse detection).
  */
 export const sessions = pgTable(
   "sessions",
@@ -215,9 +213,9 @@ export const sessions = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     familyId: uuid("family_id").notNull(),
-    tokenHash: varchar("token_hash", { length: 128 }).notNull(), // SHA-256 heš refresh tokena
+    tokenHash: varchar("token_hash", { length: 128 }).notNull(), // SHA-256 heÃ…Â¡ refresh tokena
     deviceLabel: varchar("device_label", { length: 200 }),
-    ipHash: varchar("ip_hash", { length: 64 }), // hešovan IP (HMAC sa tajnim ključem)
+    ipHash: varchar("ip_hash", { length: 64 }), // heÃ…Â¡ovan IP (HMAC sa tajnim kljuÃ„Âem)
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
     usedAt: timestamp("used_at", { withTimezone: true }), // popunjava se pri rotaciji
     revokedAt: timestamp("revoked_at", { withTimezone: true }),
@@ -237,7 +235,7 @@ export const passwordResetTokens = pgTable(
     userId: uuid("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-    tokenHash: varchar("token_hash", { length: 128 }).notNull(), // čuva se SAMO heš
+    tokenHash: varchar("token_hash", { length: 128 }).notNull(), // Ã„Âuva se SAMO heÃ…Â¡
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(), // 1 sat
     usedAt: timestamp("used_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
@@ -245,7 +243,7 @@ export const passwordResetTokens = pgTable(
   (t) => ({ tokenIdx: uniqueIndex("reset_token_idx").on(t.tokenHash) }),
 );
 
-/** Evidence pokušaja prijave po IP/email za rate limiting i upozorenja. */
+/** Evidence pokuÃ…Â¡aja prijave po IP/email za rate limiting i upozorenja. */
 export const loginAttempts = pgTable(
   "login_attempts",
   {
@@ -267,7 +265,7 @@ export const books = pgTable(
     id: uuid("id").defaultRandom().primaryKey(),
     title: varchar("title", { length: 400 }).notNull(),
     subtitle: varchar("subtitle", { length: 400 }),
-    // Normalizovani ključ za pretragu (latinica, bez dijakritika) – ćirilica i latinica daju isti rezultat.
+    // Normalizovani kljuÃ„Â za pretragu (latinica, bez dijakritika) Ã¢â‚¬â€œ Ã„â€¡irilica i latinica daju isti rezultat.
     searchText: text("search_text"),
     authors: text("authors").notNull(), // JSON niz autora
     publisher: varchar("publisher", { length: 200 }),
@@ -280,7 +278,7 @@ export const books = pgTable(
     description: text("description"), // sanitizovan prikaz (vidi lib/sanitize.ts)
     coverUrl: text("cover_url"),
     tags: text("tags").notNull().default("[]"), // JSON niz
-    // Otpis (istorija se čuva, fizički se ne briše)
+    // Otpis (istorija se Ã„Âuva, fiziÃ„Âki se ne briÃ…Â¡e)
     discardedAt: timestamp("discarded_at", { withTimezone: true }),
     discardReason: text("discard_reason"),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
@@ -314,7 +312,7 @@ export const bookCopies = pgTable(
   }),
 );
 
-/** Obavezna lektira po razredu i profilu (ili opšta ako je profileId null). */
+/** Obavezna lektira po razredu i profilu (ili opÃ…Â¡ta ako je profileId null). */
 export const requiredReadings = pgTable(
   "required_readings",
   {
@@ -397,7 +395,7 @@ export const reservations = pgTable(
     expiresAt: timestamp("expires_at", { withTimezone: true }), // 3 dana nakon readyAt
     fulfilledAt: timestamp("fulfilled_at", { withTimezone: true }),
     cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
-    /** Terminalni datum (fulfilled/cancelled/expired) – retencija se računa od njega. */
+    /** Terminalni datum (fulfilled/cancelled/expired) Ã¢â‚¬â€œ retencija se raÃ„Âuna od njega. */
     closedAt: timestamp("closed_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },
@@ -433,7 +431,7 @@ export const purchaseSuggestions = pgTable(
 );
 
 /* -------------------------------------------------------------------------- */
-/* Audit, zahtevi za podatke, incidenti, podešavanja                          */
+/* Audit, zahtevi za podatke, incidenti, podeÃ…Â¡avanja                          */
 /* -------------------------------------------------------------------------- */
 
 /** Neizmenjiv audit log (append-only; aplikacija nema UPDATE/DELETE prava). */
@@ -476,8 +474,8 @@ export const dataRequests = pgTable(
 
 /**
  * Evidencija zahteva za izmenu podataka na profilu (ime, prezime, razred,
- * odeljenje). Podaci se menjaju isključivo u `decideProfileChangeRequest`,
- * nakon što bibliotekar ili administrator odobri zahtev.
+ * odeljenje). Podaci se menjaju iskljuÃ„Âivo u `decideProfileChangeRequest`,
+ * nakon Ã…Â¡to bibliotekar ili administrator odobri zahtev.
  */
 export const profileChangeRequests = pgTable(
   "profile_change_requests",
@@ -515,7 +513,7 @@ export const incidents = pgTable("incidents", {
   createdBy: uuid("created_by").references(() => users.id),
 });
 
-/** Podešavanja sistema kao JSON ključ->vrednost. */
+/** PodeÃ…Â¡avanja sistema kao JSON kljuÃ„Â->vrednost. */
 export const settings = pgTable("settings", {
   key: varchar("key", { length: 120 }).primaryKey(),
   value: jsonb("value").notNull(),
@@ -523,7 +521,7 @@ export const settings = pgTable("settings", {
   updatedBy: uuid("updated_by").references(() => users.id),
 });
 
-/** Šabloni mejlova (uređljivi u admin panelu). */
+/** Ã…Â abloni mejlova (ureÃ„â€˜ljivi u admin panelu). */
 export const emailTemplates = pgTable("email_templates", {
   key: varchar("key", { length: 120 }).primaryKey(),
   subject: varchar("subject", { length: 300 }).notNull(),
@@ -531,7 +529,7 @@ export const emailTemplates = pgTable("email_templates", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 });
 
-/** Red mejlova za pouzdano slanje (jobovi ga prerađuju). */
+/** Red mejlova za pouzdano slanje (jobovi ga preraÃ„â€˜uju). */
 export const emailQueue = pgTable(
   "email_queue",
   {
@@ -542,7 +540,7 @@ export const emailQueue = pgTable(
     bodyHtml: text("body_html").notNull(),
     attempts: integer("attempts").notNull().default(0),
     sentAt: timestamp("sent_at", { withTimezone: true }),
-    /** Privremena oznaka da red obrađuje neki cron worker (stale se oslobađa). */
+    /** Privremena oznaka da red obraÃ„â€˜uje neki cron worker (stale se oslobaÃ„â€˜a). */
     lockedAt: timestamp("locked_at", { withTimezone: true }),
     error: text("error"),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
@@ -593,7 +591,7 @@ export const importBatches = pgTable(
 
 export type ImportBatch = typeof importBatches.$inferSelect;
 
-/** Zapis o pregledu tuđeg profila od strane osoblja (ZZPL zaštita od zloupotrebe). */
+/** Zapis o pregledu tuÃ„â€˜eg profila od strane osoblja (ZZPL zaÃ…Â¡tita od zloupotrebe). */
 export const profileAccessLogs = pgTable(
   "profile_access_logs",
   {
@@ -651,7 +649,7 @@ export const reservationsRelations = relations(reservations, ({ one }) => ({
 }));
 
 /* -------------------------------------------------------------------------- */
-/* Tipovi izvedeni iz šeme                                                    */
+/* Tipovi izvedeni iz Ã…Â¡eme                                                    */
 /* -------------------------------------------------------------------------- */
 
 export type User = typeof users.$inferSelect;
@@ -663,3 +661,7 @@ export type Loan = typeof loans.$inferSelect;
 export type Reservation = typeof reservations.$inferSelect;
 export type ProfileChangeRequest = typeof profileChangeRequests.$inferSelect;
 export type CopyStatus = BookCopy["status"];
+
+
+
+

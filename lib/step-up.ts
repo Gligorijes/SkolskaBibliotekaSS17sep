@@ -15,6 +15,7 @@ import { cookiesSecure } from "./cookies";
 import { randomToken } from "./crypto";
 import { verifyPassword } from "./password";
 import { verifyTwoFactor } from "./totp";
+import { getEnv } from "./env";
 
 export const STEPUP_COOKIE = "sb_stepup";
 export const STEPUP_TTL_SECONDS = 5 * 60;
@@ -138,11 +139,14 @@ async function activeStepUp(user: User, context: StepUpContext = {}) {
 }
 
 export async function hasRecentStepUp(user: User, context: StepUpContext = {}): Promise<boolean> {
+  // Lokalni/single-machine režim: ne traži ponovnu potvrdu za izmene.
+  if (getEnv().ALLOW_STAFF_WITHOUT_2FA) return true;
   return Boolean(await activeStepUp(user, context));
 }
 
 /** Koristi se u API rutama; baca grešku sa statusom 403 ako potvrda nedostaje. */
 export async function requireRecentStepUp(user: User, context: StepUpContext = {}): Promise<void> {
+  if (getEnv().ALLOW_STAFF_WITHOUT_2FA) return;
   if (!(await hasRecentStepUp(user, context))) {
     await auditStepUp("auth.step_up_missing", user, context);
     const err = new Error(
@@ -158,6 +162,8 @@ export async function requireRecentStepUp(user: User, context: StepUpContext = {
  * zahtev uspeti čak i pri istovremenim pozivima.
  */
 export async function consumeStepUp(user: User, context: StepUpContext = {}): Promise<boolean> {
+  // Lokalni/single-machine režim: bez step-up/2FA potvrde za izmene.
+  if (getEnv().ALLOW_STAFF_WITHOUT_2FA) return true;
   const active = await activeStepUp(user, context);
   if (!active) {
     await auditStepUp("auth.step_up_consume_failed", user, context);

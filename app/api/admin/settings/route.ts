@@ -1,4 +1,4 @@
-/** GET/POST /api/admin/settings – podešavanja sistema i pravila pozajmica. */
+﻿/** GET/POST /api/admin/settings – podešavanja sistema i pravila pozajmica. */
 import { asc } from "drizzle-orm";
 import { db } from "@/db";
 import { settings } from "@/db/schema";
@@ -16,9 +16,9 @@ const schema = z.object({
   value: z.unknown(),
 });
 
-const DOMAIN_KEYS = new Set(["allowed_google_domains", "allowed_email_domains"]);
+const DOMAIN_KEYS = new Set(["allowed_email_domains"]);
 const ALLOWED_KEYS = new Set([
-  ...DOMAIN_KEYS,
+  "allowed_email_domains",
   "loan_rules",
   "retention_days",
   "library_hours",
@@ -43,15 +43,15 @@ export async function POST(req: Request) {
   try {
     // Podešavanja moraju da rade i u zaključanom režimu da bi se sistem otključao.
     const user = await requireUserWithPermission("settings:write", { allowWhenLocked: true });
-    const blocked = stepUpResponse(await consumeStepUp(user));
-    if (blocked) return blocked;
-
     const body = await req.json();
     const parsed = schema.safeParse(body);
     if (!parsed.success) return Response.json({ error: "Neispravno podešavanje." }, { status: 400 });
     if (!ALLOWED_KEYS.has(parsed.data.key)) {
       return Response.json({ error: "Nepoznat ključ podešavanja." }, { status: 400 });
     }
+
+    const blocked = stepUpResponse(await consumeStepUp(user));
+    if (blocked) return blocked;
     if (DOMAIN_KEYS.has(parsed.data.key)) {
       const domains = domainsSchema.safeParse(parsed.data.value);
       if (!domains.success) {

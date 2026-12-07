@@ -44,8 +44,7 @@ Autorizacija se proverava **isključivo na serveru** (API rute i server komponen
 
 ## Nalozi, pristup i uvoz podataka
 
-- Naloge uspostavlja škola (ručno ili pozivnicom); prijava Google nalogom ne kreira nove naloge i ne zaobilazi obaveznu 2FA. Dozvoljeni domeni za email i Google prijavu podesivi su u administraciji (`allowed_email_domains`, `allowed_google_domains`), podrazumevano `ss17sep.edu.rs`.
-- Uvoz CSV/XLSX prolazi kroz analizu i pregled pre upisa; upis potvrđuje jednokratna step-up potvrda, a ćelije koje počinju sa `=`, `+`, `-`, `@` sanitizuju se protiv formula injection. Pravila šablona su u `docs/priprema-podataka.md`.
+- Naloge uspostavlja škola (ručno ili pozivnicom); prijava Google nalogom ne kreira nove naloge i ne zaobilazi obaveznu 2FA. Dozvoljeni domeni za email i - Uvoz CSV/XLSX prolazi kroz analizu i pregled pre upisa; upis potvrđuje jednokratna step-up potvrda, a ćelije koje počinju sa `=`, `+`, `-`, `@` sanitizuju se protiv formula injection. Pravila šablona su u `docs/priprema-podataka.md`.
 - Postojeći administratorski i bibliotekarski nalozi se **nikada** ne menjaju uvozom, seed skriptom ni alatom za oporavak.
 - Step-up potvrda (lozinka ili TOTP) koristi se jednokratno i važi kratko (5 minuta): traži se za upis uvoza, undo, purge, retenciju/anonimizaciju, izmenu podešavanja, prelazak školske godine, odluke o zahtevima za izmenu podataka i isključivanje 2FA.
 - Neuspešne prijave ne zaključuju nalog na osnovu predvidivih email adresa; umesto toga primenjuju se ograničenja po IP adresi, po korisniku i po kombinaciji IP/korisnik, uz upozorenja administratore.
@@ -238,7 +237,7 @@ Endpoint `/api/cron` pokreće podsetnike, istek rezervacija, obradu i čišćenj
 - Klasifikacija, politika privatnosti, DPIA 1.0, evidencija obrade i prava lica: `docs/`.
 - Audit log je neizmenjiv za aplikacionog korisnika; pretraga tuđih profila se evidentira.
 - Step-up potvrda je jednokratna i obavezna za prelazak godine, promenu podešavanja, retenciju/anonimizaciju, uvoz, undo, odluke o zahtevima za izmenu podataka, isključivanje 2FA i brisanje iz fonda (pojedinačno i celog fonda).
-- Google prijava proverava CSRF state i dozvoljeni domen, ne kreira naloge i ne zaobilazi obaveznu 2FA; sesija se proverava pri svakom zahtevu, a refresh token se rotira u transakciji. Umesto zaključavanja naloga zbog predvidivih email adresa koriste se ograničenja po IP adresi, korisniku i njihovoj kombinaciji, uz upozorenja administratore.
+- sesija se proverava pri svakom zahtevu, a refresh token se rotira u transakciji. Umesto zaključavanja naloga zbog predvidivih email adresa koriste se ograničenja po IP adresi, korisniku i njihovoj kombinaciji, uz upozorenja administratore.
 - Tajne su u `.env` (bez commitovanja); transport mora biti HTTPS; kolačići su httpOnly/SameSite i `Secure` u produkciji (`LAN_DEMO=1` samo za lokalnu HTTP demonstraciju). CSP koristi nonce bez inline stilova, QR kodovi se štampaju na beloj podlozi, a podaci ostaju u Srbiji/EU.
 
 Preporučena instalaciona verzija je `v1.0.4`; starija izdanja (`v1.0.0`–`v1.0.3`) su istorijska i zamenjena su novijim ispravkama.

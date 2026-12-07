@@ -3,7 +3,7 @@
 ## Ograničenja
 
 - **SMTP nije konfigurisan:** podsetnici i sistemski mejlovi neće biti dostavljeni korisnicima dok se ne podese `SMTP_*` promenljive i ne proveri slanje. U developmentu se poruke samo evidentiraju/loguju. Opciono za 1.0; potvrđuje se pre go-live.
-- **Google Sign-In nije konfigurisan:** prijava školskim Google nalogom je dostupna tek uz `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` i podešene dozvoljene domene u admin podešavanjima. Sistem ne kreira naloge automatski. Opciono za 1.0; potvrđuje se pre go-live.
+- **Google OAuth uklonjen:** prijava je lokalna (email/lozinka). Nalozi se kreiraju ručno kod bibliotekara/admina.
 - **Eksterni penetracioni test nije urađen:** bezbednosni pregled je interni; nezavisni test i formalna sertifikacija su preporučeni pre šire produkcije. Opciono za 1.0; potvrđuje se pre go-live.
 - **Hosting je potvrđen:** primarni put je lokalni Windows računar u školi (Node + PostgreSQL + Caddy). Docker/Compose na VPS-u u Srbiji/EU je alternativa, ne pretpostavka za 1.0. Vidi `docs/deploy.md`.
 - **PWA offline režim je ograničen:** service worker kešira hashiranu statiku i PWA resurse; HTML navigacije uvek idu na mrežu, a `/api/*` i lične rute se ne keširaju. Potpuni offline rad sa podacima korisnika nije predviđen.

@@ -58,15 +58,15 @@ export async function requireAuth(options: AuthGuardOptions = {}): Promise<User>
   if (user.mustChangePassword && !options.allowWithoutPasswordChange) {
     throw new AuthError("Pre korišćenja naloga morate promeniti privremenu lozinku.", 423);
   }
-  // 2FA je u produkciji obavezna za bibliotekare i administratore. Tok za
-  // uključivanje 2FA i pomoćne rute (me, logout, promena lozinke) ostaju dostupne.
+  // 2FA je obavezna za bibliotekare/administratore kada je uključen strogi režim.
+  // Single-machine/lokalni režim (podrazumevano): ALLOW_STAFF_WITHOUT_2FA=true -> dozvoljeno bez 2FA.
+  // Javni/online režim: ALLOW_STAFF_WITHOUT_2FA=false -> osoblje mora imati 2FA.
   const env = getEnv();
   const privileged = user.role === "librarian" || user.role === "admin";
   if (
     privileged &&
     !user.twoFactorEnabled &&
     !options.allowWithoutTwoFactor &&
-    env.NODE_ENV === "production" &&
     !env.ALLOW_STAFF_WITHOUT_2FA
   ) {
     throw new AuthError(

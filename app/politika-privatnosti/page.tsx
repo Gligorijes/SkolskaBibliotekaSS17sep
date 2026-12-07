@@ -43,7 +43,7 @@ export default async function PrivacyPage() {
 
       <section className="card p-5">
         <h2 className="mb-2 text-lg font-bold">{d("6. Kolačići i spoljni servisi")}</h2>
-        <p>{d("Koristimo samo neophodne kolačiće: sesiju, izbor pisma i teme. Ne koristimo reklamne kolačiće, Google Analytics niti profile. Fontovi i skripte se hostuju lokalno. Prijava preko Google naloga je opciona i koristi se samo za već postojeće naloge škole.")}</p>
+        <p>{d("Koristimo samo neophodne kolačiće: sesiju, izbor pisma i teme. Ne koristimo reklamne kolačiće, analitiku praćenja niti profile. Fontovi i skripte se hostuju lokalno.</p>
       </section>
 
       <section className="card p-5">

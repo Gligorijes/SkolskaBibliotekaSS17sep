@@ -11,8 +11,7 @@ Ovo uputstvo pokriva svakodnevne radnje bibliotekara u sistemu „Školska bibli
   - Sačuvajte rezervne kodove na bezbednom mestu – svaki se koristi jednom.
 - Ako ste zaboravili lozinku, koristite **„Zaboravljena lozinka“**. Link za reset važi 1 sat.
 - Lozinka mora imati najmanje 10 znakova i sadržati slovo i broj; česte lozinke nisu dozvoljene (provera se vrši prema održavanoj listi čestih lozinki).
-- Google prijava dostupna je samo za već postojeće naloge odobrenog školskog domena i ne zaobilazi obaveznu 2FA. Neuspešni pokušaji prijave ne zaključuju nalog na osnovu predvidive email adrese; ograničavaju se po IP adresi, po korisniku i po kombinaciji IP/korisnik, uz upozorenje administratoru.
-- Odjava sa svih uređaja dostupna je na profilu. Sesija ističe automatski posle perioda neaktivnosti/isteka tokena, a revokacija se proverava pri svakom zahtevu.
+- - Odjava sa svih uređaja dostupna je na profilu. Sesija ističe automatski posle perioda neaktivnosti/isteka tokena, a revokacija se proverava pri svakom zahtevu.
 - **Članska kartica** je na **Profil** (`/profil`): prikazuje ime, članski broj, razred/odeljenje, ulogu i QR kod na beloj podlozi. Dugme **„Štampaj karticu (PDF)“** otvara brendiranu PDF karticu za štampu (`/api/member-card/pdf`).
 - **Promena ličnih podataka** se traži na **Profil → „Promena ličnih podataka“**. Mogu se tražiti izmene imena, prezimena, razreda i odeljenja; email, članski broj i uloga su zaključani (menja ih škola). Podaci se menjaju **tek po odobrenju bibliotekara** – vidi odeljak 10.
 - **Jednokratna potvrda identiteta (step-up):** osetljive radnje traže ponovu potvrdu lozinkom ili TOTP kodom. Potvrda važi 5 minuta i **troši se jednom** – posle upotrebe traži se nova. Koristi se za upis uvoza, undo, pražnjenje fonda i brisanje knjige, retenciju/anonimizaciju, izmenu podešavanja, prelazak školske godine, odluke o zahtevima za izmenu podataka i isključivanje 2FA.
@@ -88,8 +87,7 @@ Napomena: isti čitač može raditi kao tastatura (USB HID) – fokusirajte polj
 ## 9. Korisnici
 
 - Pregled korisnika na `/bibliotekar/korisnici` (prema ovlašćenjima). Pretraga i uvid u tuđe podatke se evidentiraju u audit logu.
-- Nove naloge uspostavlja škola (ručno ili pozivnicom); ručno kreirani nalozi moraju promeniti lozinku pri prvoj prijavi. Pristup sistemu imaju samo postojeći nalozi (Google prijava ne kreira nalog, niti zaobilazi 2FA).
-- Statusi naloga su `active`, `graduate`, `archived`, `anonymized` i `withdrawn`. Nalozi osoblja se ne anonimiziraju; lični podaci se anonimizuju 12 meseci posle arhiviranja (cron koristi podrazumevanih 365 dana).
+- Nove naloge uspostavlja škola (ručno ili pozivnicom); ručno kreirani nalozi moraju promeniti lozinku pri prvoj prijavi. Pristup sistemu imaju samo postojeći nalozi (- Statusi naloga su `active`, `graduate`, `archived`, `anonymized` i `withdrawn`. Nalozi osoblja se ne anonimiziraju; lični podaci se anonimizuju 12 meseci posle arhiviranja (cron koristi podrazumevanih 365 dana).
 
 ## 10. Zahtevi za izmenu ličnih podataka
 

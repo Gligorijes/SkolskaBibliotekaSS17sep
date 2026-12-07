@@ -25,8 +25,7 @@ Dakle: **kloniranjem gita ne dobija se kompletna baza podataka**, već sve što 
 - Fajl mora imati zaglavlje; sistem prepoznaje srpska i engleska imena kolona. Pre upisa obavezno pokrenuti **Analizu** i **Pregled** i proveriti broj validnih redova i greške.
 - Upis potvrđuje jednokratna step-up potvrda identiteta: potvrda se troši pri prvoj upotrebi i važi kratko (5 minuta).
 - Ćelije koje počinju sa `=`, `+`, `-`, `@` sanitizuju se protiv CSV formula injection.
-- Nove naloge uspostavlja škola (ručno ili pozivnicom); Google prijava ne kreira naloge automatski. Dozvoljeni domeni podesivi su u administraciji (`allowed_email_domains`, `allowed_google_domains`), podrazumevano `ss17sep.edu.rs`.
-- Postojeći administratorski i bibliotekarski nalozi se **nikada** ne menjaju uvozom ni bilo kojim alatom; ako uvoz nije ispravan, koristiti Undo ili rezervnu kopiju iz `docs/runbook-oporavak.md`.
+- Nove naloge uspostavlja škola (ručno ili pozivnicom); - Postojeći administratorski i bibliotekarski nalozi se **nikada** ne menjaju uvozom ni bilo kojim alatom; ako uvoz nije ispravan, koristiti Undo ili rezervnu kopiju iz `docs/runbook-oporavak.md`.
 
 ## Pre uvoza
 

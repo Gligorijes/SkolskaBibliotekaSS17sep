@@ -30,9 +30,8 @@ Sistem obrađuje podatke o članovima biblioteke (učenici, nastavnici, osoblje)
 | Zloupotreba privilegija od strane osoblja | niska–srednja | srednji | najmanje privilegije, jednokratni step-up za kritične radnje, zaštita TOTP koraka od ponovne upotrebe (`last_totp_step`), atomičko trošenje rezervnih kodova, neizmenjiv audit log, pregled pretraga tuđih profila | nizak–srednji |
 | Gubitak podataka (kvar/greška) | srednja | visok | PostgreSQL backup, dokumentovana procedura oporavka (runbook), transakcioni pristup kritičnim operacijama | srednji bez redovnog testiranja backup-a |
 | Neosnovano dugo čuvanje podataka | niska | srednji | statusi `graduate`/`archived`/`anonymized`/`withdrawn`, arhiviranje posle 90 dana bez otvorenih pozajmica, retencija preko `retentionDays`, anonimizacija istorije uz izuzetak za osoblje | nizak |
-| Prijava Google nalogom van odobrenog domena | niska | srednji | dozvoljeni domeni podesivi u administraciji (`allowed_email_domains`, `allowed_google_domains`), podrazumevano `ss17sep.edu.rs`; CSRF state, provera domena, nema automatskog kreiranja naloga, nema zaobilaska 2FA | nizak |
-| Incidenti vezani za email/treće strane | niska–srednji | srednji | minimalni podaci u porukama, TLS ka SMTP-u, mogućnost rada bez Google prijave, evidencija incidenata | srednji (zavisi od provajdera) |
-| Neispravna konfiguracija (izložene tajne, otvoren cron) | srednja | visok | `.env` izvan gita, `.env.example` bez tajni, `CRON_SECRET`, hardening uputstva, provera pre produkcije | nizak–srednji |
+| Pristup sa neovlašćenog naloga | niska | srednji | dozvoljeni email domeni podesivi u administraciji (`allowed_email_domains`), nema automatskog kreiranja naloga, lokalni režim bez javnog self-signup-a | nizak |
+| Incidenti vezani za email/treće strane | niska–srednji | srednji | minimalni podaci u porukama, TLS ka SMTP-u, mogućnost rada bez | Neispravna konfiguracija (izložene tajne, otvoren cron) | srednja | visok | `.env` izvan gita, `.env.example` bez tajni, `CRON_SECRET`, hardening uputstva, provera pre produkcije | nizak–srednji |
 
 ### Sažetak bezbednosnog hardenovanja (2026-11-25)
 

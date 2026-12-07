@@ -257,23 +257,58 @@ export interface InviteInput {
   memberNumber?: string | null;
 }
 
-/**
- * Kreira jedan novi nalog i pozivnicu. Postojeći nalozi se ne diraju.
- * `actorRole` određuje sme li da kreira osoblje.
- */
-export async function createInvite(input: InviteInput, actorRole: Role, actorId: string) {
-  const email = input.email.trim().toLowerCase();
-  if (!(await isAllowedSchoolEmail(email))) {
-    throw new OnboardingError("Domen email adrese nije dozvoljen.", 400);
-  }
-  if (input.role === "admin" && actorRole !== "admin") {
+export interface CreateUserInput extends InviteInput {
+  /** Privremena lozinka (bibliotekar je postavlja). Ako izostane, nalog nema login. */
+  password?: string | null;
+}
+
+function localPlaceholderEmail(first: string, last: string): string {
+  const slug = (first + "." + last)
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, ".")
+    .replace(/^\.|\.$/g, "")
+    .slice(0, 40) || "korisnik";
+  return `${slug}.${randomBytes(3).toString("hex")}@nema-email.lokal`;
+}
+
+async function assertCanCreateRole(role: Role, actorRole: Role) {
+  if (role === "admin" && actorRole !== "admin") {
     throw new OnboardingError("Samo administrator može da kreira administratore.", 403);
   }
-  if (input.role === "librarian" && actorRole !== "admin") {
+  if (role === "librarian" && actorRole !== "admin") {
     throw new OnboardingError("Samo administrator može da kreira bibliotekare.", 403);
   }
-  if (!["student", "teacher", "librarian", "admin"].includes(input.role)) {
+  if (!["student", "teacher", "librarian", "admin"].includes(role)) {
     throw new OnboardingError("Nevažeća uloga.", 400);
+  }
+}
+
+/**
+ * Kreira nalog direktno (lokalni/bibliotekar-first režim).
+ * - email opciono (ako nema, postavlja se interni placeholder)
+ * - lozinka opciona: ako je postavljena, korisnik mora da je promeni na prvi login
+ * - ako lozinka nije postavljena, nalog nema login (korisnik se vodi ručno preko bibliotekara)
+ */
+export async function createUserDirect(input: CreateUserInput, actorRole: Role, actorId: string) {
+  await assertCanCreateRole(input.role, actorRole);
+  const rawEmail = input.email?.trim().toLowerCase() ?? "";
+  const email = rawEmail || localPlaceholderEmail(input.firstName, input.lastName);
+  if (rawEmail) {
+    if (!(await isAllowedSchoolEmail(rawEmail))) {
+      throw new OnboardingError("Domen email adrese nije dozvoljen.", 400);
+    }
+  }
+
+  let passwordHash: string | null = null;
+  if (input.password && input.password.trim()) {
+    const { hashPassword, passwordSchema } = await import("@/lib/password");
+    const pw = passwordSchema.safeParse(input.password);
+    if (!pw.success) {
+      throw new OnboardingError(pw.error.issues[0]?.message ?? "Lozinka nije ispravna.", 400);
+    }
+    passwordHash = await hashPassword(input.password);
   }
 
   return db.transaction(async (tx) => {
@@ -285,59 +320,82 @@ export async function createInvite(input: InviteInput, actorRole: Role, actorId:
       .from(schoolYears)
       .where(eq(schoolYears.isActive, true))
       .limit(1);
-    let memberNumber = canonicalMemberNumber(input.memberNumber) || generateMemberNumber();
-    const [taken] = await tx
-      .select({ id: users.id })
-      .from(users)
-      .where(eq(users.memberNumber, memberNumber))
-      .limit(1);
-    if (taken) {
-      if (input.memberNumber) throw new OnboardingError("Članski broj je već zauzet.", 409);
-      memberNumber = generateMemberNumber();
+
+    const provided = input.memberNumber?.trim();
+    const memberNumber = canonicalMemberNumber(provided) || provided || generateMemberNumber();
+    if (memberNumber) {
+      const [dup] = await tx
+        .select({ id: users.id })
+        .from(users)
+        .where(eq(users.memberNumber, memberNumber))
+        .limit(1);
+      if (dup) throw new OnboardingError("Članski broj je već zauzet.", 409);
     }
 
-    const now = new Date();
-    const [user] = await tx
+    const [created] = await tx
       .insert(users)
       .values({
         email,
         firstName: input.firstName.trim(),
         lastName: input.lastName.trim(),
         role: input.role,
-        grade: input.grade ?? null,
-        department: input.department?.trim() || null,
+        grade: input.role === "student" ? input.grade ?? null : null,
+        department: input.department ?? null,
         profileId: input.profileId ?? null,
-        schoolYearId: activeYear?.id ?? null,
         memberNumber,
-        passwordHash: null,
-        mustChangePassword: true,
+        schoolYearId: activeYear?.id ?? null,
+        mustChangePassword: Boolean(passwordHash),
         isActive: true,
-        accountStatus: "active",
+        passwordHash,
       })
       .returning();
 
-    const token = randomToken();
-    const [invite] = await tx
-      .insert(passwordResetTokens)
-      .values({
-        userId: user.id,
-        tokenHash: tokenHash(token),
-        expiresAt: new Date(now.getTime() + 7 * 86_400_000),
-      })
-      .returning({ id: passwordResetTokens.id });
-
     await tx.insert(auditLogs).values({
-      actorId,
-      action: "user.invited",
+      actorId: actorId,
+      action: "user.created",
       entityType: "user",
-      entityId: user.id,
-      // Email se ne čuva u audit logu (lični podatak); već je u tabeli korisnika.
-      newValue: { role: input.role, inviteId: invite.id } as never,
+      entityId: created.id,
+      newValue: auditJson({ email, role: input.role, memberNumber, hasPassword: Boolean(passwordHash) }),
     });
 
-    return { user, token, inviteId: invite.id };
+    return { user: created, generatedEmail: rawEmail ? null : email };
   });
 }
+
+/** Ručno postavljanje/ reset lozinke (admin/bibliotekar). */
+export async function adminSetPassword(
+  targetUserId: string,
+  password: string,
+  actorId: string,
+  actorRole: Role,
+) {
+  const { hashPassword, passwordSchema } = await import("@/lib/password");
+  const pw = passwordSchema.safeParse(password);
+  if (!pw.success) throw new OnboardingError(pw.error.issues[0]?.message ?? "Lozinka nije ispravna.", 400);
+
+  return db.transaction(async (tx) => {
+    const [target] = await tx.select().from(users).where(eq(users.id, targetUserId)).limit(1);
+    if (!target) throw new OnboardingError("Korisnik nije pronađen.", 404);
+    if ((target.role === "admin" || target.role === "librarian") && actorRole !== "admin" && actorId !== target.id) {
+      throw new OnboardingError("Samo administrator može da menja lozinku osoblja.", 403);
+    }
+    const passwordHash = await hashPassword(password);
+    await tx.update(users).set({ passwordHash, mustChangePassword: true, updatedAt: new Date() }).where(eq(users.id, targetUserId));
+    // Poništi sve aktivne sesije i reset tokene.
+    const { sessions } = await import("@/db/schema");
+    await tx.update(sessions).set({ revokedAt: new Date() }).where(and(eq(sessions.userId, targetUserId), isNull(sessions.revokedAt)));
+    await tx.update(passwordResetTokens).set({ usedAt: new Date() }).where(and(eq(passwordResetTokens.userId, targetUserId), isNull(passwordResetTokens.usedAt)));
+    await tx.insert(auditLogs).values({
+      actorId,
+      action: "user.password_reset_by_staff",
+      entityType: "user",
+      entityId: targetUserId,
+      newValue: auditJson({ mustChangePassword: true }),
+    });
+    return { ok: true as const };
+  });
+}
+
 
 export interface CommitUserImportResult {
   ok: true;
@@ -348,7 +406,6 @@ export interface CommitUserImportResult {
   invites: Array<{ email: string; token: string }>;
 }
 
-/** Upis novih korisnika iz pregleda (uz snapshot za undo). */
 export async function commitUserImport(
   preview: UserImportPreview,
   actorRole: Role,

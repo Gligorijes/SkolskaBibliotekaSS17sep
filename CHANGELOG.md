@@ -1,5 +1,15 @@
 # Istorija izmena
 
+## 1.0.7 — 2026-12-08
+
+Patch ispravka za neispravan `v1.0.6` tag/build.
+
+- Ispravljen `app/politika-privatnosti/page.tsx` (polomljen string koji je rušio Turbopack build).
+- Uklonjeni zaostali `app/api/auth/google/*` fajlovi koji su referisali nepostojeći `getAllowedGoogleDomains` i rušili build.
+- Napomena: `v1.0.6` tag pokazuje na pokvaren commit (`727af92`); ovaj patch release sadrži ispravan kod.
+
+**Validacija:** `npm run typecheck` ✅, `npm run lint` ✅, `npm run build` ✅.
+
 ## 1.0.6 — 2026-12-07
 Lokalni single-machine (bibliotekar-first) režim: Google prijava uklonjena, 2FA/step-up isključen za izmene po defaultu, ručno kreiranje naloga.
 

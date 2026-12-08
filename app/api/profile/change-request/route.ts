@@ -3,6 +3,7 @@
  * Zahtev se evidentira i čeka odobrenje bibliotekara; podaci se ovde ne menjaju.
  */
 import { and, desc, eq } from "drizzle-orm";
+import { readJsonBody } from "@/lib/http";
 import { db } from "@/db";
 import { auditLogs, profileChangeRequests } from "@/db/schema";
 import { requireAuth } from "@/lib/auth";
@@ -34,7 +35,9 @@ export async function POST(req: Request) {
     const limited = rateLimitResponse(rateLimit(`profile-request:${user.id}`, 5, 15 * 60_000));
     if (limited) return limited;
 
-    const parsed = profileChangeRequestSchema.safeParse(await req.json());
+    const bodyResult = await readJsonBody(req);
+    if (!bodyResult.ok) return bodyResult.response;
+    const parsed = profileChangeRequestSchema.safeParse(bodyResult.data);
     if (!parsed.success) {
       return Response.json({ error: "Proverite unete podatke." }, { status: 400 });
     }

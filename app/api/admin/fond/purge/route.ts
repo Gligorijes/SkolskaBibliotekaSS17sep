@@ -6,6 +6,7 @@
  * uključuje ručno tek pošto je napravljena i proverena rezervna kopija baze.
  */
 import { z } from "zod";
+import { readJsonBody } from "@/lib/http";
 import { requireUserWithPermission } from "@/lib/auth";
 import { consumeStepUp } from "@/lib/step-up";
 import { apiError, stepUpResponse } from "@/lib/api";
@@ -35,7 +36,9 @@ export async function POST(req: Request) {
     const blocked = stepUpResponse(await consumeStepUp(user));
     if (blocked) return blocked;
 
-    const parsed = schema.safeParse(await req.json().catch(() => ({})));
+    const bodyResult = await readJsonBody(req);
+    if (!bodyResult.ok) return bodyResult.response;
+    const parsed = schema.safeParse((bodyResult.data ?? {}) as Record<string, unknown>);
     if (!parsed.success) {
       return Response.json({ error: "Potvrda mora biti tačno: OBRIŠI SVE" }, { status: 400 });
     }

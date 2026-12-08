@@ -1,5 +1,6 @@
 /** POST /api/loans/return – razduženje skeniranjem barkoda primerka. */
 import { z } from "zod";
+import { readJsonBody } from "@/lib/http";
 import { db } from "@/db";
 import { books, bookCopies, users } from "@/db/schema";
 import { eq } from "drizzle-orm";
@@ -18,7 +19,9 @@ export async function POST(req: Request) {
     if (!can(user.role, "loan:return")) {
       return Response.json({ error: "Nemaš ovlašćenje za razduženje." }, { status: 403 });
     }
-    const parsed = schema.safeParse(await req.json());
+    const bodyResult = await readJsonBody(req);
+    if (!bodyResult.ok) return bodyResult.response;
+    const parsed = schema.safeParse(bodyResult.data);
     if (!parsed.success) return Response.json({ error: "Skeniraj barkod primerka." }, { status: 400 });
     const xf = clientIp(req);
     const result = await returnLoan(parsed.data.barcode, user, hashIp(xf));

@@ -56,13 +56,14 @@ export async function createSession(
   user: User,
   deviceLabel?: string,
   ipHash?: string | null,
+  tx: Pick<typeof db, "insert"> = db,
 ): Promise<TokenPair> {
   const refreshToken = randomToken(32);
   const familyId = crypto.randomUUID();
   const createdAt = new Date();
   const expiresAt = capToAbsoluteDeadline(refreshTtl(), createdAt);
 
-  const [session] = await db
+  const [session] = await tx
     .insert(sessions)
     .values({
       userId: user.id,

@@ -5,7 +5,7 @@ import { db } from "@/db";
 import { users, educationalProfiles } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
 import { can } from "@/lib/rbac";
-import { display, type Script } from "@/lib/translit";
+import { display, type Script, resolveScript } from "@/lib/translit";
 import { UsersPanel } from "@/components/users-panel";
 
 export const metadata = pageMetadata("Korisnici");
@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 
 export default async function UsersPage() {
   const store = await cookies();
-  const script: Script = store.get("sb_script")?.value === "cyrillic" ? "cyrillic" : "latin";
+  const script: Script = resolveScript(store.get("sb_script")?.value);
   const me = await getCurrentUser();
   if (!me || !can(me.role, "users:read:all")) {
     return <p className="card p-6">{display("Nemaš ovlašćenje za ovu stranicu.", script)}</p>;

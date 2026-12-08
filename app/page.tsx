@@ -6,7 +6,7 @@ import { and, count, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { books, bookCopies, loans, requiredReadings, schoolYears } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
-import { display, type Script } from "@/lib/translit";
+import { display, type Script, resolveScript } from "@/lib/translit";
 import { t } from "@/lib/i18n";
 import { formatDate, daysUntil } from "@/lib/dates";
 import { SearchBar } from "@/components/search-bar";
@@ -32,7 +32,7 @@ async function availability(bookIds: string[]) {
 
 export default async function HomePage() {
   const store = await cookies();
-  const script: Script = store.get("sb_script")?.value === "cyrillic" ? "cyrillic" : "latin";
+  const script: Script = resolveScript(store.get("sb_script")?.value);
   const user = await getCurrentUser();
 
   const latest = await db

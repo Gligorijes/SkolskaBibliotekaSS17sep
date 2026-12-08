@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { and, asc, count, desc, eq, exists, ilike, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
 import { books, bookCopies, requiredReadings } from "@/db/schema";
-import { searchKey, display, type Script } from "@/lib/translit";
+import { searchKey, display, type Script, resolveScript } from "@/lib/translit";
 import { t } from "@/lib/i18n";
 import { SearchBar } from "@/components/search-bar";
 import { BookCard } from "@/components/book-card";
@@ -22,7 +22,7 @@ const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) 
 export default async function CatalogPage({ searchParams }: { searchParams: SearchParams }) {
   const sp = await searchParams;
   const store = await cookies();
-  const script: Script = store.get("sb_script")?.value === "cyrillic" ? "cyrillic" : "latin";
+  const script: Script = resolveScript(store.get("sb_script")?.value);
   const user = await getCurrentUser();
   const q = one(sp.q);
   const category = one(sp.category);

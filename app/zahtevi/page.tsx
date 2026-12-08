@@ -1,13 +1,13 @@
 import { pageMetadata } from "@/lib/metadata";
 import { cookies } from "next/headers";
-import { display, type Script } from "@/lib/translit";
+import { display, type Script, resolveScript } from "@/lib/translit";
 import { DataRequestForm } from "@/components/data-request-form";
 
 export const metadata = pageMetadata("Zahtev za ostvarivanje prava");
 
 export default async function RequestsPage() {
   const store = await cookies();
-  const script: Script = store.get("sb_script")?.value === "cyrillic" ? "cyrillic" : "latin";
+  const script: Script = resolveScript(store.get("sb_script")?.value);
   return (
     <div className="mx-auto max-w-2xl space-y-5">
       <h1 className="text-2xl font-bold">{display("Zahtev za ostvarivanje prava", script)}</h1>

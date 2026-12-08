@@ -1,5 +1,6 @@
 /** POST /api/auth/change-password – promena lozinke prijavljenog korisnika. */
 import { eq } from "drizzle-orm";
+import { readJsonBody } from "@/lib/http";
 import { db } from "@/db";
 import { users, auditLogs } from "@/db/schema";
 import { requireAuth } from "@/lib/auth";
@@ -19,8 +20,9 @@ export async function POST(req: Request) {
     });
     const limited = rateLimitResponse(rateLimit(`password:user:${user.id}`, 5, 15 * 60_000));
     if (limited) return limited;
-    const body = await req.json();
-    const parsed = changePasswordSchema.safeParse(body);
+    const bodyResult = await readJsonBody(req);
+    if (!bodyResult.ok) return bodyResult.response;
+    const parsed = changePasswordSchema.safeParse(bodyResult.data);
     if (!parsed.success) {
       return Response.json({ error: "Proveri unete podatke (minimum 10 znaka, slovo i broj)." }, { status: 400 });
     }

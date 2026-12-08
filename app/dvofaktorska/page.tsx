@@ -2,7 +2,7 @@ import { pageMetadata } from "@/lib/metadata";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { requireAuth } from "@/lib/auth";
-import { display, type Script } from "@/lib/translit";
+import { display, type Script, resolveScript } from "@/lib/translit";
 import { TwoFactorPanel } from "@/components/two-factor-panel";
 
 export const metadata = pageMetadata("Bezbednost naloga");
@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 
 export default async function TwoFactorPage() {
   const store = await cookies();
-  const script: Script = store.get("sb_script")?.value === "cyrillic" ? "cyrillic" : "latin";
+  const script: Script = resolveScript(store.get("sb_script")?.value);
   let user;
   try {
     // Stranica mora da se otvori i pre uključivanja 2FA, jer je to jedini

@@ -57,6 +57,13 @@
       "when": 1796629942031,
       "tag": "0007_remove_google_oauth",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796720563093,
+      "tag": "0008_tearful_old_lace",
+      "breakpoints": true
     }
   ]
 }

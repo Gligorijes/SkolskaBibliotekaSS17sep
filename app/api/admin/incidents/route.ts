@@ -1,5 +1,6 @@
 /** GET/POST/PATCH /api/admin/incidents – registar incidenata (ZZPL čl. 33/34). */
 import { desc, eq } from "drizzle-orm";
+import { readJsonBody } from "@/lib/http";
 import { db } from "@/db";
 import { incidents, auditLogs } from "@/db/schema";
 import { requireUserWithPermission } from "@/lib/auth";
@@ -37,7 +38,9 @@ export async function GET() {
 export async function POST(req: Request) {
   try {
     const user = await requireUserWithPermission("incidents:manage");
-    const parsed = createSchema.safeParse(await req.json());
+    const bodyResult = await readJsonBody(req);
+    if (!bodyResult.ok) return bodyResult.response;
+    const parsed = createSchema.safeParse(bodyResult.data);
     if (!parsed.success) return Response.json({ error: "Proveri opis i kategorije podataka." }, { status: 400 });
     const d = parsed.data;
     const [row] = await db
@@ -66,7 +69,9 @@ export async function POST(req: Request) {
 export async function PATCH(req: Request) {
   try {
     const user = await requireUserWithPermission("incidents:manage");
-    const parsed = updateSchema.safeParse(await req.json());
+    const bodyResult = await readJsonBody(req);
+    if (!bodyResult.ok) return bodyResult.response;
+    const parsed = updateSchema.safeParse(bodyResult.data);
     if (!parsed.success) return Response.json({ error: "Neispravni podaci." }, { status: 400 });
     const { id, ...rest } = parsed.data;
     const update: Record<string, unknown> = { ...rest };

@@ -6,7 +6,7 @@ import { IdCard, Printer } from "lucide-react";
 import { db } from "@/db";
 import { profileChangeRequests, type Role } from "@/db/schema";
 import { requireAuth } from "@/lib/auth";
-import { display, type Script } from "@/lib/translit";
+import { display, type Script, resolveScript } from "@/lib/translit";
 import { listUserSessions } from "@/lib/session";
 import { Button } from "@/components/ui/button";
 import { ProfileChangeForm } from "@/components/profile-change-form";
@@ -24,7 +24,7 @@ const roleLabels: Record<Role, string> = {
 
 export default async function ProfilePage() {
   const store = await cookies();
-  const script: Script = store.get("sb_script")?.value === "cyrillic" ? "cyrillic" : "latin";
+  const script: Script = resolveScript(store.get("sb_script")?.value);
   let user;
   try {
     user = await requireAuth();

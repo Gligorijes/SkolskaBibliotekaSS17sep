@@ -1,13 +1,13 @@
 import { pageMetadata } from "@/lib/metadata";
 import Link from "next/link";
 import { cookies } from "next/headers";
-import { display, type Script } from "@/lib/translit";
+import { display, type Script, resolveScript } from "@/lib/translit";
 
 export const metadata = pageMetadata("Nema konekcije");
 
 export default async function OfflinePage() {
   const store = await cookies();
-  const script: Script = store.get("sb_script")?.value === "cyrillic" ? "cyrillic" : "latin";
+  const script: Script = resolveScript(store.get("sb_script")?.value);
 
   return (
     <div className="mx-auto max-w-md py-12 text-center">

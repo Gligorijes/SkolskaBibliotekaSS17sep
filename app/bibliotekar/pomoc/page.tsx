@@ -12,7 +12,7 @@ import {
   ScanLine,
 } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
-import { display, type Script } from "@/lib/translit";
+import { display, type Script, resolveScript } from "@/lib/translit";
 
 export const metadata = pageMetadata("Pomoć bibliotekaru");
 
@@ -21,7 +21,7 @@ export const dynamic = "force-dynamic";
 /** Jednostavno, korak-po-korak uputstvo – bez tehničkih izraza i bez modalnih dijaloga. */
 export default async function LibrarianHelpPage() {
   const store = await cookies();
-  const script: Script = store.get("sb_script")?.value === "cyrillic" ? "cyrillic" : "latin";
+  const script: Script = resolveScript(store.get("sb_script")?.value);
   const user = await getCurrentUser();
 
   if (!user || (user.role !== "librarian" && user.role !== "admin")) {

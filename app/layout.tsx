@@ -9,7 +9,7 @@ import { PwaRegister } from "@/components/pwa-register";
 import { PwaInstall } from "@/components/pwa-install";
 import { PageTransition } from "@/components/page-transition";
 import { getCurrentUser } from "@/lib/auth";
-import { display } from "@/lib/translit";
+import { display, resolveScript } from "@/lib/translit";
 
 export const metadata: Metadata = {
   title: {
@@ -31,7 +31,7 @@ export const viewport: Viewport = {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const store = await cookies();
-  const script = store.get("sb_script")?.value === "cyrillic" ? "cyrillic" : "latin";
+  const script = resolveScript(store.get("sb_script")?.value);
   const theme = store.get("sb_theme")?.value === "dark" ? "dark" : "light";
   const comfort = store.get("sb_comfort")?.value === "1";
   const user = await getCurrentUser();

@@ -3,6 +3,7 @@
  * POST /api/books – unos nove knjige (bibliotekar/admin).
  */
 import { and, asc, desc, eq, exists, ilike, notExists, or, sql, count, isNull, type SQL } from "drizzle-orm";
+import { readJsonBody } from "@/lib/http";
 import { db } from "@/db";
 import { books, bookCopies, requiredReadings } from "@/db/schema";
 import { requireAuth } from "@/lib/auth";
@@ -116,7 +117,9 @@ export async function POST(req: Request) {
     if (user.role !== "librarian" && user.role !== "admin") {
       return Response.json({ error: "Nemaš ovlašćenje za unos knjiga." }, { status: 403 });
     }
-    const body = await req.json();
+    const bodyResult = await readJsonBody(req);
+    if (!bodyResult.ok) return bodyResult.response;
+    const body = (bodyResult.data ?? {}) as Record<string, unknown>;
     const parsed = bookSchema.safeParse(body);
     if (!parsed.success) {
       return Response.json({ error: "Proveri unete podatke o knjizi." }, { status: 400 });

@@ -2,16 +2,18 @@
 
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
-import { display, type Script } from "@/lib/translit";
+import { display, resolveScript, type Script, DEFAULT_SCRIPT } from "@/lib/translit";
 
 const subscribe = () => () => {};
-const serverScript: Script = "latin";
+const serverScript: Script = DEFAULT_SCRIPT;
 const getServerScript = () => serverScript;
 function clientScript(): Script {
-  const cyrillic = document.cookie
+  const cookie = document.cookie
     .split(";")
-    .some((part) => part.trim() === "sb_script=cyrillic");
-  return cyrillic ? "cyrillic" : "latin";
+    .map((part) => part.trim())
+    .find((part) => part.startsWith("sb_script="))
+    ?.slice("sb_script=".length);
+  return resolveScript(cookie);
 }
 
 /** Lokalizovana zamena za podrazumevanu Next.js grešku. */

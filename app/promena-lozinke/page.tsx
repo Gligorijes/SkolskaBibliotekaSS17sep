@@ -1,6 +1,6 @@
 import { pageMetadata } from "@/lib/metadata";
 import { cookies } from "next/headers";
-import { display, type Script } from "@/lib/translit";
+import { display, type Script, resolveScript } from "@/lib/translit";
 import { ResetPasswordForm, ChangePasswordForm } from "@/components/password-forms";
 
 export const metadata = pageMetadata("Promena lozinke");
@@ -11,7 +11,7 @@ export default async function ChangePasswordPage({
   searchParams: Promise<{ token?: string }>;
 }) {
   const store = await cookies();
-  const script: Script = store.get("sb_script")?.value === "cyrillic" ? "cyrillic" : "latin";
+  const script: Script = resolveScript(store.get("sb_script")?.value);
   const { token } = await searchParams;
   return (
     <div className="mx-auto max-w-md py-8">

@@ -4,7 +4,7 @@ import { desc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { loans, bookCopies, books } from "@/db/schema";
 import { requireAuth } from "@/lib/auth";
-import { display, type Script } from "@/lib/translit";
+import { display, type Script, resolveScript } from "@/lib/translit";
 import { formatDate, daysUntil } from "@/lib/dates";
 import Link from "next/link";
 import { RenewButton } from "@/components/renew-button";
@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic";
 
 export default async function MyLoansPage() {
   const store = await cookies();
-  const script: Script = store.get("sb_script")?.value === "cyrillic" ? "cyrillic" : "latin";
+  const script: Script = resolveScript(store.get("sb_script")?.value);
   const user = await getCurrentUserSafe();
   if (!user) {
     return <p className="card p-6">{display("Prijavite se da biste videli svoje pozajmice.", script)}</p>;

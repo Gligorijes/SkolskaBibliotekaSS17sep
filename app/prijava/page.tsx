@@ -1,7 +1,7 @@
 ﻿import { pageMetadata } from "@/lib/metadata";
 import { cookies } from "next/headers";
 import { BookMarked, BookOpen, ShieldCheck } from "lucide-react";
-import { display, type Script } from "@/lib/translit";
+import { display, type Script, resolveScript } from "@/lib/translit";
 import { LoginForm } from "@/components/login-form";
 
 export const metadata = pageMetadata("Prijava");
@@ -12,7 +12,7 @@ export default async function LoginPage({
   searchParams: Promise<{ error?: string; next?: string }>;
 }) {
   const store = await cookies();
-  const script: Script = store.get("sb_script")?.value === "cyrillic" ? "cyrillic" : "latin";
+  const script: Script = resolveScript(store.get("sb_script")?.value);
   const params = await searchParams;
   // Dozvoli samo relativne putanje unutar sajta (ne //evil.com niti http://).
   const next = params.next?.startsWith("/") && !params.next.startsWith("//") && !params.next.includes("\\")

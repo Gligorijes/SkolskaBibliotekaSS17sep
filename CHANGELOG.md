@@ -1,5 +1,19 @@
 # Istorija izmena
 
+## 1.0.8 — 2026-12-08
+
+Bezbednosno otvrdnjavanje prijave/API, ćirilica kao podrazumevano pismo i isključenje 2FA veze (lokalni režim).
+
+- 2FA/step-up potpuno isključen u radu aplikacije (nema blokade prijave/izmena); kod/šema ostaju u projektu.
+- Prijava otvrdnuta: anti-enumeration (isti tretman postojećeg/nepostojećeg naloga, dummy argon2), rate limit po emailu i paru email+IP (memory+DB), 429 sa Retry-After, atomarno povećanje brojača neuspeha, transakcije za sesiju/audit.
+- API rute koriste `readJsonBody` (ograničenje veličine/bezbedno parsiranje) + ESLint zabrana `req.json()` u `app/api/**`.
+- Forgot-password koristi pozadinsku obradu (`after()`) uz generički odgovor.
+- Ćirilica je podrazumevano pismo na prvom ulazu (kolačić `sb_script` i dalje pamti izbor korisnika).
+- Cron podeljen na `?job=frequent|daily` (docker-compose bez `retentionDays=365`); CI proverava usklađenost verzije sa prvim unosom u `CHANGELOG.md`; `APP_URL` validacija + fail-fast env (`instrumentation.ts`).
+- Uklonjen `lockedUntil` iz šeme; migracija `drizzle/0008_tearful_old_lace.sql` (primeniti na bazi).
+- Provere: `npm run typecheck`, `npm run lint`, `npm run test` (92 testa) prolaze.
+
+
 ## 1.0.7 — 2026-12-08
 
 Patch ispravka za neispravan `v1.0.6` tag/build.

@@ -1,6 +1,6 @@
 import { pageMetadata } from "@/lib/metadata";
 import { cookies } from "next/headers";
-import { display, type Script } from "@/lib/translit";
+import { display, type Script, resolveScript } from "@/lib/translit";
 import { getSetting } from "@/services/settings";
 
 export const metadata = pageMetadata("O biblioteci");
@@ -40,7 +40,7 @@ const educationalProfiles = [
 
 export default async function AboutPage() {
   const store = await cookies();
-  const script: Script = store.get("sb_script")?.value === "cyrillic" ? "cyrillic" : "latin";
+  const script: Script = resolveScript(store.get("sb_script")?.value);
   const savedHours = await getSetting<Record<string, string>>("library_hours", hours);
   const list: Array<[string, string]> = [
     ...dayLabels

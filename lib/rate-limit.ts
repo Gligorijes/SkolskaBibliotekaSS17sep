@@ -3,7 +3,7 @@
  * - kritične rute (prijava, reset): DB evidencija u login_attempts – radi i više instanci
  * - ostale API rute: in-memory dopuna (ključevi su po korisniku/tokenu, ne po XFF-u)
  */
-import { and, count, eq, gte } from "drizzle-orm";
+import { and, asc, eq, gte } from "drizzle-orm";
 import { db } from "@/db";
 import { loginAttempts } from "@/db/schema";
 
@@ -59,8 +59,8 @@ export async function dbRateLimit(
   recordAttempt = true,
 ): Promise<RateLimitResult> {
   const since = new Date(Date.now() - windowMs);
-  const [{ value }] = await db
-    .select({ value: count() })
+  const rows = await db
+    .select({ createdAt: loginAttempts.createdAt })
     .from(loginAttempts)
     .where(
       and(
@@ -68,14 +68,19 @@ export async function dbRateLimit(
         eq(loginAttempts.success, false),
         gte(loginAttempts.createdAt, since),
       ),
-    );
+    )
+    .orderBy(asc(loginAttempts.createdAt))
+    .limit(limit);
+  const value = rows.length;
   if (recordAttempt) {
     await db.insert(loginAttempts).values({ key: key.slice(0, 320), success: false });
   }
-  return {
-    ok: value < limit,
-    retryAfter: value >= limit ? Math.ceil(windowMs / 1000) : 0,
-  };
+  if (value >= limit) {
+    const oldest = rows[0]?.createdAt?.getTime() ?? Date.now();
+    const retryAfter = Math.max(1, Math.ceil((oldest + windowMs - Date.now()) / 1000));
+    return { ok: false, retryAfter };
+  }
+  return { ok: true, retryAfter: 0 };
 }
 
 /** Brzi helper za API rute: vraća 429 odgovor ili null. */

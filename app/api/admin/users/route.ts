@@ -1,5 +1,6 @@
 ﻿/** POST /api/admin/users – kreiranje naloga (bibliotekar-first, lokalni režim). */
 import { z } from "zod";
+import { readJsonBody } from "@/lib/http";
 import { requireUserWithPermission } from "@/lib/auth";
 import { consumeStepUp } from "@/lib/step-up";
 import { apiError, stepUpResponse } from "@/lib/api";
@@ -54,7 +55,9 @@ export async function POST(req: Request) {
     const blocked = stepUpResponse(await consumeStepUp(user));
     if (blocked) return blocked;
 
-    const parsed = createSchema.safeParse(await req.json());
+    const bodyResult = await readJsonBody(req);
+    if (!bodyResult.ok) return bodyResult.response;
+    const parsed = createSchema.safeParse(bodyResult.data);
     if (!parsed.success) return Response.json({ error: "Proveri unete podatke." }, { status: 400 });
 
     const { memberNumber, password, ...input } = parsed.data;
@@ -85,7 +88,9 @@ export async function PATCH(req: Request) {
     const blocked = stepUpResponse(await consumeStepUp(actor));
     if (blocked) return blocked;
 
-    const body = await req.json().catch(() => ({}));
+    const bodyResult = await readJsonBody(req);
+    if (!bodyResult.ok) return bodyResult.response;
+    const body = (bodyResult.data ?? {}) as Record<string, unknown>;
     const reset = resetPasswordSchema.safeParse(body);
     if (reset.success) {
       await adminSetPassword(reset.data.userId, reset.data.password, actor.id, actor.role);

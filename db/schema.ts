@@ -166,7 +166,6 @@ export const users = pgTable(
     anonymizedAt: timestamp("anonymized_at", { withTimezone: true }), // neopozivo anonimizovan
     lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
     failedLoginCount: integer("failed_login_count").notNull().default(0),
-    lockedUntil: timestamp("locked_until", { withTimezone: true }),
 
     // Saglasnost za opcione obaveÃ…Â¡taje o novim knjigama (PRISTANAK, ne pravni osnov)
     newBookEmailConsent: boolean("new_book_email_consent").notNull().default(false),

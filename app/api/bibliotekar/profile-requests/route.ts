@@ -4,6 +4,7 @@
  * podataka se primenjuje isključivo pri odobrenju.
  */
 import { desc, eq } from "drizzle-orm";
+import { readJsonBody } from "@/lib/http";
 import { db } from "@/db";
 import { auditLogs, profileChangeRequests, users, type User } from "@/db/schema";
 import { requireUserWithPermission } from "@/lib/auth";
@@ -49,7 +50,9 @@ export async function PATCH(req: Request) {
     const blocked = stepUpResponse(await consumeStepUp(reviewer));
     if (blocked) return blocked;
 
-    const parsed = profileRequestDecisionSchema.safeParse(await req.json());
+    const bodyResult = await readJsonBody(req);
+    if (!bodyResult.ok) return bodyResult.response;
+    const parsed = profileRequestDecisionSchema.safeParse(bodyResult.data);
     if (!parsed.success) {
       return Response.json({ error: "Nevažeća odluka." }, { status: 400 });
     }

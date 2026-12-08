@@ -1,5 +1,6 @@
 /** GET/PATCH/DELETE /api/books/[id] – detalji, izmena, otpis (soft delete). */
 import { eq } from "drizzle-orm";
+import { readJsonBody } from "@/lib/http";
 import { db } from "@/db";
 import { books, bookCopies, auditLogs } from "@/db/schema";
 import { requireAuth } from "@/lib/auth";
@@ -37,7 +38,9 @@ export async function PATCH(req: Request, { params }: Ctx) {
     const [existing] = await db.select().from(books).where(eq(books.id, id)).limit(1);
     if (!existing) return Response.json({ error: "Knjiga nije pronađena." }, { status: 404 });
 
-    const body = await req.json();
+    const bodyResult = await readJsonBody(req);
+    if (!bodyResult.ok) return bodyResult.response;
+    const body = (bodyResult.data ?? {}) as Record<string, unknown>;
     const parsed = bookSchema.partial().safeParse(body);
     if (!parsed.success) return Response.json({ error: "Neispravni podaci." }, { status: 400 });
     const d = parsed.data;
@@ -90,7 +93,9 @@ export async function DELETE(req: Request, { params }: Ctx) {
       return Response.json({ error: "Nemaš ovlašćenje za otpis knjiga." }, { status: 403 });
     }
     const { id } = await params;
-    const body = await req.json().catch(() => ({}));
+    const bodyResult = await readJsonBody(req);
+    if (!bodyResult.ok) return bodyResult.response;
+    const body = (bodyResult.data ?? {}) as Record<string, unknown>;
     const reason = typeof body.reason === "string" && body.reason.trim() ? body.reason.trim() : "Otpisana";
     const [updated] = await db
       .update(books)

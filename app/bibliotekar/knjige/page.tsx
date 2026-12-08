@@ -5,7 +5,7 @@ import { count, desc, ilike, inArray, or } from "drizzle-orm";
 import { db } from "@/db";
 import { bookCopies, books } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
-import { display, searchKey, type Script } from "@/lib/translit";
+import { display, searchKey, type Script, resolveScript } from "@/lib/translit";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 import { BookForm } from "@/components/book-form";
@@ -33,7 +33,7 @@ function parseAuthors(raw: string): string[] {
 
 export default async function KnjigePage({ searchParams }: { searchParams: SearchParams }) {
   const store = await cookies();
-  const script: Script = store.get("sb_script")?.value === "cyrillic" ? "cyrillic" : "latin";
+  const script: Script = resolveScript(store.get("sb_script")?.value);
   const user = await getCurrentUser();
   if (!user || (user.role !== "librarian" && user.role !== "admin")) {
     return (

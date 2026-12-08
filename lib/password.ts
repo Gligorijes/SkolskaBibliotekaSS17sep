@@ -6,6 +6,7 @@ import argon2 from "argon2";
 import { z } from "zod";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { randomToken } from "./crypto";
 
 const ARGON2_OPTIONS: argon2.Options = {
   type: argon2.argon2id,
@@ -49,6 +50,10 @@ function getCommonPasswords(): Set<string> {
 export function isCommonPassword(pw: string): boolean {
   return getCommonPasswords().has(pw.toLowerCase());
 }
+
+let dummy: Promise<string> | null = null;
+/** Unapred izračunat heš za izjednačavanje vremena (nepostojeći nalog). */
+export const dummyHash = () => (dummy ??= hashPassword(randomToken(16)));
 
 export async function hashPassword(password: string): Promise<string> {
   return argon2.hash(password, ARGON2_OPTIONS);

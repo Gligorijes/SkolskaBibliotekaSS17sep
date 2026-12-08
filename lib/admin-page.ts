@@ -1,3 +1,4 @@
+import { resolveScript } from "@/lib/translit";
 /**
  * Server-side zaštita administratorskih stranica.
  * RBAC se uvek proverava i na serveru, ne samo u klijentskom UI-ju.
@@ -16,7 +17,7 @@ export interface AdminPageContext {
 /** Vraća kontekst samo za administratorsku ulogu (i opcionu dozvolu). */
 export async function requireAdminPage(permission?: Permission): Promise<AdminPageContext | null> {
   const store = await cookies();
-  const script: Script = store.get("sb_script")?.value === "cyrillic" ? "cyrillic" : "latin";
+  const script: Script = resolveScript(store.get("sb_script")?.value);
   const user = await getCurrentUser();
   if (!user || user.role !== "admin") return null;
   if (permission && !can(user.role, permission)) return null;

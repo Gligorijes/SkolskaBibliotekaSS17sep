@@ -1,5 +1,6 @@
 /** Inventura: GET summary, POST start/scan/finish (samo čitanje fonda). */
 import { z } from "zod";
+import { readJsonBody } from "@/lib/http";
 import { requireUserWithPermission } from "@/lib/auth";
 import { apiError } from "@/lib/api";
 import { hashIp } from "@/lib/crypto";
@@ -35,7 +36,9 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   try {
     const user = await requireUserWithPermission("copies:write");
-    const parsed = schema.safeParse(await req.json().catch(() => ({})));
+    const bodyResult = await readJsonBody(req);
+    if (!bodyResult.ok) return bodyResult.response;
+    const parsed = schema.safeParse((bodyResult.data ?? {}) as Record<string, unknown>);
     if (!parsed.success) return Response.json({ error: "Neispravan zahtev." }, { status: 400 });
     const { action, sessionId, barcode } = parsed.data;
     const xf = clientIp(req);

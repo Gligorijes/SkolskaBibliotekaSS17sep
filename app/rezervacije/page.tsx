@@ -4,7 +4,7 @@ import { desc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { reservations, books } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
-import { display, type Script } from "@/lib/translit";
+import { display, type Script, resolveScript } from "@/lib/translit";
 import { statusLabel } from "@/lib/i18n";
 import { formatDate } from "@/lib/dates";
 import Link from "next/link";
@@ -17,7 +17,7 @@ export const dynamic = "force-dynamic";
 
 export default async function ReservationsPage() {
   const store = await cookies();
-  const script: Script = store.get("sb_script")?.value === "cyrillic" ? "cyrillic" : "latin";
+  const script: Script = resolveScript(store.get("sb_script")?.value);
   const user = await getCurrentUser();
   if (!user) return <p className="card p-6">{display("Prijavite se da biste videli rezervacije.", script)}</p>;
 

@@ -1,7 +1,7 @@
 import { pageMetadata } from "@/lib/metadata";
 import { cookies } from "next/headers";
 import Link from "next/link";
-import { display, type Script } from "@/lib/translit";
+import { display, type Script, resolveScript } from "@/lib/translit";
 
 export const metadata = pageMetadata("Moji podaci");
 
@@ -13,7 +13,7 @@ const outlineLink = `${linkButtonBase} border border-navy-200 bg-white text-navy
 
 export default async function MyDataPage() {
   const store = await cookies();
-  const script: Script = store.get("sb_script")?.value === "cyrillic" ? "cyrillic" : "latin";
+  const script: Script = resolveScript(store.get("sb_script")?.value);
   return (
     <div className="mx-auto max-w-2xl space-y-5">
       <h1 className="text-2xl font-bold">{display("Moji podaci", script)}</h1>

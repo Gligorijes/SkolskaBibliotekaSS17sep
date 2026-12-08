@@ -3,6 +3,7 @@
  * GET  /api/reservations – sopstvene/sve rezervacije.
  */
 import { and, desc, eq, count, or } from "drizzle-orm";
+import { readJsonBody } from "@/lib/http";
 import { db } from "@/db";
 import { reservations, books, users, auditLogs } from "@/db/schema";
 import { requireAuth } from "@/lib/auth";
@@ -21,7 +22,9 @@ export async function POST(req: Request) {
     if (!can(user.role, "reservation:create")) {
       return Response.json({ error: "Nemaš ovlašćenje za rezervaciju." }, { status: 403 });
     }
-    const parsed = reservationSchema.safeParse(await req.json());
+    const bodyResult = await readJsonBody(req);
+    if (!bodyResult.ok) return bodyResult.response;
+    const parsed = reservationSchema.safeParse(bodyResult.data);
     if (!parsed.success) return Response.json({ error: "Neispravna rezervacija." }, { status: 400 });
     const { bookId } = parsed.data;
 

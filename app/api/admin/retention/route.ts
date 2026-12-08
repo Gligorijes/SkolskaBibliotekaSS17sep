@@ -1,5 +1,6 @@
 /** GET/POST /api/admin/retention – pregled i pokretanje retencije/anonimizacije. */
 import { and, count, eq, isNull, lt, notInArray } from "drizzle-orm";
+import { readJsonBody } from "@/lib/http";
 import { db } from "@/db";
 import { users, operationSnapshots, loginAttempts, sessions, passwordResetTokens } from "@/db/schema";
 import { requireUserWithPermission } from "@/lib/auth";
@@ -88,7 +89,9 @@ export async function POST(req: Request) {
     const blocked = stepUpResponse(await consumeStepUp(user));
     if (blocked) return blocked;
 
-    const body = await req.json().catch(() => ({}));
+    const bodyResult = await readJsonBody(req);
+    if (!bodyResult.ok) return bodyResult.response;
+    const body = (bodyResult.data ?? {}) as Record<string, unknown>;
     const parsed = schema.safeParse(body);
     if (!parsed.success) return Response.json({ error: "Neispravan rok čuvanja." }, { status: 400 });
 

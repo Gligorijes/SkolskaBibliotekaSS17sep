@@ -1,5 +1,6 @@
 /** GET/PATCH /api/admin/data-requests – obrada zahteva za prava lica. */
 import { desc, eq } from "drizzle-orm";
+import { readJsonBody } from "@/lib/http";
 import { db } from "@/db";
 import { dataRequests, users, auditLogs } from "@/db/schema";
 import { requireUserWithPermission } from "@/lib/auth";
@@ -35,7 +36,9 @@ export async function GET() {
 export async function PATCH(req: Request) {
   try {
     const user = await requireUserWithPermission("data:export:all");
-    const parsed = patchSchema.safeParse(await req.json());
+    const bodyResult = await readJsonBody(req);
+    if (!bodyResult.ok) return bodyResult.response;
+    const parsed = patchSchema.safeParse(bodyResult.data);
     if (!parsed.success) return Response.json({ error: "Neispravni podaci." }, { status: 400 });
     const { id, status } = parsed.data;
     const [row] = await db

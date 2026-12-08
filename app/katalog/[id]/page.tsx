@@ -5,7 +5,7 @@ import { ChevronRight, Layers } from "lucide-react";
 import { and, count, desc, eq, inArray, isNull, ne } from "drizzle-orm";
 import { db } from "@/db";
 import { books, bookCopies } from "@/db/schema";
-import { display, type Script } from "@/lib/translit";
+import { display, type Script, resolveScript } from "@/lib/translit";
 import { t, statusLabel } from "@/lib/i18n";
 import { ReserveButton } from "@/components/reserve-button";
 import { BookCover } from "@/components/book-cover";
@@ -47,7 +47,7 @@ async function countsFor(ids: string[]) {
 export default async function BookDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const store = await cookies();
-  const script: Script = store.get("sb_script")?.value === "cyrillic" ? "cyrillic" : "latin";
+  const script: Script = resolveScript(store.get("sb_script")?.value);
   const user = await getCurrentUser();
 
   const [book] = await db.select().from(books).where(eq(books.id, id)).limit(1);

@@ -1,5 +1,6 @@
 ﻿/** GET/POST /api/admin/settings – podešavanja sistema i pravila pozajmica. */
 import { asc } from "drizzle-orm";
+import { readJsonBody } from "@/lib/http";
 import { db } from "@/db";
 import { settings } from "@/db/schema";
 import { requireUserWithPermission } from "@/lib/auth";
@@ -43,7 +44,9 @@ export async function POST(req: Request) {
   try {
     // Podešavanja moraju da rade i u zaključanom režimu da bi se sistem otključao.
     const user = await requireUserWithPermission("settings:write", { allowWhenLocked: true });
-    const body = await req.json();
+    const bodyResult = await readJsonBody(req);
+    if (!bodyResult.ok) return bodyResult.response;
+    const body = (bodyResult.data ?? {}) as Record<string, unknown>;
     const parsed = schema.safeParse(body);
     if (!parsed.success) return Response.json({ error: "Neispravno podešavanje." }, { status: 400 });
     if (!ALLOWED_KEYS.has(parsed.data.key)) {

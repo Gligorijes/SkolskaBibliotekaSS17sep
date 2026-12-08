@@ -1,25 +1,29 @@
-﻿/** POST /api/auth/login – prijava emailom i lozinkom. */
-import { eq } from "drizzle-orm";
+/** POST /api/auth/login – prijava emailom i lozinkom. */
+import { eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { users, loginAttempts, auditLogs } from "@/db/schema";
 import { loginSchema } from "@/lib/validation";
-import { verifyPassword } from "@/lib/password";
+import { verifyPassword, dummyHash } from "@/lib/password";
 import { createSession } from "@/lib/session";
 import { setAuthCookies } from "@/lib/cookies";
-import { hashIp } from "@/lib/crypto";
+import { hashIp, tokenHash } from "@/lib/crypto";
 import { trustedClientIp, untrustedClientKey } from "@/lib/client-ip";
 import { dbRateLimit, rateLimit } from "@/lib/rate-limit";
 import { getEnv } from "@/lib/env";
 import { logger } from "@/lib/logger";
+import { hasRecentEmail, sendSecurityAlert } from "@/services/mail";
 import { readJsonBody } from "@/lib/http";
 
 export const runtime = "nodejs";
 
-const GENERIC_ERROR = "Pogrešan email, lozinka ili kod za prijavu.";
-const GENERIC_LIMIT_ERROR = "Previše pokušaja. Sačekaj malo pa pokušaj ponovo.";
+const GENERIC_ERROR = "Pogrešan email ili lozinka.";
+const GENERIC_LIMIT_ERROR = "Previše pokušaja. Pokušaj ponovo kasnije.";
 
-function sleep(ms: number) {
-  return new Promise((r) => setTimeout(r, ms));
+function tooMany(retryAfter: number) {
+  return Response.json(
+    { error: GENERIC_LIMIT_ERROR, retryAfter },
+    { status: 429, headers: { "Retry-After": String(retryAfter) } },
+  );
 }
 
 export async function POST(req: Request) {
@@ -28,65 +32,101 @@ export async function POST(req: Request) {
   const windowMs = 15 * 60 * 1000;
   const ipKey = ipHash ? `login:ip:${ipHash}` : untrustedClientKey(req, "login", windowMs);
   const ipLimited = rateLimit(ipKey, 100, windowMs);
-  if (!ipLimited.ok) {
-    return Response.json({ error: GENERIC_LIMIT_ERROR }, { status: 429, headers: { "Retry-After": String(ipLimited.retryAfter) } });
-  }
+  if (!ipLimited.ok) return tooMany(ipLimited.retryAfter);
 
   try {
     const body = await readJsonBody(req);
     if (!body.ok) return body.response;
     const parsed = loginSchema.safeParse(body.data);
     if (!parsed.success) {
-      await sleep(120);
+      // Isti oblik odgovora, bez otkrivanja šta nije prošlo.
       return Response.json({ error: GENERIC_ERROR }, { status: 401 });
     }
 
     const { email, password } = parsed.data;
     const normalizedEmail = email.trim().toLowerCase();
+    const emailKey = tokenHash(normalizedEmail);
+
+    // Limiti pre rada: isti za postojeći i nepostojeći nalog.
+    const emailLimited = rateLimit(`login:email:${emailKey}`, 100, windowMs);
+    if (!emailLimited.ok) return tooMany(emailLimited.retryAfter);
+    const pairKey = ipHash
+      ? `login:pair:${emailKey}:${ipHash}`
+      : untrustedClientKey(req, `login:pair:${emailKey}`, windowMs);
+    const pairLimited = rateLimit(pairKey, 10, windowMs);
+    if (!pairLimited.ok) return tooMany(pairLimited.retryAfter);
+    const dbEmailLimited = await dbRateLimit(`login:email:${emailKey}`, 100, windowMs, false);
+    if (!dbEmailLimited.ok) return tooMany(dbEmailLimited.retryAfter);
+    const dbPairLimited = ipHash
+      ? await dbRateLimit(`login:pair:${emailKey}:${ipHash}`, 10, windowMs, false)
+      : { ok: true, retryAfter: 0 };
+    if (!dbPairLimited.ok) return tooMany(dbPairLimited.retryAfter);
+
     const [user] = await db.select().from(users).where(eq(users.email, normalizedEmail)).limit(1);
 
-    if (!user) {
-      await sleep(120);
+    // Uvek jedan argon2 verify (dummy hash kad nalog ne postoji) da se ne otkriva postojanje.
+    const hash = user?.passwordHash ?? (await dummyHash());
+    const passwordOk = await verifyPassword(hash, password);
+    const ok = Boolean(user && user.isActive && user.passwordHash && passwordOk);
+
+    if (!ok) {
+      if (user) {
+        const [counter] = await db.transaction(async (tx) => {
+          const [row] = await tx
+            .update(users)
+            .set({ failedLoginCount: sql`${users.failedLoginCount} + 1`, updatedAt: new Date() })
+            .where(eq(users.id, user.id))
+            .returning({ n: users.failedLoginCount });
+          await tx.insert(loginAttempts).values([
+            ...(ipHash ? [{ key: `login:ip:${ipHash}`.slice(0, 320), success: false }] : []),
+            ...(ipHash ? [{ key: `login:pair:${emailKey}:${ipHash}`.slice(0, 320), success: false }] : []),
+            { key: `login:email:${emailKey}`.slice(0, 320), success: false },
+          ]);
+          await tx.insert(auditLogs).values({
+            actorId: user.id,
+            action: "auth.login_failed",
+            entityType: "user",
+            entityId: user.id,
+            ipHash,
+            newValue: { failedLoginCount: row?.n ?? null },
+          });
+          return [row];
+        });
+        const n = counter?.n ?? 0;
+        if (n > 0 && n % 5 === 0) {
+          const since = new Date(Date.now() - 60 * 60 * 1000);
+          const recent = await hasRecentEmail(user.email, "security_alert", since).catch(() => true);
+          if (!recent) {
+            await sendSecurityAlert(user.email, `Više neuspešnih pokušaja prijave (${n}).`).catch(() => undefined);
+          }
+        }
+      } else {
+        // Beleži i za nepostojeći email (isti ključ po emailu) da limit važi podjednako.
+        await db.insert(loginAttempts).values([
+          ...(ipHash ? [{ key: `login:ip:${ipHash}`.slice(0, 320), success: false }] : []),
+          ...(ipHash ? [{ key: `login:pair:${emailKey}:${ipHash}`.slice(0, 320), success: false }] : []),
+          { key: `login:email:${emailKey}`.slice(0, 320), success: false },
+        ]);
+      }
       return Response.json({ error: GENERIC_ERROR }, { status: 401 });
     }
 
-    const pairKey = ipHash
-      ? `login:pair:${user.id}:${ipHash}`
-      : untrustedClientKey(req, `login:pair:${user.id}`, windowMs);
-    const pairLimited = rateLimit(pairKey, 100, windowMs);
-    if (!pairLimited.ok) return Response.json({ error: GENERIC_LIMIT_ERROR }, { status: 429, headers: { "Retry-After": String(pairLimited.retryAfter) } });
-    const userLimited = rateLimit(`login:user:${user.id}`, 50, 15 * 60 * 1000);
-    if (!userLimited.ok) return Response.json({ error: GENERIC_LIMIT_ERROR }, { status: 429, headers: { "Retry-After": String(userLimited.retryAfter) } });
-    const dbLimited = await dbRateLimit(`user:${user.id}`, 20, 15 * 60 * 1000, false);
-    if (!dbLimited.ok) {
-      return Response.json({ error: GENERIC_LIMIT_ERROR }, { status: 429, headers: { "Retry-After": String(dbLimited.retryAfter) } });
-    }
-
-    if (!user.isActive || user.passwordHash === null) {
-      await sleep(120);
-      return Response.json({ error: GENERIC_ERROR }, { status: 401 });
-    }
-
-    const passwordOk = await verifyPassword(user.passwordHash, password);
-    if (!passwordOk) {
-      const attempts = [{ key: `user:${user.id}`, success: false }];
-      if (ipHash) attempts.unshift({ key: `ip:${ipHash}`, success: false });
-      await db.insert(loginAttempts).values(attempts);
-      await db.insert(auditLogs).values({
-        actorId: user.id,
-        action: "auth.login_failed",
-        entityType: "user",
-        entityId: user.id,
+    const session = await db.transaction(async (tx) => {
+      const s = await createSession(user!, req.headers.get("user-agent") ?? undefined, ipHash, tx);
+      await tx
+        .update(users)
+        .set({ failedLoginCount: 0, lastLoginAt: new Date(), updatedAt: new Date() })
+        .where(eq(users.id, user!.id));
+      await tx.insert(auditLogs).values({
+        actorId: user!.id,
+        action: "auth.login",
+        entityType: "session",
+        entityId: s.sessionId,
         ipHash,
       });
-      return Response.json({ error: GENERIC_ERROR }, { status: 401 });
-    }
+      return s;
+    });
 
-    const successAttempts = [{ key: `user:${user.id}`, success: true }];
-    if (ipHash) successAttempts.unshift({ key: `ip:${ipHash}`, success: true });
-    await db.insert(loginAttempts).values(successAttempts);
-
-    const session = await createSession(user, req.headers.get("user-agent") ?? undefined, ipHash);
     const env = getEnv();
     await setAuthCookies(
       session.accessToken,
@@ -94,23 +134,15 @@ export async function POST(req: Request) {
       env.REFRESH_TOKEN_TTL_DAYS * 86400,
     );
 
-    await db.insert(auditLogs).values({
-      actorId: user.id,
-      action: "auth.login",
-      entityType: "session",
-      entityId: session.sessionId,
-      ipHash,
-    });
-
-    logger.info("login_success", { userId: user.id, role: user.role });
+    logger.info("login_success", { userId: user!.id, role: user!.role });
 
     return Response.json({
       ok: true,
-      mustChangePassword: user.mustChangePassword,
-      role: user.role,
+      mustChangePassword: user!.mustChangePassword,
+      role: user!.role,
     });
   } catch (e) {
-    logger.error("login_error", { message: e instanceof Error ? e.message : String(e) });
+    logger.error("auth.login_failed", { message: e instanceof Error ? e.message : "unknown" });
     return Response.json({ error: "Prijava trenutno nije dostupna. Pokušaj kasnije." }, { status: 500 });
   }
 }

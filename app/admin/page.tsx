@@ -6,7 +6,7 @@ import { db } from "@/db";
 import { schoolYears, users, incidents, dataRequests } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
 import { can } from "@/lib/rbac";
-import { display, type Script } from "@/lib/translit";
+import { display, type Script, resolveScript } from "@/lib/translit";
 import { formatDate } from "@/lib/dates";
 
 export const metadata = pageMetadata("Panel administratora");
@@ -29,7 +29,7 @@ const links: Array<{ href: string; label: string; desc: string; permission: Para
 
 export default async function AdminPage() {
   const store = await cookies();
-  const script: Script = store.get("sb_script")?.value === "cyrillic" ? "cyrillic" : "latin";
+  const script: Script = resolveScript(store.get("sb_script")?.value);
   const user = await getCurrentUser();
   if (!user || user.role !== "admin") {
     return (

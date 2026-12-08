@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { cookies } from "next/headers";
-import { display, type Script } from "@/lib/translit";
+import { display, type Script, resolveScript } from "@/lib/translit";
 
 /** Lokalizovana 404 stranica unutar korisničkog okvira aplikacije. */
 export default async function NotFound() {
   const store = await cookies();
-  const script: Script = store.get("sb_script")?.value === "cyrillic" ? "cyrillic" : "latin";
+  const script: Script = resolveScript(store.get("sb_script")?.value);
 
   return (
     <div className="mx-auto max-w-xl space-y-5 py-10">

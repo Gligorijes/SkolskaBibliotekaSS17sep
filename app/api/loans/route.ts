@@ -3,6 +3,7 @@
  * GET  /api/loans – sopstvene pozajmice (učenik) / sve (bibliotekar).
  */
 import { and, desc, eq, isNull, sql, count } from "drizzle-orm";
+import { readJsonBody } from "@/lib/http";
 import { db } from "@/db";
 import { loans, bookCopies, books, users } from "@/db/schema";
 import { requireAuth } from "@/lib/auth";
@@ -27,7 +28,9 @@ export async function POST(req: Request) {
     const limited = rateLimitResponse(rateLimit(`loans:create:${user.id}`, 30, 60_000));
     if (limited) return limited;
 
-    const parsed = loanSchema.safeParse(await req.json());
+    const bodyResult = await readJsonBody(req);
+    if (!bodyResult.ok) return bodyResult.response;
+    const parsed = loanSchema.safeParse(bodyResult.data);
     if (!parsed.success) return Response.json({ error: "Skeniraj člansku karticu i barkod primerka." }, { status: 400 });
 
     const selfCheckout = !canIssueLoansForOthers(user.role);

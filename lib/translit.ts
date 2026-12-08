@@ -8,6 +8,15 @@
 
 export type Script = "latin" | "cyrillic";
 
+/** Podrazumevano pismo za prvi ulaz (bez kolačića). */
+export const DEFAULT_SCRIPT: Script = "cyrillic";
+
+export function resolveScript(cookieValue: string | undefined | null): Script {
+  if (cookieValue === "latin") return "latin";
+  if (cookieValue === "cyrillic") return "cyrillic";
+  return DEFAULT_SCRIPT;
+}
+
 const latinToCyrillicMap: Array<[string, string]> = [
   ["Dž", "Џ"], ["dž", "џ"], ["DŽ", "Џ"],
   ["Lj", "Љ"], ["lj", "љ"], ["LJ", "Љ"],

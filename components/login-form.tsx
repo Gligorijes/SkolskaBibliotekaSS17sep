@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useState } from "react";
 import Link from "next/link";
@@ -12,8 +12,6 @@ export function LoginForm({ script, next }: { script: Script; next?: string }) {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [totp, setTotp] = useState("");
-  const [needsTotp, setNeedsTotp] = useState(false);
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
@@ -21,7 +19,7 @@ export function LoginForm({ script, next }: { script: Script; next?: string }) {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
-    const parsed = loginSchema.safeParse({ email, password, ...(needsTotp ? { totp } : {}) });
+    const parsed = loginSchema.safeParse({ email, password });
     if (!parsed.success) {
       const issues: Record<string, string> = {};
       for (const issue of parsed.error.issues) {
@@ -39,13 +37,15 @@ export function LoginForm({ script, next }: { script: Script; next?: string }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(parsed.data),
       });
-      const data = await res.json();
-      if (data.twoFactorRequired) {
-        setNeedsTotp(true);
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 429) {
+        const retryAfter = Number((data as { retryAfter?: number }).retryAfter ?? res.headers.get("Retry-After") ?? 0);
+        const mins = Math.max(1, Math.ceil(retryAfter / 60));
+        setError(display(`Previše pokušaja. Sačekaj ${mins} min pa pokušaj ponovo.`, script));
         return;
       }
-      if (!res.ok) throw new Error(data.error ?? display("Prijava nije uspela.", script));
-      router.push(data.mustChangePassword ? "/promena-lozinke" : (next ?? "/"));
+      if (!res.ok) throw new Error((data as { error?: string }).error ?? display("Prijava nije uspela.", script));
+      router.push((data as { mustChangePassword?: boolean }).mustChangePassword ? "/promena-lozinke" : (next ?? "/"));
       router.refresh();
     } catch (e) {
       setError(e instanceof Error ? display(e.message, script) : display("Greška.", script));
@@ -70,15 +70,6 @@ export function LoginForm({ script, next }: { script: Script; next?: string }) {
           onChange={(e) => setPassword(e.target.value)} />
         {fieldErrors.password && <p id="password-error" role="alert" className="mt-1 text-xs text-red-700 dark:text-red-300">{display(fieldErrors.password, script)}</p>}
       </div>
-      {needsTotp && (
-        <div>
-          <Label htmlFor="totp">{display("Kod iz aplikacije (ili rezervni kod)", script)}</Label>
-          <Input id="totp" inputMode="numeric" autoComplete="one-time-code" value={totp}
-            aria-invalid={!!fieldErrors.totp} aria-describedby={fieldErrors.totp ? "totp-error" : undefined}
-            onChange={(e) => setTotp(e.target.value)} required />
-          {fieldErrors.totp && <p id="totp-error" role="alert" className="mt-1 text-xs text-red-700 dark:text-red-300">{display(fieldErrors.totp, script)}</p>}
-        </div>
-      )}
       {error && <p role="alert" className="status-error">{error}</p>}
       <Button type="submit" className="w-full" disabled={loading}>
         {loading ? display("Prijavljujem...", script) : display("Prijavi se", script)}

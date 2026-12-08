@@ -38,7 +38,10 @@ const schema = z.object({
   SMTP_PASS: z.string().default(""),
   SMTP_FROM: z.string().default("Srednja Å¡kola 17. septembar <skolalajkovac@gmail.com>"),
 
-APP_URL: z.string().url().default("http://localhost:3000"),
+  APP_URL: z.preprocess(
+    (v) => (typeof v === "string" && v.trim() ? v : undefined),
+    z.string().url().optional(),
+  ),
 
   // Samo za lokalnu LAN demonstraciju preko obiÄnog HTTP-a (localhost/private IP).
   LAN_DEMO: bool,
@@ -55,18 +58,44 @@ APP_URL: z.string().url().default("http://localhost:3000"),
   // ZaÅ¡tita cron endpointa (Bearer token)
   CRON_SECRET: z.string().default(""),
 }).superRefine((env, ctx) => {
+  const isLocalHost = (host: string) =>
+    host === "localhost" ||
+    host === "127.0.0.1" ||
+    /^192\.168\./.test(host) ||
+    /^10\./.test(host) ||
+    /^172\.(1[6-9]|2\d|3[01])\./.test(host);
+
+  const appUrl = env.APP_URL;
+  if (env.NODE_ENV === "production") {
+    if (!appUrl) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["APP_URL"],
+        message: "APP_URL je obavezan u produkciji.",
+      });
+    } else {
+      try {
+        const url = new URL(appUrl);
+        const localHttp = url.protocol === "http:" && isLocalHost(url.hostname);
+        if (url.protocol !== "https:" && !(env.LAN_DEMO && localHttp) && !localHttp) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ["APP_URL"],
+            message: "U produkciji APP_URL mora biti https (osim LAN_DEMO=1 ili localhost/privatna adresa).",
+          });
+        }
+      } catch {
+        // URL format validira zod; ovde nema sta da se radi.
+      }
+    }
+  }
+
   if (!env.LAN_DEMO) return;
   let localHttp = false;
   try {
-    const url = new URL(env.APP_URL);
+    const url = new URL(appUrl ?? "http://localhost:3000");
     const host = url.hostname;
-    localHttp =
-      url.protocol === "http:" &&
-      (host === "localhost" ||
-        host === "127.0.0.1" ||
-        /^192\.168\./.test(host) ||
-        /^10\./.test(host) ||
-        /^172\.(1[6-9]|2\d|3[01])\./.test(host));
+    localHttp = url.protocol === "http:" && isLocalHost(host);
   } catch {
     localHttp = false;
   }
@@ -77,7 +106,10 @@ APP_URL: z.string().url().default("http://localhost:3000"),
       message: "LAN_DEMO=1 je dozvoljen samo za lokalnu demonstraciju preko HTTP-a na localhost/privatnoj adresi; u produkciji kolaÄiÄ‡i moraju biti Secure.",
     });
   }
-});
+}).transform((env) => ({
+  ...env,
+  APP_URL: env.APP_URL ?? "http://localhost:3000",
+}));
 
 export type Env = z.infer<typeof schema>;
 

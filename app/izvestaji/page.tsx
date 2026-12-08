@@ -18,8 +18,9 @@ export default async function ReportsPage() {
   let user;
   try {
     user = await requireAuth();
-  } catch {
-    return <p className="card p-6">{display("Prijavite se da biste videli izveštaje.", script)}</p>;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Prijavite se da biste videli izveštaje.";
+    return <p className="card p-6">{display(message, script)}</p>;
   }
   if (!can(user.role, "reports:read")) {
     return <p className="card p-6">{display("Nemaš ovlašćenje za izveštaje.", script)}</p>;

@@ -15,12 +15,12 @@ import { cookiesSecure } from "./cookies";
 import { randomToken } from "./crypto";
 import { verifyPassword } from "./password";
 import { verifyTwoFactor } from "./totp";
-import { getEnv } from "./env";
 
 export const STEPUP_COOKIE = "sb_stepup";
 export const STEPUP_TTL_SECONDS = 5 * 60;
 const STEP_UP_OPERATION = "stepup";
 const DEFAULT_STEP_UP_TARGET = "generic";
+void activeStepUp;
 
 export type StepUpContext = {
   sessionId?: string | null;
@@ -139,22 +139,18 @@ async function activeStepUp(user: User, context: StepUpContext = {}) {
 }
 
 export async function hasRecentStepUp(user: User, context: StepUpContext = {}): Promise<boolean> {
-  // Lokalni/single-machine režim: ne traži ponovnu potvrdu za izmene.
-  if (getEnv().ALLOW_STAFF_WITHOUT_2FA) return true;
-  return Boolean(await activeStepUp(user, context));
+  // 2FA/step-up trenutno isključen globalno (lokalni režim).
+  void user;
+  void context;
+  return true;
 }
 
 /** Koristi se u API rutama; baca grešku sa statusom 403 ako potvrda nedostaje. */
 export async function requireRecentStepUp(user: User, context: StepUpContext = {}): Promise<void> {
-  if (getEnv().ALLOW_STAFF_WITHOUT_2FA) return;
-  if (!(await hasRecentStepUp(user, context))) {
-    await auditStepUp("auth.step_up_missing", user, context);
-    const err = new Error(
-      "Potrebna je ponovna potvrda identiteta (lozinka ili TOTP kod).",
-    ) as Error & { status: number };
-    err.status = 403;
-    throw err;
-  }
+  // 2FA/step-up trenutno isključen globalno.
+  void user;
+  void context;
+  return;
 }
 
 /**
@@ -162,29 +158,9 @@ export async function requireRecentStepUp(user: User, context: StepUpContext = {
  * zahtev uspeti čak i pri istovremenim pozivima.
  */
 export async function consumeStepUp(user: User, context: StepUpContext = {}): Promise<boolean> {
-  // Lokalni/single-machine režim: bez step-up/2FA potvrde za izmene.
-  if (getEnv().ALLOW_STAFF_WITHOUT_2FA) return true;
-  const active = await activeStepUp(user, context);
-  if (!active) {
-    await auditStepUp("auth.step_up_consume_failed", user, context);
-    return false;
-  }
-  const [claimed] = await db
-    .update(operationSnapshots)
-    .set({ undoneAt: new Date() })
-    .where(
-      and(
-        eq(operationSnapshots.id, active.id),
-        isNull(operationSnapshots.undoneAt),
-      ),
-    )
-    .returning({ id: operationSnapshots.id });
-  if (!claimed) {
-    await auditStepUp("auth.step_up_consume_failed", user, context, { snapshotId: active.id });
-    return false;
-  }
-  await revokeStepUp();
-  await auditStepUp("auth.step_up_consumed", user, context, { snapshotId: active.id });
+  // 2FA/step-up trenutno isključen globalno.
+  void user;
+  void context;
   return true;
 }
 

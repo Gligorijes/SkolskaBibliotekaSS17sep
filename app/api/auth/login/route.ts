@@ -8,7 +8,6 @@ import { createSession } from "@/lib/session";
 import { setAuthCookies } from "@/lib/cookies";
 import { hashIp } from "@/lib/crypto";
 import { trustedClientIp, untrustedClientKey } from "@/lib/client-ip";
-import { verifyTwoFactor } from "@/lib/totp";
 import { dbRateLimit, rateLimit } from "@/lib/rate-limit";
 import { getEnv } from "@/lib/env";
 import { logger } from "@/lib/logger";
@@ -42,7 +41,7 @@ export async function POST(req: Request) {
       return Response.json({ error: GENERIC_ERROR }, { status: 401 });
     }
 
-    const { email, password, totp } = parsed.data;
+    const { email, password } = parsed.data;
     const normalizedEmail = email.trim().toLowerCase();
     const [user] = await db.select().from(users).where(eq(users.email, normalizedEmail)).limit(1);
 
@@ -69,26 +68,17 @@ export async function POST(req: Request) {
     }
 
     const passwordOk = await verifyPassword(user.passwordHash, password);
-    const totpOk =
-      passwordOk && (!user.twoFactorEnabled || Boolean(totp && (await verifyTwoFactor(user, totp))));
-    const needsTwoFactor = passwordOk && user.twoFactorEnabled && !totp;
-    if (needsTwoFactor) {
-      return Response.json({ twoFactorRequired: true }, { status: 200 });
-    }
-
-    if (!totpOk) {
-      if (passwordOk && user.twoFactorEnabled && totp) {
-        const attempts = [{ key: `user:${user.id}`, success: false }];
-        if (ipHash) attempts.unshift({ key: `ip:${ipHash}`, success: false });
-        await db.insert(loginAttempts).values(attempts);
-        await db.insert(auditLogs).values({
-          actorId: user.id,
-          action: "auth.login_failed",
-          entityType: "user",
-          entityId: user.id,
-          ipHash,
-        });
-      }
+    if (!passwordOk) {
+      const attempts = [{ key: `user:${user.id}`, success: false }];
+      if (ipHash) attempts.unshift({ key: `ip:${ipHash}`, success: false });
+      await db.insert(loginAttempts).values(attempts);
+      await db.insert(auditLogs).values({
+        actorId: user.id,
+        action: "auth.login_failed",
+        entityType: "user",
+        entityId: user.id,
+        ipHash,
+      });
       return Response.json({ error: GENERIC_ERROR }, { status: 401 });
     }
 

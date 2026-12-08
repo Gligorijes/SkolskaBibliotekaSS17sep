@@ -48,7 +48,7 @@ export default async function PrivacyPage() {
 
       <section className="card p-5">
         <h2 className="mb-2 text-lg font-bold">{d("7. Bezbednost")}</h2>
-        <p>{d("Lozinke se čuvaju argon2id heševanjem; administratori i bibliotekari koriste dvofaktorsku prijavu; prenos je šifrovan TLS-om; pristup se evidentira u audit logu. Podaci se redovno backupuju.")}</p>
+        <p>{d("Lozinke se čuvaju argon2id heševanjem; prenos je šifrovan TLS-om; pristup se evidentira u audit logu. Podaci se redovno backupuju. (Dvofaktorska prijava postoji u kodu, ali je trenutno isključena u lokalnom režimu.)")}</p>
       </section>
     </article>
   );

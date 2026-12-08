@@ -172,7 +172,6 @@ export default async function ProfilePage() {
         <h2 className="section-title">{display("Bezbednost i podaci", script)}</h2>
         <div className="mt-4 flex flex-wrap gap-2">
           <Link href="/promena-lozinke"><Button variant="outline" size="sm">{display("Promeni lozinku", script)}</Button></Link>
-          <Link href="/dvofaktorska"><Button variant="outline" size="sm">{display("Dvofaktorska autentikacija", script)}</Button></Link>
           <Link href="/moji-podaci"><Button variant="outline" size="sm">{display("Moji podaci", script)}</Button></Link>
           <Link href="/zahtevi"><Button variant="outline" size="sm">{display("Zahtevi za podatke", script)}</Button></Link>
         </div>

@@ -7,7 +7,6 @@ import { changePasswordSchema } from "@/lib/validation";
 import { verifyPassword, hashPassword } from "@/lib/password";
 import { revokeAllUserSessions } from "@/lib/session";
 import { clientIpHash } from "@/lib/client-ip";
-import { verifyTwoFactor } from "@/lib/totp";
 import { apiError } from "@/lib/api";
 import { rateLimit, rateLimitResponse } from "@/lib/rate-limit";
 
@@ -31,15 +30,7 @@ export async function POST(req: Request) {
     if (await verifyPassword(user.passwordHash, parsed.data.newPassword)) {
       return Response.json({ error: "Nova lozinka mora se razlikovati od trenutne." }, { status: 400 });
     }
-    // Promena lozinke je osetljiva radnja: uz 2FA je obavezan sveži TOTP/rezervni kod.
-    if (user.twoFactorEnabled) {
-      if (!parsed.data.totp || !(await verifyTwoFactor(user, parsed.data.totp))) {
-        return Response.json(
-          { error: "Unesite važeći TOTP kod ili rezervni kod." },
-          { status: 401 },
-        );
-      }
-    }
+    // 2FA trenutno isključena: promena lozinke ide samo uz trenutnu lozinku.
 
     const hash = await hashPassword(parsed.data.newPassword);
     await db

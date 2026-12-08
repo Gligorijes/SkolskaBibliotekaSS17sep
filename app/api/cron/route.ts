@@ -2,14 +2,13 @@
  * Cron endpoint za zakazane poslove.
  * Zaštićen je tajnim Bearer tokenom (CRON_SECRET) – nikad ne sme biti javno dostupan.
  *
- * Primer (crontab): svakih 15 minuta, plus dnevno u 2h za retenciju.
- *   curl -fsS -H "Authorization: Bearer $CRON_SECRET" https://domen/api/cron
- *   curl -fsS -H "Authorization: Bearer $CRON_SECRET" "https://domen/api/cron?retentionDays=365"
+ * Primer (crontab): česti poslovi svakih 15 min, dnevni (retencija) u 03:00.
+ *   curl -fsS -H "Authorization: Bearer $CRON_SECRET" "https://domen/api/cron?job=frequent"
+ *   curl -fsS -H "Authorization: Bearer $CRON_SECRET" "https://domen/api/cron?job=daily"
  */
 import { timingSafeEqual } from "node:crypto";
 import { getEnv } from "@/lib/env";
-import { runAllJobs } from "@/services/jobs";
-import { retentionDaysSchema } from "@/services/settings";
+import { runFrequentJobs, runDailyJobs, runAllJobs } from "@/services/jobs";
 import { apiError } from "@/lib/api";
 
 export const runtime = "nodejs";
@@ -32,17 +31,17 @@ export async function GET(req: Request) {
       return Response.json({ error: "Neovlašćen pristup." }, { status: 401 });
     }
     const url = new URL(req.url);
-    const retentionParam = url.searchParams.get("retentionDays");
-    let options: { retentionDays: number } | undefined;
-    if (retentionParam !== null) {
-      const parsed = retentionDaysSchema.safeParse(Number(retentionParam));
-      if (!parsed.success) {
-        return Response.json({ error: "Neispravan rok čuvanja." }, { status: 400 });
-      }
-      options = { retentionDays: parsed.data };
+    const job = (url.searchParams.get("job") ?? "all").toLowerCase();
+    if (job !== "frequent" && job !== "daily" && job !== "all") {
+      return Response.json({ error: "Neispravan job parametar (frequent|daily|all)." }, { status: 400 });
     }
-    const results = await runAllJobs(options);
-    return Response.json({ ok: true, results, ranAt: new Date().toISOString() });
+    const results =
+      job === "frequent"
+        ? await runFrequentJobs()
+        : job === "daily"
+          ? await runDailyJobs()
+          : await runAllJobs();
+    return Response.json({ ok: true, job, results, ranAt: new Date().toISOString() });
   } catch (error) {
     return apiError(error);
   }

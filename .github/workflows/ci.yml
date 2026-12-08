@@ -64,7 +64,7 @@ jobs:
       - name: Provera spremnosti izdanja
         run: |
           test -f SECURITY.md
-          node -e "const p=require('./package.json'); if(!/^\d+\.\d+\.\d+$/.test(p.version)) throw new Error('Neispravna verzija: '+p.version)"
+          node -e "const fs=require('fs'); const p=require('./package.json'); const c=fs.readFileSync('CHANGELOG.md','utf8').replace(/^\uFEFF/,''); const m=c.match(/^##\s+(\d+\.\d+\.\d+)\b/m); if(!/^\d+\.\d+\.\d+$/.test(p.version)) throw new Error('Neispravna verzija: '+p.version); if(!m) throw new Error('CHANGELOG.md nema izdanje (## X.Y.Z)'); if(m[1]!==p.version) throw new Error('Verzija package.json ('+p.version+') != prvi CHANGELOG unos ('+m[1]+')');"
           if grep -R -n -E '\[popuniti\]|\[ime, funkcija|Dokument je nacrt' README.md app/politika-privatnosti docs/dpia.md docs/evidencija-obrade.md; then
             echo "Otkriveni su nepopunjeni placeholderi u objavljenim dokumentima." >&2
             exit 1

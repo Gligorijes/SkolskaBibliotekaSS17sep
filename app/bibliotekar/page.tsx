@@ -19,11 +19,17 @@ export default async function LibrarianPage() {
   let user;
   try {
     user = await requireAuth();
-  } catch {
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Prijavite se odgovarajućim nalogom.";
     return (
       <section className="card p-6">
-        <h1 className="page-title">{display("Pristup je dozvoljen bibliotekaru i administratoru.", script)}</h1>
-        <p className="mt-3 text-sm text-navy-600 dark:text-navy-300">{display("Prijavite se odgovarajućim nalogom.", script)}</p>
+        <h1 className="page-title">{display("Pristup bibliotečkom panelu", script)}</h1>
+        <p className="mt-3 text-sm text-navy-600 dark:text-navy-300">{display(message, script)}</p>
+        {message.includes("/dvofaktorska") ? (
+          <a className="link-brand mt-3 inline-block text-sm" href="/dvofaktorska">
+            {display("Otvori podešavanje 2FA", script)}
+          </a>
+        ) : null}
       </section>
     );
   }
@@ -218,10 +224,7 @@ export default async function LibrarianPage() {
       <section className="card p-4 text-sm">
         <h2 className="font-semibold text-navy-900 dark:text-navy-100">{display("Bezbednost (lokalni režim)", script)}</h2>
         <p className="mt-1 text-navy-600 dark:text-navy-300">
-          {display("Podrazumevano: single-machine režim (ALLOW_STAFF_WITHOUT_2FA=true) — 2FA nije obavezna. Za javni/online režim postavi ALLOW_STAFF_WITHOUT_2FA=false i uključi 2FA na /dvofaktorska.", script)}
-        </p>
-        <p className="mt-1 text-navy-600 dark:text-navy-300">
-          {display("Oporavak zaključanog naloga (kad je 2FA obavezna): ALLOW_STAFF_WITHOUT_2FA=1 u .env.local (samo lokalno), restart app, prijava, uključi 2FA na /dvofaktorska, vrati na 0 i restart. Enforcement: lib/auth.ts requireAuth.", script)}
+          {display("2FA je trenutno isključena (nema nikakve veze sa prijavom ni izmenama). Kod za 2FA postoji u aplikaciji, ali je deaktiviran.", script)}
         </p>
       </section>
     </div>

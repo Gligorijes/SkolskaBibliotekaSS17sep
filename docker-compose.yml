@@ -111,16 +111,23 @@ services:
       - -c
       - |
         while true; do
-          if curl -fsS -H "Authorization: Bearer $$CRON_SECRET" "$$APP_URL/api/cron"; then
+          if curl -fsS -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/cron?job=frequent"; then
             date -u +%Y-%m-%dT%H:%M:%SZ > /state/cron.ok
           else
-            echo "✗ Cron job nije uspeo" >&2
-            if [ -n "$$ALERT_WEBHOOK_URL" ]; then
-              curl -fsS -m 10 -H 'Content-Type: application/json' -d '{"text":"Cron job biblioteke nije uspeo"}' "$$ALERT_WEBHOOK_URL" >/dev/null 2>&1 || true
+            echo "✗ Cron job (frequent) nije uspeo" >&2
+            if [ -n "$ALERT_WEBHOOK_URL" ]; then
+              curl -fsS -m 10 -H 'Content-Type: application/json' -d '{"text":"Cron job (frequent) biblioteke nije uspeo"}' "$ALERT_WEBHOOK_URL" >/dev/null 2>&1 || true
             fi
           fi
-          if [ "$$(date +%H)" = "03" ]; then
-            curl -fsS -H "Authorization: Bearer $$CRON_SECRET" "$$APP_URL/api/cron?retentionDays=365" && date -u +%Y-%m-%dT%H:%M:%SZ > /state/cron.ok
+          if [ "$(date +%H)" = "03" ]; then
+            if curl -fsS -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/cron?job=daily"; then
+              date -u +%Y-%m-%dT%H:%M:%SZ > /state/cron.ok
+            else
+              echo "✗ Cron job (daily) nije uspeo" >&2
+              if [ -n "$ALERT_WEBHOOK_URL" ]; then
+                curl -fsS -m 10 -H 'Content-Type: application/json' -d '{"text":"Cron job (daily) biblioteke nije uspeo"}' "$ALERT_WEBHOOK_URL" >/dev/null 2>&1 || true
+              fi
+            fi
             sleep 3600
           else
             sleep 900

@@ -100,7 +100,6 @@ export function ChangePasswordForm({ script }: { script: Script }) {
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [confirm, setConfirm] = useState("");
-  const [totp, setTotp] = useState("");
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
@@ -120,7 +119,6 @@ export function ChangePasswordForm({ script }: { script: Script }) {
         body: JSON.stringify({
           currentPassword: current,
           newPassword: next,
-          ...(totp.trim() ? { totp: totp.trim() } : {}),
         }),
       });
       const data = await res.json();
@@ -146,9 +144,6 @@ export function ChangePasswordForm({ script }: { script: Script }) {
       <Input id="confirm" type="password" autoComplete="new-password" required value={confirm}
         aria-invalid={!!error} aria-describedby={error ? "confirm-error" : undefined}
         onChange={(e) => setConfirm(e.target.value)} />
-      <Label htmlFor="change-totp">{display("TOTP kod (obavezan ako je 2FA uključena)", script)}</Label>
-      <Input id="change-totp" inputMode="numeric" autoComplete="one-time-code" value={totp}
-        onChange={(e) => setTotp(e.target.value)} />
       {error && <p id="confirm-error" role="alert" className="status-error">{error}</p>}
       {message && <p role="status" className="status-ok">{message}</p>}
       <Button type="submit" className="w-full" disabled={loading}>

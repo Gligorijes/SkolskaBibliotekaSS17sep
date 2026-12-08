@@ -9,7 +9,6 @@ import { getAccessToken } from "./cookies";
 import { verifyAccessToken } from "./jwt";
 import { isSessionActive } from "./session";
 import { can, requirePermission, type Permission } from "./rbac";
-import { getEnv } from "./env";
 
 export class AuthError extends Error {
   status: number;
@@ -58,22 +57,7 @@ export async function requireAuth(options: AuthGuardOptions = {}): Promise<User>
   if (user.mustChangePassword && !options.allowWithoutPasswordChange) {
     throw new AuthError("Pre korišćenja naloga morate promeniti privremenu lozinku.", 423);
   }
-  // 2FA je obavezna za bibliotekare/administratore kada je uključen strogi režim.
-  // Single-machine/lokalni režim (podrazumevano): ALLOW_STAFF_WITHOUT_2FA=true -> dozvoljeno bez 2FA.
-  // Javni/online režim: ALLOW_STAFF_WITHOUT_2FA=false -> osoblje mora imati 2FA.
-  const env = getEnv();
-  const privileged = user.role === "librarian" || user.role === "admin";
-  if (
-    privileged &&
-    !user.twoFactorEnabled &&
-    !options.allowWithoutTwoFactor &&
-    !env.ALLOW_STAFF_WITHOUT_2FA
-  ) {
-    throw new AuthError(
-      "Pre rada morate uključiti dvofaktorsku autentikaciju na stranici /dvofaktorska.",
-      403,
-    );
-  }
+  // 2FA je trenutno potpuno isključena (lokalni režim). Kod/šema ostaju, ali nema enforcement-a.
   if (!options.allowWhenLocked && (await isSystemLocked())) {
     throw new AuthError("Sistem je privremeno zaključan. Pokušaj ponovo kasnije.", 503);
   }

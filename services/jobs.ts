@@ -370,29 +370,42 @@ export async function pruneAuditLogs(now = new Date()): Promise<JobResult> {
   return { job: "audit_prune", processed: deleted.length };
 }
 
-/** Svi jobovi u jednom pozivu (cron svakih 15 minuta / dnevno za retenciju). */
-export async function runAllJobs(options: { retentionDays?: number } = {}, database: Database = db): Promise<JobResult[]> {
+/** Česti poslovi (svakih 15 min): podsetnici, istek rezervacija, red mejlova. */
+export async function runFrequentJobs(now = new Date(), database: Database = db): Promise<JobResult[]> {
   const results: JobResult[] = [];
-  results.push(await runLoanReminders(new Date(), database));
-  results.push(await runGraduateReminders(new Date(), database));
-  results.push(await expireReservations(new Date(), database));
-  results.push(await archiveGraduates());
+  results.push(await runLoanReminders(now, database));
+  results.push(await runGraduateReminders(now, database));
+  results.push(await expireReservations(now, database));
   const email = await processEmailQueue(20, database);
   results.push({
     job: "email_queue",
     processed: email.sent,
     deadLetters: email.deadLetters,
     detail: email.deadLetters > 0
-      ? `${email.deadLetters} poruka je u dead-letter stanju posle 5 pokuÅ¡aja.`
-      : "Red mejlova je obraÄ‘en.",
+      ? `${email.deadLetters} poruka je u dead-letter stanju posle 5 pokušaja.`
+      : "Red mejlova je obrađen.",
   });
+  return results;
+}
+
+/** Dnevni poslovi (retencija/čišćenje): arhiviranje, anonimizacija, audit prune itd. */
+export async function runDailyJobs(now = new Date(), database: Database = db): Promise<JobResult[]> {
+  const results: JobResult[] = [];
+  results.push(await archiveGraduates());
   const prunedEmails = await pruneEmailQueue(database);
   results.push({ job: "email_prune", processed: prunedEmails, detail: "Stari mejlovi su obrisani." });
-  results.push(await pruneExpiredRecords(new Date(), database));
-  results.push(await pruneReservations(new Date(), database));
+  results.push(await pruneExpiredRecords(now, database));
+  results.push(await pruneReservations(now, database));
   results.push(await pruneAuditLogs());
-  results.push(await anonymizeExpiredUsers(options.retentionDays, new Date(), database));
+  results.push(await anonymizeExpiredUsers(undefined, now, database));
   return results;
+}
+
+/** Svi poslovi (ručno/kompatibilno). */
+export async function runAllJobs(options: { retentionDays?: number } = {}, database: Database = db): Promise<JobResult[]> {
+  void options; // zadržano radi kompatibilnosti; dnevni poslovi koriste podešavanje iz admin panela.
+  const now = new Date();
+  return [...(await runFrequentJobs(now, database)), ...(await runDailyJobs(now, database))];
 }
 
 

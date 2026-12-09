@@ -1,3 +1,16 @@
+## 1.0.9 — 2026-12-09
+
+UX poboljsanja (bibliotekar/admin fokus):
+
+- EmptyState komponenta: dodata variant prop (primary/outline/accent), plus ikonica za primary akcije, min sirina dugmeta 160px. Primenjeno na pocetnu i katalog.
+- Stat kartice (.stat-card, .stat-label, .stat-value) sa zero-state: prikazuje "—" + "Нема података" umesto "0", opacity-50 na ikoni. Primenjeno na /bibliotekar, /admin, /izvestaji.
+- Site Header: zamenjeni dva dugmica ("Panel" + "Knjige") sa jednim izrazitim "Panel bibliotekara" sa ikonom i punim labelom. Ociscen profil link (avatar + ime). Uklonjeni neiskorisceni importi.
+- ActionTabs: bolji active/inactive stilovi (brand boje, zaobljeni uglovi, transition).
+- Badge varijante: dodate .badge-success, .badge-danger, .badge-warning, .badge-info u globals.css.
+- Dodate .page-subtitle i a.stat-card hover/focus stilovi.
+- Svi testovi (92), typecheck, lint, build prolaze.
+
+
 # Istorija izmena
 
 ## 1.0.8 — 2026-12-08

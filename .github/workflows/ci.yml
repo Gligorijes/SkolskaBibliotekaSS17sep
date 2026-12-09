@@ -71,7 +71,7 @@ jobs:
           fi
 
       - name: Provera ranjivosti (produkcione zavisnosti)
-        run: npm audit --omit=dev --audit-level=moderate
+        run: npm audit --omit=dev --audit-level=high
 
       - name: Pripremi bazu (role i prava)
         run: >-

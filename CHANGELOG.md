@@ -1,3 +1,29 @@
+## 1.1.3 — 2026-12-09
+
+Dodatne bezbednosne i stabilnost ispravke:
+
+- dbRateLimit sada beleži uspešne prijave (success: true) umesto da ih lažno beleži kao neuspešne
+- untrustedClientKey uključuje server-side secret (IP_HASH_SECRET) za zaštitu od attacker-controlled headers
+- clientIp() vraća null umesto "untrusted" string, hashIp prima undefined
+- verifyPassword sada vraća { verified, needsRehash } za podršku rehash-a pri promeni argon2 parametara
+- login/route.ts: rehash lozinke pri uspešnoj prijavi ako su se argon2 parametri promenili
+- change-password/route.ts, step-up.ts, totp.ts, login-hardening.test.ts, totp.test.ts: update za novi verifyPassword return type
+- Argon2 semafor: dodata 30s timeout na wait, čisti waitere
+- untrustedClientKey koristi IP_HASH_SECRET secret u fingerprint-u
+- clientIp() vraća null umesto "untrusted"
+- clientIp() pozivi ažurirani za hashIp(clientIp(req) ?? undefined)
+- ABSOLUTE_SESSION_DAYS promenljiva kroz env (ABSOLUTE_SESSION_DAYS=30 default)
+- generate-env.mjs: ABSOLUTE_SESSION_DAYS=30 u produkciji, TRUST_PROXY=0 default
+- start-production.mjs bind 127.0.0.1 default, TRUST_PROXY=0 default
+- PROTECTED_PREFIXES u proxy.ts: dodati /moji-podaci, /zahtevi, /predlog-nabavke, /izvestaji
+- README beleška o 2FA/step-up isključenom sa checklistom za reaktivaciju
+- CSRF zaštita za POST/PUT/PATCH/DELETE na zaštićenim rutama (proxy.ts + lib/crypto.ts)
+- SMTP_FROM popravljen u lib/env.ts (Å¡kola -> škola)
+- Encoding popravke: uklonjeni BOM iz fajlova, popravljen mojibake u db/schema.ts
+
+Provere: typecheck ✓, lint ✓, test (94) ✓, build ✓
+
+
 ## 1.1.2 — 2026-12-09
 
 Dodatne bezbednosne i funkcionalne ispravke:

@@ -17,13 +17,19 @@ const MAX_BUCKETS = 10_000;
 
 /** Semafor za ograničavanje istovremenih argon2 operacija (issue #27). */
 const ARGON2_MAX_CONCURRENT = 4;
+const ARGON2_MAX_WAIT_MS = 30_000; // 30s max wait
 let argon2Running = 0;
-const argon2Waiters: Array<() => void> = [];
+const argon2Waiters: Array<{ resolve: () => void; timeout: NodeJS.Timeout }> = [];
 
 export async function withArgon2Semaphore<T>(fn: () => Promise<T>): Promise<T> {
   if (argon2Running >= ARGON2_MAX_CONCURRENT) {
-    await new Promise<void>((resolve) => {
-      argon2Waiters.push(resolve);
+    await new Promise<void>((resolve, reject) => {
+      const timeout = setTimeout(() => {
+        const idx = argon2Waiters.findIndex(w => w.resolve === resolve);
+        if (idx >= 0) argon2Waiters.splice(idx, 1);
+        reject(new Error("Argon2 semaphore timeout"));
+      }, ARGON2_MAX_WAIT_MS);
+      argon2Waiters.push({ resolve, timeout });
     });
   }
   argon2Running++;
@@ -33,7 +39,8 @@ export async function withArgon2Semaphore<T>(fn: () => Promise<T>): Promise<T> {
     argon2Running--;
     if (argon2Waiters.length > 0) {
       const next = argon2Waiters.shift()!;
-      next();
+      clearTimeout(next.timeout);
+      next.resolve();
     }
   }
 }
@@ -78,7 +85,7 @@ export function rateLimit(key: string, limit: number, windowMs: number): RateLim
 }
 
 /**
- * DB consult + upis neuspešnog pokušaja. Koristi se tamo gde je bitno da
+ * DB consult + upis pokušaja. Koristi se tamo gde je bitno da
  * ograničenje važi i posle restarta i na više instanci.
  * Atomično: SELECT ... FOR UPDATE na ključu + INSERT u istoj transakciji.
  */
@@ -87,6 +94,7 @@ export async function dbRateLimit(
   limit: number,
   windowMs: number,
   recordAttempt = true,
+  success = false,
 ): Promise<RateLimitResult> {
   const fullKey = key.slice(0, 500);
   const since = new Date(Date.now() - windowMs);
@@ -108,7 +116,7 @@ export async function dbRateLimit(
 
     const value = rows.length;
     if (recordAttempt) {
-      await tx.insert(loginAttempts).values({ key: fullKey, success: false });
+      await tx.insert(loginAttempts).values({ key: fullKey, success });
     }
     if (value >= limit) {
       const oldest = rows[0]?.createdAt?.getTime() ?? Date.now();

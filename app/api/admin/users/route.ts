@@ -52,7 +52,7 @@ export async function GET() {
 export async function POST(req: Request) {
   try {
     const user = await requireUserWithPermission("users:write");
-    const ipHash = hashIp(clientIp(req));
+    const ipHash = hashIp(clientIp(req) ?? undefined);
     const blocked = stepUpResponse(await consumeStepUp(user, {
       operation: "user.create",
       ipHash,

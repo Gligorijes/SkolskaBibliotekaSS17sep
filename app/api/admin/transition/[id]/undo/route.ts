@@ -14,7 +14,7 @@ export async function POST(
 ) {
   try {
     const user = await requireUserWithPermission("year:manage");
-    const ipHash = hashIp(clientIp(req));
+    const ipHash = hashIp(clientIp(req) ?? undefined);
     const blocked = stepUpResponse(await consumeStepUp(user, {
       operation: "year_transition.undo",
       ipHash,

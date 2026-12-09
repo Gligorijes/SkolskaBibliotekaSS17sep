@@ -41,7 +41,9 @@ export async function verifyStepUpCredential(
   if (user.twoFactorEnabled) {
     return totp ? verifyTwoFactor(user, totp) : false;
   }
-  return Boolean(password && user.passwordHash && (await verifyPassword(user.passwordHash, password)));
+  if (!user.passwordHash || !password) return false;
+  const { verified } = await verifyPassword(user.passwordHash, password);
+  return verified;
 }
 
 function normalizeOperation(operation?: string | null): string {

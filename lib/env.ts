@@ -57,6 +57,9 @@ const schema = z.object({
 
   // ZaÅ¡tita cron endpointa (Bearer token)
   CRON_SECRET: z.string().default(""),
+
+  // Apsolutni maksimalan vek sesije u danima (default 30)
+  ABSOLUTE_SESSION_DAYS: z.coerce.number().int().positive().default(30),
 }).superRefine((env, ctx) => {
   const isLocalHost = (host: string) =>
     host === "localhost" ||

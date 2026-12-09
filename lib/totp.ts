@@ -90,7 +90,8 @@ export async function verifyTwoFactor(user: User, code: string): Promise<boolean
         ),
       );
     for (const row of rows) {
-      if (!(await verifyPassword(row.codeHash, code))) continue;
+      const { verified } = await verifyPassword(row.codeHash, code);
+      if (!verified) continue;
       const [claimed] = await db
         .update(twoFactorBackupCodes)
         .set({ usedAt: new Date() })

@@ -55,7 +55,7 @@ export async function POST(req: Request) {
       return Response.json({ error: "Nepoznat ključ podešavanja." }, { status: 400 });
     }
 
-    const ipHash = hashIp(clientIp(req));
+    const ipHash = hashIp(clientIp(req) ?? undefined);
     const blocked = stepUpResponse(await consumeStepUp(user, {
       operation: "settings.update",
       ipHash,

@@ -78,7 +78,7 @@ export async function POST(req: Request) {
       return Response.json(await analyzeUserImport(buffer, file.name));
     }
     if (mode === "commit") {
-      const ipHash = hashIp(clientIp(req));
+      const ipHash = hashIp(clientIp(req) ?? undefined);
       const blocked = stepUpResponse(await consumeStepUp(user, {
         operation: "users.import",
         ipHash,

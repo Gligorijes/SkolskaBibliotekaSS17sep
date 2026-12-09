@@ -3,7 +3,7 @@ import { eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { users, loginAttempts, auditLogs } from "@/db/schema";
 import { loginSchema } from "@/lib/validation";
-import { verifyPassword, dummyHash } from "@/lib/password";
+import { verifyPassword, dummyHash, hashPassword } from "@/lib/password";
 import { createSession } from "@/lib/session";
 import { setAuthCookies } from "@/lib/cookies";
 import { hashIp, tokenHash } from "@/lib/crypto";
@@ -51,7 +51,7 @@ export async function POST(req: Request) {
 
     // Uvek jedan argon2 verify (dummy hash kad nalog ne postoji) da se ne otkriva postojanje.
     const hash = user?.passwordHash ?? (await dummyHash());
-    const passwordOk = await verifyPassword(hash, password);
+    const { verified: passwordOk, needsRehash } = await verifyPassword(hash, password);
     const ok = Boolean(user && user.isActive && user.passwordHash && passwordOk);
 
     if (!ok) {
@@ -106,10 +106,11 @@ export async function POST(req: Request) {
     if (!pairLimited.ok) return tooMany(pairLimited.retryAfter);
 
     // DB rate limiti posle uspešne verifikacije lozinke (da ne blokiraju tuđe naloge)
-    const dbEmailLimited = await dbRateLimit(`login:email:${emailKey}`, 100, windowMs);
+    // success: true jer je lozinka tačna - ne beležimo kao neuspeh
+    const dbEmailLimited = await dbRateLimit(`login:email:${emailKey}`, 100, windowMs, true, true);
     if (!dbEmailLimited.ok) return tooMany(dbEmailLimited.retryAfter);
     const dbPairLimited = ipHash
-      ? await dbRateLimit(`login:pair:${emailKey}:${ipHash}`, 10, windowMs)
+      ? await dbRateLimit(`login:pair:${emailKey}:${ipHash}`, 10, windowMs, true, true)
       : { ok: true, retryAfter: 0 };
     if (!dbPairLimited.ok) return tooMany(dbPairLimited.retryAfter);
 
@@ -126,6 +127,10 @@ export async function POST(req: Request) {
         entityId: s.sessionId,
         ipHash,
       });
+      // Rehash password if needed (argon2 params changed)
+      if (needsRehash) {
+        await tx.update(users).set({ passwordHash: await hashPassword(password) }).where(eq(users.id, user!.id));
+      }
       return s;
     });
 

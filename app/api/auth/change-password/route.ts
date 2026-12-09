@@ -26,10 +26,16 @@ export async function POST(req: Request) {
     if (!parsed.success) {
       return Response.json({ error: "Proveri unete podatke (minimum 10 znaka, slovo i broj)." }, { status: 400 });
     }
-    if (!user.passwordHash || !(await verifyPassword(user.passwordHash, parsed.data.currentPassword))) {
+    if (!user.passwordHash) {
+      return Response.json({ error: "Nalog nema postavljenu lozinku." }, { status: 400 });
+    }
+    const { verified: currentPasswordOk } = await verifyPassword(user.passwordHash, parsed.data.currentPassword);
+    if (!currentPasswordOk) {
       return Response.json({ error: "Trenutna lozinka nije ispravna." }, { status: 400 });
     }
-    if (await verifyPassword(user.passwordHash, parsed.data.newPassword)) {
+    // Check if new password is different from current
+    const { verified: newPasswordSame } = await verifyPassword(user.passwordHash, parsed.data.newPassword);
+    if (newPasswordSame) {
       return Response.json({ error: "Nova lozinka mora se razlikovati od trenutne." }, { status: 400 });
     }
     // 2FA trenutno isključena: promena lozinke ide samo uz trenutnu lozinku.

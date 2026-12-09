@@ -14,6 +14,10 @@ describe("dummyHash / timing-safe login helpers", () => {
     const h = await dummyHash();
     expect(typeof h).toBe("string");
     expect(h.startsWith("$argon2")).toBe(true);
+  });
+
+  it("dummyHash je determinističko (keširano)", async () => {
+    const h = await dummyHash();
     // isti promise (keširan)
     const h2 = await dummyHash();
     expect(h2).toBe(h);
@@ -21,13 +25,19 @@ describe("dummyHash / timing-safe login helpers", () => {
 
   it("verifyPassword odbija pogrešnu lozinku protiv dummy hash-a", async () => {
     const h = await dummyHash();
-    const ok = await verifyPassword(h, "pogresna-lozinka-123");
-    expect(ok).toBe(false);
+    const { verified } = await verifyPassword(h, "pogresna-lozinka-123");
+    expect(verified).toBe(false);
   });
 
   it("verifyPassword prihvata tačnu lozinku", async () => {
     const h = await hashPassword("TACNAlozinka123");
-    const ok = await verifyPassword(h, "TACNAlozinka123");
-    expect(ok).toBe(true);
+    const { verified } = await verifyPassword(h, "TACNAlozinka123");
+    expect(verified).toBe(true);
+  });
+
+  it("verifyPassword odbija netačnu lozinku", async () => {
+    const h = await hashPassword("TACNAlozinka123");
+    const { verified } = await verifyPassword(h, "pogresna-lozinka-123");
+    expect(verified).toBe(false);
   });
 });

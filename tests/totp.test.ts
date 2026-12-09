@@ -106,7 +106,7 @@ vi.mock("@/lib/crypto", () => ({
 }));
 
 vi.mock("@/lib/password", () => ({
-  verifyPassword: vi.fn(async (hash: string, code: string) => hash === `hash:${code}`),
+  verifyPassword: vi.fn(async (hash: string, code: string) => ({ verified: hash === `hash:${code}`, needsRehash: false })),
 }));
 
 vi.mock("otplib", () => ({

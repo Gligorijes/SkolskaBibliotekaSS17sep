@@ -100,7 +100,7 @@ export async function PATCH(req: Request) {
       }
     }
 
-    const ipHash = hashIp(clientIp(req));
+    const ipHash = hashIp(clientIp(req) ?? undefined);
     await db.transaction(async (tx) => {
       if (decision === "approved") {
         await tx

@@ -20,7 +20,7 @@ type Ctx = { params: Promise<{ id: string }> };
 export async function DELETE(req: Request, { params }: Ctx) {
   try {
     const user = await requireUserWithPermission("catalog:write");
-    const ipHash = hashIp(clientIp(req));
+    const ipHash = hashIp(clientIp(req) ?? undefined);
     const blocked = stepUpResponse(await consumeStepUp(user, {
       operation: "book.purge",
       ipHash,

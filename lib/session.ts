@@ -17,7 +17,10 @@ export interface TokenPair {
   expiresAt: Date;
 }
 
-const ABSOLUTE_SESSION_DAYS = 30;
+// From env: ABSOLUTE_SESSION_DAYS (default 30)
+function absoluteSessionDays(): number {
+  return getEnv().ABSOLUTE_SESSION_DAYS ?? 30;
+}
 
 function refreshTtl(): Date {
   const days = getEnv().REFRESH_TOKEN_TTL_DAYS;
@@ -25,7 +28,7 @@ function refreshTtl(): Date {
 }
 
 function familyAbsoluteDeadline(familyCreatedAt: Date): Date {
-  return new Date(familyCreatedAt.getTime() + ABSOLUTE_SESSION_DAYS * 24 * 60 * 60 * 1000);
+  return new Date(familyCreatedAt.getTime() + absoluteSessionDays() * 24 * 60 * 60 * 1000);
 }
 
 function capToAbsoluteDeadline(expiresAt: Date, familyCreatedAt: Date): Date {

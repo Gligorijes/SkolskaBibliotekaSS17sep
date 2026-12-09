@@ -50,7 +50,7 @@ export async function POST(req: Request) {
     }
 
     if (mode === "commit") {
-      const ipHash = hashIp(clientIp(req));
+      const ipHash = hashIp(clientIp(req) ?? undefined);
       const blocked = stepUpResponse(await consumeStepUp(user, {
         operation: "books.import",
         ipHash,

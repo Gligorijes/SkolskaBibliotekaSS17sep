@@ -33,7 +33,7 @@ export async function POST(req: Request) {
         { status: 409 },
       );
     }
-    const ipHash = hashIp(clientIp(req));
+    const ipHash = hashIp(clientIp(req) ?? undefined);
     const blocked = stepUpResponse(await consumeStepUp(user, {
       operation: "fond.purge_all",
       ipHash,

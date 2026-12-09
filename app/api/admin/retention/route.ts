@@ -88,7 +88,7 @@ const schema = z.object({
 export async function POST(req: Request) {
   try {
     const user = await requireUserWithPermission("settings:write");
-    const ipHash = hashIp(clientIp(req));
+    const ipHash = hashIp(clientIp(req) ?? undefined);
     const blocked = stepUpResponse(await consumeStepUp(user, {
       operation: "retention.run",
       ipHash,

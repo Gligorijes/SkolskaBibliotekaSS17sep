@@ -32,6 +32,7 @@ JWT_ISSUER=skolska-biblioteka-ss17sep
 JWT_AUDIENCE=sb-app
 ACCESS_TOKEN_TTL_SECONDS=900
 REFRESH_TOKEN_TTL_DAYS=30
+ABSOLUTE_SESSION_DAYS=30
 
 FIELD_ENCRYPTION_KEY=${randomBytes(32).toString("base64")}
 IP_HASH_SECRET=${randomBytes(32).toString("base64url")}

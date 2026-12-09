@@ -122,6 +122,34 @@
   .badge-neutral {
     @apply bg-navy-100 text-navy-600 dark:bg-navy-800 dark:text-navy-300;
   }
+
+
+  .badge-success {
+    @apply bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300;
+  }
+  .badge-danger {
+    @apply bg-red-50 text-red-700 dark:bg-red-500/15 dark:text-red-300;
+  }
+  .badge-warning {
+    @apply bg-gold-50 text-gold-700 dark:bg-gold-500/15 dark:text-gold-300;
+  }
+  .badge-info {
+    @apply bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300;
+  }
+
+  .stat-card {
+    @apply card p-4 sm:p-5;
+  }
+  .stat-label {
+    @apply text-[11px] font-semibold uppercase tracking-[0.12em] text-navy-500 dark:text-navy-400;
+  }
+  .stat-value {
+    @apply mt-1 font-display text-2xl font-bold leading-none tabular-nums text-navy-900 dark:text-navy-50;
+  }
+
+a.stat-card {
+  @apply no-underline transition-transform duration-150 hover:-translate-y-0.5 hover:shadow-soft;
+}
   /* Jedinstvene status poruke kroz ceo sistem */
   .status-ok {
     @apply rounded-lg border border-emerald-200/70 bg-emerald-50 p-3 text-sm text-emerald-800 dark:border-emerald-500/20 dark:bg-emerald-950/50 dark:text-emerald-200;
@@ -140,6 +168,9 @@
   }
   .section-intro {
     @apply mt-1 max-w-2xl text-sm leading-relaxed text-navy-500 dark:text-navy-400;
+  }
+  .page-subtitle {
+    @apply mt-2 max-w-2xl text-sm leading-relaxed text-navy-500 dark:text-navy-400;
   }
   .link-brand {
     @apply font-medium text-brand-700 underline-offset-4 hover:underline dark:text-brand-300;

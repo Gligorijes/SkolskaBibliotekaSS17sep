@@ -138,6 +138,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
             }
             actionHref={staff ? "/bibliotekar/knjige" : undefined}
             actionLabel={staff ? display("Dodaj knjigu", script) : undefined}
+            variant={staff ? "primary" : "outline"}
           />
         ) : (
           <EmptyState
@@ -145,6 +146,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
             description={display("Probaj kraći upit, drugu kategoriju ili obriši filtere.", script)}
             actionHref="/katalog"
             actionLabel={display("Obriši sve filtere", script)}
+            variant="outline"
           />
         )
       ) : view === "list" ? (

@@ -68,12 +68,22 @@ export default async function ReportsPage() {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-        {cards.map((c) => (
-          <div key={c.label} className="stat-card">
-            <p className="stat-value">{c.value}</p>
-            <p className="stat-label">{display(c.label, script)}</p>
-          </div>
-        ))}
+        {cards.map((c) => {
+          const isZero = (c.value ?? 0) === 0;
+          return (
+            <div key={c.label} className="stat-card">
+              <p className={`stat-value ${isZero ? "text-navy-400 dark:text-navy-500" : ""}`}>
+                {isZero ? "—" : c.value}
+              </p>
+              <p className="stat-label">{display(c.label, script)}</p>
+              {isZero && (
+                <p className="mt-2 text-xs text-navy-400 dark:text-navy-500">
+                  {display("Nema podataka", script)}
+                </p>
+              )}
+            </div>
+          );
+        })}
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">

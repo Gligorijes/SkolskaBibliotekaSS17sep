@@ -34,7 +34,12 @@ export function ActionTabs({ script }: { script: Script }) {
             tabIndex={tab === t ? 0 : -1}
             onKeyDown={(e) => onKeyDown(e, t)}
             onClick={() => setTab(t)}
-            className={cn("min-h-touch rounded-xl px-4 text-sm font-medium", tab === t ? "bg-school-700 text-white" : "border")}
+            className={cn(
+              "min-h-touch rounded-lg px-5 text-sm font-semibold transition-colors",
+              tab === t
+                ? "bg-brand-700 text-white shadow-sm dark:bg-brand-400 dark:text-navy-950"
+                : "border border-navy-200 bg-white text-navy-700 hover:bg-navy-50 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-200 dark:hover:bg-navy-800",
+            )}
           >
             {display(t === "issue" ? "Izdaj" : "Vrati", script)}
           </button>

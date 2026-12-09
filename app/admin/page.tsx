@@ -8,6 +8,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { can } from "@/lib/rbac";
 import { display, type Script, resolveScript } from "@/lib/translit";
 import { formatDate } from "@/lib/dates";
+import { User, ShieldAlert, MailQuestion, CalendarClock } from "lucide-react";
 
 export const metadata = pageMetadata("Panel administratora");
 
@@ -64,18 +65,36 @@ export default async function AdminPage() {
         </p>
       </div>
 
-      <section className="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label={display("Pregled", script)}>
+      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label={display("Pregled", script)}>
         {[
-          [display("Učenika", script), students],
-          [display("Otvorenih incidenata", script), openIncidents],
-          [display("Novih zahteva", script), openRequests],
-          [display("Godina", script), activeYear?.label ?? "—"],
-        ].map(([label, value]) => (
-          <div key={String(label)} className="card p-4">
-            <p className="font-display text-2xl font-bold text-brand-700 dark:text-brand-300">{value}</p>
-            <p className="text-xs text-navy-500 dark:text-navy-400">{label}</p>
-          </div>
-        ))}
+          { label: display("Učenika", script), value: students, icon: User, tone: "text-brand-700 bg-brand-50 dark:text-brand-200 dark:bg-brand-900/40", href: "/admin/users" },
+          { label: display("Otvorenih incidenata", script), value: openIncidents, icon: ShieldAlert, tone: "text-red-700 bg-red-50 dark:text-red-300 dark:bg-red-950/40", href: "/admin/incidenti", warn: openIncidents > 0 },
+          { label: display("Novih zahteva", script), value: openRequests, icon: MailQuestion, tone: "text-amber-700 bg-amber-50 dark:text-amber-300 dark:bg-amber-950/40", href: "/admin/zahtevi" },
+          { label: display("Godina", script), value: activeYear?.label ?? "—", icon: CalendarClock, tone: "text-navy-700 bg-navy-100 dark:text-navy-200 dark:bg-navy-800", href: "/admin/godina" },
+        ].map((card) => {
+          const Icon = card.icon;
+          const isZero = typeof card.value === "number" && card.value === 0;
+          return (
+            <a key={card.label} href={card.href} className="stat-card transition hover:-translate-y-0.5 hover:shadow-card">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="stat-label">{card.label}</p>
+                  <p className={`stat-value ${card.warn ? "text-red-700 dark:text-red-300" : isZero ? "text-navy-400 dark:text-navy-500" : ""}`}>
+                    {isZero ? "—" : card.value}
+                  </p>
+                </div>
+                <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-lg ${card.tone} ${isZero ? "opacity-50" : ""}`}>
+                  <Icon size={19} aria-hidden />
+                </span>
+              </div>
+              {isZero && (
+                <p className="mt-2 text-xs text-navy-400 dark:text-navy-500">
+                  {display("Nema podataka", script)}
+                </p>
+              )}
+            </a>
+          );
+        })}
       </section>
 
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

@@ -290,6 +290,7 @@ export default async function HomePage() {
             }
             actionHref={staff ? "/bibliotekar/knjige" : "/katalog"}
             actionLabel={staff ? display("Dodaj knjigu", script) : display("Otvorite katalog", script)}
+            variant={staff ? "primary" : "outline"}
           />
         ) : (
           <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-4">

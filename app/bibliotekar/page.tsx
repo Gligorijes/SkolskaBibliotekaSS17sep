@@ -138,17 +138,25 @@ export default async function LibrarianPage() {
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {statCards.map((card) => {
           const Icon = card.icon;
+          const isZero = (card.value ?? 0) === 0;
           return (
             <a key={card.label} href={card.href} className="stat-card transition hover:-translate-y-0.5 hover:shadow-card">
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <p className="stat-label">{card.label}</p>
-                  <p className={`stat-value ${card.warn ? "text-red-700 dark:text-red-300" : ""}`}>{card.value}</p>
+                  <p className={`stat-value ${card.warn ? "text-red-700 dark:text-red-300" : isZero ? "text-navy-400 dark:text-navy-500" : ""}`}>
+                    {isZero ? "—" : card.value}
+                  </p>
                 </div>
-                <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-lg ${card.tone}`}>
+                <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-lg ${card.tone} ${isZero ? "opacity-50" : ""}`}>
                   <Icon size={19} aria-hidden />
                 </span>
               </div>
+              {isZero && (
+                <p className="mt-2 text-xs text-navy-400 dark:text-navy-500">
+                  {display("Nema podataka", script)}
+                </p>
+              )}
             </a>
           );
         })}

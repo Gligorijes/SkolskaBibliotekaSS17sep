@@ -52,7 +52,11 @@ export async function GET() {
 export async function POST(req: Request) {
   try {
     const user = await requireUserWithPermission("users:write");
-    const blocked = stepUpResponse(await consumeStepUp(user));
+    const ipHash = hashIp(clientIp(req));
+    const blocked = stepUpResponse(await consumeStepUp(user, {
+      operation: "user.create",
+      ipHash,
+    }));
     if (blocked) return blocked;
 
     const bodyResult = await readJsonBody(req);
@@ -85,7 +89,11 @@ export async function POST(req: Request) {
 export async function PATCH(req: Request) {
   try {
     const actor = await requireUserWithPermission("users:write");
-    const blocked = stepUpResponse(await consumeStepUp(actor));
+    const ipHash = hashIp(clientIp(req));
+    const blocked = stepUpResponse(await consumeStepUp(actor, {
+      operation: "user.update",
+      ipHash,
+    }));
     if (blocked) return blocked;
 
     const bodyResult = await readJsonBody(req);
@@ -125,7 +133,7 @@ export async function PATCH(req: Request) {
     }
 
     const now = new Date();
-    const ipHash = hashIp(clientIp(req));
+    const auditIpHash = hashIp(clientIp(req));
     let changed = false;
     await db.transaction(async (tx) => {
       const [updated] = await tx
@@ -147,7 +155,7 @@ export async function PATCH(req: Request) {
         entityId: userId,
         oldValue: { accountStatus: subject.accountStatus, isActive: subject.isActive } as never,
         newValue: { accountStatus: "withdrawn", isActive: false } as never,
-        ipHash,
+        ipHash: auditIpHash,
       });
     });
 

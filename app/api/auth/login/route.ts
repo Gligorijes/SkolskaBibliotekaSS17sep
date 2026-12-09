@@ -55,12 +55,6 @@ export async function POST(req: Request) {
       : untrustedClientKey(req, `login:pair:${emailKey}`, windowMs);
     const pairLimited = rateLimit(pairKey, 10, windowMs);
     if (!pairLimited.ok) return tooMany(pairLimited.retryAfter);
-    const dbEmailLimited = await dbRateLimit(`login:email:${emailKey}`, 100, windowMs, false);
-    if (!dbEmailLimited.ok) return tooMany(dbEmailLimited.retryAfter);
-    const dbPairLimited = ipHash
-      ? await dbRateLimit(`login:pair:${emailKey}:${ipHash}`, 10, windowMs, false)
-      : { ok: true, retryAfter: 0 };
-    if (!dbPairLimited.ok) return tooMany(dbPairLimited.retryAfter);
 
     const [user] = await db.select().from(users).where(eq(users.email, normalizedEmail)).limit(1);
 
@@ -110,6 +104,14 @@ export async function POST(req: Request) {
       }
       return Response.json({ error: GENERIC_ERROR }, { status: 401 });
     }
+
+    // DB rate limiti posle uspešne verifikacije lozinke (da ne blokiraju tuđe naloge)
+    const dbEmailLimited = await dbRateLimit(`login:email:${emailKey}`, 100, windowMs);
+    if (!dbEmailLimited.ok) return tooMany(dbEmailLimited.retryAfter);
+    const dbPairLimited = ipHash
+      ? await dbRateLimit(`login:pair:${emailKey}:${ipHash}`, 10, windowMs)
+      : { ok: true, retryAfter: 0 };
+    if (!dbPairLimited.ok) return tooMany(dbPairLimited.retryAfter);
 
     const session = await db.transaction(async (tx) => {
       const s = await createSession(user!, req.headers.get("user-agent") ?? undefined, ipHash, tx);

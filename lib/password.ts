@@ -7,6 +7,7 @@ import { z } from "zod";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { randomToken } from "./crypto";
+import { withArgon2Semaphore } from "./rate-limit";
 
 const ARGON2_OPTIONS: argon2.Options = {
   type: argon2.argon2id,
@@ -56,14 +57,16 @@ let dummy: Promise<string> | null = null;
 export const dummyHash = () => (dummy ??= hashPassword(randomToken(16)));
 
 export async function hashPassword(password: string): Promise<string> {
-  return argon2.hash(password, ARGON2_OPTIONS);
+  return withArgon2Semaphore(() => argon2.hash(password, ARGON2_OPTIONS));
 }
 
 /** Verifikacija; vraća true i ako je potrebno re-heširanje parametara. */
 export async function verifyPassword(hash: string, password: string): Promise<boolean> {
-  try {
-    return await argon2.verify(hash, password);
-  } catch {
-    return false;
-  }
+  return withArgon2Semaphore(async () => {
+    try {
+      return await argon2.verify(hash, password);
+    } catch {
+      return false;
+    }
+  });
 }

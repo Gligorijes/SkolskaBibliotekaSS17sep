@@ -27,13 +27,16 @@ export function clientIp(req: Request): string {
 
 /**
  * Stable fallback key for unauthenticated limits when proxy is not trusted.
- * Never a constant shared bucket: hashed UA/lang + route + coarse time bucket.
+ * Uses a more detailed fingerprint: UA, accept, encoding, language + route + coarse time bucket.
+ * This better differentiates clients behind the same NAT (school network).
  */
 export function untrustedClientKey(req: Request, route: string, windowMs: number): string {
-  const ua = req.headers.get("user-agent")?.slice(0, 160) ?? "unknown-ua";
+  const ua = req.headers.get("user-agent")?.slice(0, 200) ?? "unknown-ua";
+  const accept = req.headers.get("accept")?.slice(0, 100) ?? "";
+  const encoding = req.headers.get("accept-encoding")?.slice(0, 50) ?? "";
   const lang = req.headers.get("accept-language")?.slice(0, 80) ?? "";
   const coarse = Math.floor(Date.now() / windowMs);
-  const digest = hashIp(`${route}|${coarse}|${ua}|${lang}`) ?? "unknown";
+  const digest = hashIp(`${route}|${coarse}|${ua}|${accept}|${encoding}|${lang}`) ?? "unknown";
   return `untrusted:${route}:${digest}`;
 }
 

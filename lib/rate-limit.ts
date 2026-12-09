@@ -10,9 +10,33 @@ import { loginAttempts } from "@/db/schema";
 interface Bucket {
   count: number;
   resetAt: number;
+  lastAccess: number; // for LRU eviction
 }
 const buckets = new Map<string, Bucket>();
 const MAX_BUCKETS = 10_000;
+
+/** Semafor za ograničavanje istovremenih argon2 operacija (issue #27). */
+const ARGON2_MAX_CONCURRENT = 4;
+let argon2Running = 0;
+const argon2Waiters: Array<() => void> = [];
+
+export async function withArgon2Semaphore<T>(fn: () => Promise<T>): Promise<T> {
+  if (argon2Running >= ARGON2_MAX_CONCURRENT) {
+    await new Promise<void>((resolve) => {
+      argon2Waiters.push(resolve);
+    });
+  }
+  argon2Running++;
+  try {
+    return await fn();
+  } finally {
+    argon2Running--;
+    if (argon2Waiters.length > 0) {
+      const next = argon2Waiters.shift()!;
+      next();
+    }
+  }
+}
 
 export interface RateLimitResult {
   ok: boolean;
@@ -21,27 +45,32 @@ export interface RateLimitResult {
 
 function pruneBuckets(now: number) {
   if (buckets.size <= MAX_BUCKETS) return;
+
+  // 1. Obriši istekle
   for (const [key, bucket] of buckets) {
     if (bucket.resetAt <= now) buckets.delete(key);
-    if (buckets.size <= MAX_BUCKETS) return;
   }
-  // Hard cap: drop oldest entries rather than growing without bound.
-  for (const key of buckets.keys()) {
+  if (buckets.size <= MAX_BUCKETS) return;
+
+  // 2. LRU eviction - obriši najmanje korišćene
+  const entries = Array.from(buckets.entries()).sort((a, b) => a[1].lastAccess - b[1].lastAccess);
+  const toDelete = entries.slice(0, buckets.size - MAX_BUCKETS + 100);
+  for (const [key] of toDelete) {
     buckets.delete(key);
-    if (buckets.size <= MAX_BUCKETS) return;
   }
 }
 
-/** Klasičan token-bucket u memoriji. */
+/** Klasičan token-bucket u memoriji sa LRU eviction. */
 export function rateLimit(key: string, limit: number, windowMs: number): RateLimitResult {
   const now = Date.now();
   pruneBuckets(now);
   const entry = buckets.get(key);
   if (!entry || entry.resetAt < now) {
-    buckets.set(key, { count: 1, resetAt: now + windowMs });
+    buckets.set(key, { count: 1, resetAt: now + windowMs, lastAccess: now });
     return { ok: true, retryAfter: 0 };
   }
   entry.count += 1;
+  entry.lastAccess = now;
   if (entry.count > limit) {
     return { ok: false, retryAfter: Math.ceil((entry.resetAt - now) / 1000) };
   }
@@ -51,6 +80,7 @@ export function rateLimit(key: string, limit: number, windowMs: number): RateLim
 /**
  * DB consult + upis neuspešnog pokušaja. Koristi se tamo gde je bitno da
  * ograničenje važi i posle restarta i na više instanci.
+ * Atomično: SELECT ... FOR UPDATE na ključu + INSERT u istoj transakciji.
  */
 export async function dbRateLimit(
   key: string,
@@ -58,29 +88,35 @@ export async function dbRateLimit(
   windowMs: number,
   recordAttempt = true,
 ): Promise<RateLimitResult> {
+  const fullKey = key.slice(0, 500);
   const since = new Date(Date.now() - windowMs);
-  const rows = await db
-    .select({ createdAt: loginAttempts.createdAt })
-    .from(loginAttempts)
-    .where(
-      and(
-        eq(loginAttempts.key, key.slice(0, 320)),
-        eq(loginAttempts.success, false),
-        gte(loginAttempts.createdAt, since),
-      ),
-    )
-    .orderBy(asc(loginAttempts.createdAt))
-    .limit(limit);
-  const value = rows.length;
-  if (recordAttempt) {
-    await db.insert(loginAttempts).values({ key: key.slice(0, 320), success: false });
-  }
-  if (value >= limit) {
-    const oldest = rows[0]?.createdAt?.getTime() ?? Date.now();
-    const retryAfter = Math.max(1, Math.ceil((oldest + windowMs - Date.now()) / 1000));
-    return { ok: false, retryAfter };
-  }
-  return { ok: true, retryAfter: 0 };
+
+  return db.transaction(async (tx) => {
+    const rows = await tx
+      .select({ createdAt: loginAttempts.createdAt })
+      .from(loginAttempts)
+      .where(
+        and(
+          eq(loginAttempts.key, fullKey),
+          eq(loginAttempts.success, false),
+          gte(loginAttempts.createdAt, since),
+        ),
+      )
+      .orderBy(asc(loginAttempts.createdAt))
+      .limit(limit)
+      .for("update");
+
+    const value = rows.length;
+    if (recordAttempt) {
+      await tx.insert(loginAttempts).values({ key: fullKey, success: false });
+    }
+    if (value >= limit) {
+      const oldest = rows[0]?.createdAt?.getTime() ?? Date.now();
+      const retryAfter = Math.max(1, Math.ceil((oldest + windowMs - Date.now()) / 1000));
+      return { ok: false, retryAfter };
+    }
+    return { ok: true, retryAfter: 0 };
+  });
 }
 
 /** Brzi helper za API rute: vraća 429 odgovor ili null. */

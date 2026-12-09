@@ -89,6 +89,33 @@ export async function createSession(
   return { accessToken, refreshToken, sessionId: session.id, expiresAt };
 }
 
+/**
+ * Proverava da li je dati refresh token već korišćen u poslednjih
+ * GRACE_WINDOW_SECONDS sekundi (isti token poslato sa dva taba skoro istovremeno).
+ * Vraća sesiju ako je u grace period-u, inače null.
+ */
+const GRACE_WINDOW_SECONDS = 30;
+
+async function checkGracePeriod(
+  tx: Pick<typeof db, "select">,
+  token: string,
+): Promise<{ sessionId: string; userId: string } | null> {
+  const hashes = hashesFor(token);
+  const cutoff = new Date(Date.now() - GRACE_WINDOW_SECONDS * 1000);
+  const [row] = await tx
+    .select({ sessionId: sessions.id, userId: sessions.userId })
+    .from(sessions)
+    .where(
+      and(
+        inArray(sessions.tokenHash, hashes),
+        isNull(sessions.usedAt),
+        gt(sessions.updatedAt ?? sessions.createdAt, cutoff),
+      ),
+    )
+    .limit(1);
+  return row ?? null;
+}
+
 export class SessionReuseError extends Error {
   constructor() {
     super("Otkrivena je ponovna upotreba tokena. Sve sesije su poništene.");
@@ -124,6 +151,22 @@ export async function rotateSession(
     const familyRevoked = familyRows.some((row) => row.revokedAt);
 
     if (session.usedAt) {
+      // Grace period: dozvoli isti token ako je rotacija završena u poslednjih
+      // GRACE_WINDOW_SECONDS sekundi (paralelni zahtevi sa dva taba).
+      const grace = await checkGracePeriod(tx, refreshToken);
+      if (grace && grace.sessionId === session.id) {
+        // Vrati novootvoreni access token bez nove rotacije
+        const accessToken = await signAccessToken({
+          sub: user.id,
+          role: user.role,
+          email: user.email,
+          memberNumber: user.memberNumber,
+          mustChangePassword: user.mustChangePassword,
+          twoFactorEnabled: user.twoFactorEnabled,
+          sessionId: session.id,
+        });
+        return { accessToken, refreshToken, sessionId: session.id, expiresAt: session.expiresAt };
+      }
       if (!familyRevoked) {
         await tx
           .update(sessions)

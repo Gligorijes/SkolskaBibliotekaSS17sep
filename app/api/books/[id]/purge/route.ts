@@ -17,17 +17,21 @@ export const runtime = "nodejs";
 
 type Ctx = { params: Promise<{ id: string }> };
 
-export async function DELETE(_req: Request, { params }: Ctx) {
+export async function DELETE(req: Request, { params }: Ctx) {
   try {
     const user = await requireUserWithPermission("catalog:write");
-    const blocked = stepUpResponse(await consumeStepUp(user));
+    const ipHash = hashIp(clientIp(req));
+    const blocked = stepUpResponse(await consumeStepUp(user, {
+      operation: "book.purge",
+      ipHash,
+    }));
     if (blocked) return blocked;
 
     const { id } = await params;
     const [book] = await db.select({ id: books.id }).from(books).where(eq(books.id, id)).limit(1);
     if (!book) return Response.json({ error: "Knjiga nije pronađena." }, { status: 404 });
 
-    const xf = clientIp(_req);
+    const xf = clientIp(req);
     const result = await purgeBook(id, user.id, hashIp(xf));
     return Response.json({ ok: true, ...result });
   } catch (error) {

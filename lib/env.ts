@@ -88,6 +88,28 @@ const schema = z.object({
         // URL format validira zod; ovde nema sta da se radi.
       }
     }
+    // Production-specific required secrets
+    if (!env.CRON_SECRET || env.CRON_SECRET.length < 32) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["CRON_SECRET"],
+        message: "CRON_SECRET je obavezan u produkciji (min 32 karaktera).",
+      });
+    }
+    if (env.ALLOW_STAFF_WITHOUT_2FA) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["ALLOW_STAFF_WITHOUT_2FA"],
+        message: "ALLOW_STAFF_WITHOUT_2FA=false je obavezan u produkciji (HTTPS + 2FA za osoblje).",
+      });
+    }
+    if (!env.SMTP_HOST || !env.SMTP_USER || !env.SMTP_PASS) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["SMTP_HOST"],
+        message: "SMTP podesavanja (HOST, USER, PASS) su obavezna u produkciji za rad mejlova.",
+      });
+    }
   }
 
   if (!env.LAN_DEMO) return;

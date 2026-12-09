@@ -33,7 +33,11 @@ export async function POST(req: Request) {
         { status: 409 },
       );
     }
-    const blocked = stepUpResponse(await consumeStepUp(user));
+    const ipHash = hashIp(clientIp(req));
+    const blocked = stepUpResponse(await consumeStepUp(user, {
+      operation: "fond.purge_all",
+      ipHash,
+    }));
     if (blocked) return blocked;
 
     const bodyResult = await readJsonBody(req);

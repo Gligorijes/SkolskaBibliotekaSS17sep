@@ -8,6 +8,8 @@ import { apiError, stepUpResponse } from "@/lib/api";
 import { getEnv } from "@/lib/env";
 import { db } from "@/db";
 import { operationSnapshots } from "@/db/schema";
+import { clientIp } from "@/lib/client-ip";
+import { hashIp } from "@/lib/crypto";
 import {
   analyzeUserImport, previewUserImport, commitUserImport,
   USER_IMPORT_FIELDS, type UserColumnMapping,
@@ -76,7 +78,11 @@ export async function POST(req: Request) {
       return Response.json(await analyzeUserImport(buffer, file.name));
     }
     if (mode === "commit") {
-      const blocked = stepUpResponse(await consumeStepUp(user));
+      const ipHash = hashIp(clientIp(req));
+      const blocked = stepUpResponse(await consumeStepUp(user, {
+        operation: "users.import",
+        ipHash,
+      }));
       if (blocked) return blocked;
     }
 

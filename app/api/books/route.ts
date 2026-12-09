@@ -12,7 +12,7 @@ import { catalogQuerySchema, bookSchema } from "@/lib/validation";
 import { searchKey } from "@/lib/translit";
 import { auditLogs } from "@/db/schema";
 import { hashIp } from "@/lib/crypto";
-import { clientIp } from "@/lib/client-ip";
+import { clientIp, untrustedClientKey } from "@/lib/client-ip";
 import { safeExternalUrl, stripHtml } from "@/lib/sanitize";
 import { auditJson } from "@/lib/audit";
 import { z } from "zod";
@@ -21,8 +21,10 @@ import { rateLimit, rateLimitResponse } from "@/lib/rate-limit";
 export const runtime = "nodejs";
 
 export async function GET(req: Request) {
+  // Javni katalog - viši limit, bolji fingerprint za nepoverljive klijente
   const xf = clientIp(req);
-  const limited = rateLimitResponse(rateLimit(`books:get:${hashIp(xf)}`, 120, 60_000));
+  const fp = hashIp(xf) ?? untrustedClientKey(req, "books:get", 60_000);
+  const limited = rateLimitResponse(rateLimit(`books:get:${fp}`, 300, 60_000));
   if (limited) return limited;
 
   const url = new URL(req.url);

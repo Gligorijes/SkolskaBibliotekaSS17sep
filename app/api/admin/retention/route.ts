@@ -14,6 +14,8 @@ import {
 } from "@/services/jobs";
 import { getRetentionDays, retentionDaysSchema, setSetting } from "@/services/settings";
 import { z } from "zod";
+import { clientIp } from "@/lib/client-ip";
+import { hashIp } from "@/lib/crypto";
 
 export const runtime = "nodejs";
 
@@ -86,7 +88,11 @@ const schema = z.object({
 export async function POST(req: Request) {
   try {
     const user = await requireUserWithPermission("settings:write");
-    const blocked = stepUpResponse(await consumeStepUp(user));
+    const ipHash = hashIp(clientIp(req));
+    const blocked = stepUpResponse(await consumeStepUp(user, {
+      operation: "retention.run",
+      ipHash,
+    }));
     if (blocked) return blocked;
 
     const bodyResult = await readJsonBody(req);

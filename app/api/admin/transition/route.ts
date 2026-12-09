@@ -6,13 +6,19 @@ import { apiError, stepUpResponse } from "@/lib/api";
 import { desc } from "drizzle-orm";
 import { db } from "@/db";
 import { operationSnapshots } from "@/db/schema";
+import { clientIp } from "@/lib/client-ip";
+import { hashIp } from "@/lib/crypto";
 
 export const runtime = "nodejs";
 
-export async function POST() {
+export async function POST(req: Request) {
   try {
     const user = await requireUserWithPermission("year:manage");
-    const blocked = stepUpResponse(await consumeStepUp(user));
+    const ipHash = hashIp(clientIp(req));
+    const blocked = stepUpResponse(await consumeStepUp(user, {
+      operation: "year_transition.execute",
+      ipHash,
+    }));
     if (blocked) return blocked;
 
     const result = await executeTransition(user);

@@ -1,3 +1,22 @@
+## 1.0.10 — 2026-12-09
+
+Bezbednost i stabilnost (VISOKO prioritet):
+
+- Refresh token endpoint ispraćen: dodata grace period od 30s za paralelne zahteve (dva taba), da ne bi dolazilo do lažnog "reuse detection" i brisanja cele porodice sesija.
+- Login rate limiting: DB rate limit (`dbRateLimit`) premešten POSLE verifikacije lozinke, da ne blokira tuđe naloge; in-memory rate limit poboljšan sa LRU eviction (umesto hard delete najstarijih).
+- `dbRateLimit` sada atomično: SELECT ... FOR UPDATE + INSERT u istoj transakciji, ključ produžen na 500 karaktera za manje kolizija.
+- `forgot-password` uvek koristi `after()` za konzistentno vreme odgovora (timing attack zaštita).
+- Argon2 semafor: maksimalno 4 istovremena hash/verify operacije (issue #27), sprečava CPU zaglavljivanje.
+- Step-up potvrde sada zahtevaju `operation` i `ipHash` kontekst na 12 ruta (purge, import, settings, year transition, users) - step-up se troši tek POSLE validacije tela zahteva.
+- `clientIp` fallback fingerprint proširen (dodati `accept`, `accept-encoding` za bolju razliku klijenata iza istog NAT-a).
+- Duplicate `const ipHash` u users/route.ts rešeno (druga deklaracija preimenovana u `auditIpHash`).
+- Bugfix: `books/[id]/purge` koristilo `_req` umesto `req`.
+- Duplikati `buckets` i `MAX_BUCKETS` u rate-limit.ts uklonjeni.
+- Importi `clientIp`/`hashIp` dodati na 10 ruta.
+
+Provere: `npm run typecheck` ✓, `npm run lint` ✓, `npm run test` (92) ✓, `npm run build` ✓.
+
+
 ## 1.0.9 — 2026-12-09
 
 UX poboljsanja (bibliotekar/admin fokus):

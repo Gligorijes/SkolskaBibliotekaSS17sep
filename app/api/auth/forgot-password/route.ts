@@ -63,6 +63,10 @@ export async function POST(req: Request) {
   const body = await readJsonBody(req);
   if (!body.ok) return body.response;
   const parsed = forgotPasswordSchema.safeParse(body.data);
+
+  // Uvek pokreni obradu u pozadini (after) da vreme odgovora ne zavisi od
+  // postojanja naloga. Za nepostojeće naloge handleForgot samo umeće da ne
+  // pronađe korisnika i tiho se završi.
   if (parsed.success) {
     const email = parsed.data.email.trim().toLowerCase();
     after(async () => {

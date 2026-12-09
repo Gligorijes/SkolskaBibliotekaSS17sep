@@ -219,6 +219,7 @@ export const sessions = pgTable(
     usedAt: timestamp("used_at", { withTimezone: true }), // popunjava se pri rotaciji
     revokedAt: timestamp("revoked_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull().$onUpdate(() => new Date()),
   },
   (t) => ({
     tokenIdx: uniqueIndex("sessions_token_idx").on(t.tokenHash),

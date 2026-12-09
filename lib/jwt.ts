@@ -8,6 +8,7 @@
 import { SignJWT, jwtVerify, importPKCS8, importSPKI, type JWTPayload } from "jose";
 import { getEnv } from "./env";
 import type { Role } from "@/db/schema";
+import { createHash } from "node:crypto";
 
 export interface AccessTokenPayload extends JWTPayload {
   sub: string;
@@ -33,7 +34,9 @@ function pemToBase64url(pem: string): string {
 }
 
 function kidFor(pem: string): string {
-  return pemToBase64url(pem).slice(0, 16);
+  // Use SHA-256 of the public key for unique kid (first 24 chars of base64url)
+  const hash = createHash("sha256").update(pem).digest();
+  return Buffer.from(hash).toString("base64url").slice(0, 24);
 }
 
 async function signingKeys() {

@@ -404,6 +404,7 @@ export async function revokeAllUserSessions(userId: string): Promise<void> {
 }
 
 export async function listUserSessions(userId: string) {
+  const now = new Date();
   return db
     .select({
       id: sessions.id,
@@ -414,5 +415,13 @@ export async function listUserSessions(userId: string) {
       revokedAt: sessions.revokedAt,
     })
     .from(sessions)
-    .where(eq(sessions.userId, userId));
+    .where(
+      and(
+        eq(sessions.userId, userId),
+        isNull(sessions.revokedAt),
+        isNull(sessions.usedAt),
+        gt(sessions.expiresAt, now),
+      ),
+    )
+    .orderBy(sessions.createdAt);
 }

@@ -60,12 +60,20 @@ export async function hashPassword(password: string): Promise<string> {
   return withArgon2Semaphore(() => argon2.hash(password, ARGON2_OPTIONS));
 }
 
-/** Verifikacija; vraća objekat sa verified i needsRehash. */
-export async function verifyPassword(hash: string, password: string): Promise<{ verified: boolean; needsRehash: boolean }> {
+/** Verifikacija; vraća objekat sa verified i needsRehash. Opciono callback za rehash. */
+export async function verifyPassword(
+  hash: string,
+  password: string,
+  onRehash?: (newHash: string) => Promise<void>,
+): Promise<{ verified: boolean; needsRehash: boolean }> {
   return withArgon2Semaphore(async () => {
     try {
       const verified = await argon2.verify(hash, password);
       const needsRehash = argon2.needsRehash(hash, ARGON2_OPTIONS);
+      if (verified && needsRehash && onRehash) {
+        const newHash = await argon2.hash(password, ARGON2_OPTIONS);
+        await onRehash(newHash);
+      }
       return { verified, needsRehash };
     } catch {
       return { verified: false, needsRehash: false };

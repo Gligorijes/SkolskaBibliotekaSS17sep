@@ -51,7 +51,7 @@ export async function POST(req: Request) {
 
     // Uvek jedan argon2 verify (dummy hash kad nalog ne postoji) da se ne otkriva postojanje.
     const hash = user?.passwordHash ?? (await dummyHash());
-    const { verified: passwordOk, needsRehash } = await verifyPassword(hash, password);
+    const { verified: passwordOk } = await verifyPassword(hash, password);
     const ok = Boolean(user && user.isActive && user.passwordHash && passwordOk);
 
     if (!ok) {
@@ -128,9 +128,9 @@ export async function POST(req: Request) {
         ipHash,
       });
       // Rehash password if needed (argon2 params changed)
-      if (needsRehash) {
-        await tx.update(users).set({ passwordHash: await hashPassword(password) }).where(eq(users.id, user!.id));
-      }
+      const { verified, needsRehash } = await verifyPassword(user!.passwordHash ?? "", password, async (newHash) => {
+        await tx.update(users).set({ passwordHash: newHash }).where(eq(users.id, user!.id));
+      });
       return s;
     });
 

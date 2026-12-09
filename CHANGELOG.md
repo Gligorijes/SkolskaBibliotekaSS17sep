@@ -1,3 +1,21 @@
+## 1.1.4 — 2026-12-09
+
+Dodatne bezbednosne i kvalitet kod ispravke:
+
+- JWT kid generisan sa SHA-256 javnog ključa (24 karaktera base64url) umesto prvih 16 karaktera PEM-a – eliminiše duplicate kid-eve pri rotaciji ključeva
+- untrustedClientKey sada uključuje request nonce (crypto.randomBytes) za prevenciju kolizija i replay napada
+- verifyPassword sada prima opcioni onRehash callback za automatski rehash lozinke pri promeni argon2 parametara
+- login/route.ts koristi onRehash callback u transakciji za automatski rehash pri promeni argon2 parametara
+- listUserSessions filtriram samo aktivne sesije (bez usedAt/revokedAt, sa budućim expiresAt)
+- JWT kid generisan sa SHA-256 javnog ključa (24 karaktera base64url) umesto slice(0,16) od PEM base64url
+- untrustedClientKey sada uključuje request nonce (crypto.randomBytes) za prevenciju kolizija
+- clientIp() vraća null umesto "untrusted", hashIp prima undefined
+- JWT kid generisan sa createHash iz node:crypto umesto globalnog crypto objekta
+- untrustedClientKey koristi crypto.randomBytes umesto globalnog crypto objekta
+
+Provere: typecheck ✓, lint ✓ (samo warningi), test (94) ✓, build ✓
+
+
 ## 1.1.3 — 2026-12-09
 
 Dodatne bezbednosne i stabilnost ispravke:

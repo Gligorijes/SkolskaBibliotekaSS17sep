@@ -11,7 +11,7 @@ import { and, eq, isNull, sql } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { db } from "@/db";
 import { auditLogs, operationSnapshots, type User } from "@/db/schema";
-import { cookiesSecure } from "./cookies";
+import { getCookiesSecure } from "./cookies";
 import { randomToken } from "./crypto";
 import { verifyPassword } from "./password";
 import { verifyTwoFactor } from "./totp";
@@ -86,7 +86,7 @@ async function auditStepUp(
 function cookieOptions() {
   return {
     httpOnly: true,
-    secure: cookiesSecure,
+    secure: getCookiesSecure(),
     sameSite: "strict" as const,
     path: "/",
     maxAge: STEPUP_TTL_SECONDS,

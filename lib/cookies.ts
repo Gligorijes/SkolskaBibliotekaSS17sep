@@ -7,47 +7,77 @@
  * tada važe `Secure` i `__Host-` prefiks.
  */
 import { cookies } from "next/headers";
+import { requestIsSecure } from "./request-security";
 
 const lanDemo = process.env.LAN_DEMO === "1" || process.env.LAN_DEMO === "true";
-/** Secure se izvodi iz poverljivog HTTPS ulaza, ne samo iz NODE_ENV. */
-export const cookiesSecure =
-  process.env.NODE_ENV === "production" &&
-  process.env.APP_URL?.startsWith("https://") === true &&
-  !lanDemo;
-const secure = cookiesSecure;
-// __Host- prefiks zahteva Secure; na lokalnom HTTP-u se koristi običan naziv.
-const prefix = secure ? "__Host-" : "";
 
-export const ACCESS_COOKIE = `${prefix}access_token`;
-export const REFRESH_COOKIE = `${prefix}refresh_token`;
-export const SCRIPT_COOKIE = "sb_script"; // samo prikaz, ne-ovlašćenje
+/**
+ * Determines if cookies should use Secure flag.
+ * Uses centralized requestIsSecure logic which considers:
+ * - APP_URL configuration (https:// required in production)
+ * - TRUST_PROXY and x-forwarded-proto header
+ * - LAN_DEMO override for local HTTP development
+ */
+export function getCookiesSecure(req?: Request): boolean {
+  if (lanDemo) return false;
+  if (req) return requestIsSecure(req);
+  // Fallback for non-request contexts (e.g., server components at build time)
+  return process.env.NODE_ENV === "production" &&
+    process.env.APP_URL?.startsWith("https://") === true;
+}
+
+/**
+ * Gets the cookie prefix based on Secure flag.
+ * __Host- prefix requires Secure flag.
+ */
+export function getCookiePrefix(req?: Request): string {
+  return getCookiesSecure(req) ? "__Host-" : "";
+}
+
+export function getCookieOptions(req?: Request, maxAge?: number) {
+  const secure = getCookiesSecure(req);
+  const prefix = getCookiePrefix(req);
+  return {
+    httpOnly: true,
+    secure,
+    sameSite: "lax" as const,
+    path: "/",
+    ...(maxAge ? { maxAge } : {}),
+  };
+}
+
+export const ACCESS_COOKIE = "access_token";
+export const REFRESH_COOKIE = "refresh_token";
+export const SCRIPT_COOKIE = "sb_script";
 export const THEME_COOKIE = "sb_theme";
 
-const base = {
-  httpOnly: true,
-  secure,
-  sameSite: "lax" as const,
-  path: "/",
-};
-
-export async function setAuthCookies(accessToken: string, refreshToken: string, maxAge: number) {
+export async function setAuthCookies(
+  accessToken: string,
+  refreshToken: string,
+  maxAge: number,
+  req?: Request,
+) {
   const store = await cookies();
-  store.set(ACCESS_COOKIE, accessToken, { ...base, maxAge: 15 * 60 });
-  store.set(REFRESH_COOKIE, refreshToken, { ...base, maxAge });
+  const options = getCookieOptions(req, maxAge);
+  store.set("access_token", accessToken, { ...options, maxAge: 15 * 60 });
+  store.set("refresh_token", refreshToken, { ...options, maxAge });
 }
 
-export async function clearAuthCookies() {
+export async function clearAuthCookies(req?: Request) {
   const store = await cookies();
-  store.delete(ACCESS_COOKIE);
-  store.delete(REFRESH_COOKIE);
+  const prefix = getCookiePrefix(req);
+  store.delete(`${prefix}access_token`);
+  store.delete(`${prefix}refresh_token`);
 }
 
-export async function getRefreshToken(): Promise<string | undefined> {
+export async function getRefreshToken(req?: Request): Promise<string | undefined> {
   const store = await cookies();
-  return store.get(REFRESH_COOKIE)?.value;
+  const prefix = getCookiePrefix(req);
+  return store.get(`${prefix}refresh_token`)?.value;
 }
 
-export async function getAccessToken(): Promise<string | undefined> {
+export async function getAccessToken(req?: Request): Promise<string | undefined> {
   const store = await cookies();
-  return store.get(ACCESS_COOKIE)?.value;
+  const prefix = getCookiePrefix(req);
+  return store.get(`${prefix}access_token`)?.value;
 }

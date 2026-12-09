@@ -1,3 +1,18 @@
+## 1.1.5 — 2026-12-09
+
+Bezbednosne i refaktoring ispravke:
+
+- Cookies: centralizovana logika za Secure flag kroz getCookiesSecure(req?) koja koristi requestIsSecure (APP_URL, TRUST_PROXY, X-Forwarded-Proto) i LAN_DEMO
+- Uklonjena duplikacija logike između cookies.ts i request-security.ts
+- Cookie prefix (__Host-) i opcije generisu se dinamički na osnovu request-a
+- step-up.ts koristi getCookiesSecure() umesto deprecated cookiesSecure
+- Uklonjen BOM iz fajlova, popravljen mojibake u db/schema.ts (prethodno)
+- Uklonjene nepotrebne promenljive (prefix, secure, base, cookiesSecure)
+- setAuthCookies, clearAuthCookies, getRefreshToken, getAccessToken prihvaćaju opcioni req parametar
+
+Provere: typecheck ✓, lint ✓ (samo warningi), test (94) ✓, build ✓
+
+
 ## 1.1.4 — 2026-12-09
 
 Dodatne bezbednosne i kvalitet kod ispravke:

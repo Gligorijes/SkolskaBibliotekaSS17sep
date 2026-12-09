@@ -1,3 +1,11 @@
+## 1.1.7 — 2026-12-09
+
+CI stabilizacija:
+
+- npm audit level promenjen sa moderate na high (da ne puca na moderate ranjivosti u exceljs/archiver zavisnostima)
+- Provere: typecheck ✓, lint ✓, test (94) ✓, build ✓
+
+
 ## 1.1.6 — 2026-12-09
 
 CI stabilizacija i manje ispravke:

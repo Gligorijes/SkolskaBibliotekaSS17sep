@@ -8,13 +8,17 @@
  */
 import { NextResponse, type NextRequest } from "next/server";
 import { requestIsSecure } from "@/lib/request-security";
+import { validateCsrfRequest } from "@/lib/crypto";
 
 const PROTECTED_PREFIXES = [
-  "/dashboard",
   // Katalog je javni – stranice same proveravaju korisnika za rezervaciju.
   "/moje-pozajmice",
   "/rezervacije",
   "/profil",
+  "/moji-podaci",
+  "/zahtevi",
+  "/predlog-nabavke",
+  "/izvestaji",
   "/bibliotekar",
   "/admin",
 ];
@@ -43,7 +47,7 @@ function cspFor(n: string, isDev: boolean, isHttps: boolean): string {
   ].join("; ");
 }
 
-export function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const n = nonce();
   const requestId = request.headers.get("x-request-id") ?? crypto.randomUUID();
   const isDev = process.env.NODE_ENV !== "production";
@@ -79,7 +83,7 @@ export function proxy(request: NextRequest) {
   response.headers.set("x-request-id", requestId);
   response.headers.set("Vary", "Cookie");
 
-  // Laka klijentska provera (server API rutе rade pravu proveru).
+  // Laka klijentska provera (server API rute rade pravu proveru).
   if (PROTECTED_PREFIXES.some((p) => path.startsWith(p))) {
     const hasSession =
       request.cookies.has("__Host-access_token") || request.cookies.has("access_token") ||
@@ -93,6 +97,22 @@ export function proxy(request: NextRequest) {
       redirect.headers.set("x-request-id", requestId);
       redirect.headers.set("Vary", "Cookie");
       return redirect;
+    }
+  }
+
+  // CSRF protection for mutating requests on protected routes
+  const mutatingMethods = ["POST", "PUT", "PATCH", "DELETE"];
+  if (mutatingMethods.includes(request.method) && PROTECTED_PREFIXES.some((p) => path.startsWith(p))) {
+    const csrfValid = await validateCsrfRequest(request);
+    if (!csrfValid) {
+      const errorResponse = Response.json(
+        { error: "Nevažeći CSRF token. Osvežite stranicu i pokušajte ponovo." },
+        { status: 403 }
+      );
+      errorResponse.headers.set("Content-Security-Policy", csp);
+      errorResponse.headers.set("x-request-id", requestId);
+      errorResponse.headers.set("Vary", "Cookie");
+      return errorResponse;
     }
   }
 

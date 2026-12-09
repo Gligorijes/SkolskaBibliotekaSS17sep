@@ -1,3 +1,17 @@
+## 1.1.2 — 2026-12-09
+
+Dodatne bezbednosne i funkcionalne ispravke:
+
+- PROTECTED_PREFIXES u proxy.ts: uklonjen /dashboard (nepostojeći), dodati /moji-podaci, /zahtevi, /predlog-nabavke, /izvestaji
+- README beleška o 2FA/step-up isključenom (sa checklistom za reaktivaciju)
+- CSRF zaštita za POST/PUT/PATCH/DELETE na zaštićenim rutama (proxy.ts + lib/crypto.ts)
+- validateCsrfRequest popravljen za TypeScript (FormDataEntryValue handling)
+- proxy.ts sada async funkcija za CSRF validaciju
+- README beleška dodata odmah ispod naslova i detaljan odeljak na kraju
+
+Provere: typecheck ✓, lint ✓, test (92) ✓, build ✓
+
+
 ## 1.1.1 — 2026-12-09
 
 Bug fixes i encoding popravke:

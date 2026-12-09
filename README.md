@@ -1,5 +1,7 @@
 # Školska biblioteka – Srednja škola „17. septembar“, Lajkovac
 
+> ⚠ **Važno: 2FA i step-up potvrda su trenutno isključene** (vidi odeljak [Status 2FA i step-up](#status-2fa-i-step-up) na dnu README-a).
+
 Kompletan web sistem za upravljanje školskom bibliotekom (katalog, pozajmice, rezervacije, korisnici, prelazak školske godine i dokumentacija usklađenosti).
 
 - Adresa škole: Vuka Karadžića 19, 14224 Lajkovac
@@ -243,3 +245,24 @@ Endpoint `/api/cron` pokreće podsetnike, istek rezervacija, obradu i čišćenj
 Preporučena instalaciona verzija je `v1.0.4`; starija izdanja (`v1.0.0`–`v1.0.3`) su istorijska i zamenjena su novijim ispravkama.
 
 Istorija izmena: [`CHANGELOG.md`](CHANGELOG.md). Prijava ranjivosti i podržane verzije: [`SECURITY.md`](SECURITY.md). Poznata ograničenja i rizici: `docs/poznata-ogranicenja-i-rizici.md`. Pregled bezbednosti: `docs/izvestaj-bezbednosnog-pregleda.md`. Oporavak: `docs/runbook-oporavak.md`.
+
+---
+
+## Status 2FA i step-up potvrde (privremeno isključeno)
+
+Dvofaktorska autentikacija (TOTP) i step-up potvrda (ponovno unošenje lozinke ili koda pre osetljivih radnji) **postoje u kodu, ali trenutno ne rade**. Isključene su namerno.
+
+**Razlog:** sistem se privremeno koristi na lokalnom računaru biblioteke, dok škola ne nađe odgovarajući hosting. U tom režimu dodatna potvrda samo usporava rad bibliotekara.
+
+**Šta to znači u praksi:**
+- Prijava traži samo email i lozinku, i za bibliotekare i administratore. Uključivanje 2FA na stranici `/dvofaktorska` NE štiti prijavu.
+- Osetljive radnje (brisanje fonda, prelazak školske godine, anonimizacija, uvoz, izmena podešavanja) izvršavaju se bez ponovne potvrde. Pre njih napravi rezervnu kopiju (`backup.cmd`).
+- Promenljiva `ALLOW_STAFF_WITHOUT_2FA` trenutno nema efekta.
+- Sve u ovom README-u i u `docs/` što pominje 2FA ili step-up opisuje planirano ponašanje, ne trenutno.
+
+**Pre prelaska na javni/online hosting obavezno:**
+- [ ] Vratiti proveru TOTP-a pri prijavi (`app/api/auth/login/route.ts`) i proveru 2FA u `requireAuth` (`lib/auth.ts`).
+- [ ] Vratiti pravu implementaciju `hasRecentStepUp`, `requireRecentStepUp` i `consumeStepUp` u `lib/step-up.ts` (sada samo vraćaju `true`).
+- [ ] Vratiti enforcement za `ALLOW_STAFF_WITHOUT_2FA=0` i proveriti da `FIELD_ENCRYPTION_KEY` posle dekodiranja ima tačno 32 bajta.
+- [ ] Pokrenuti `npm run test:staff-2fa` i E2E testove bez `ALLOW_STAFF_WITHOUT_2FA=1`.
+- [ ] Uključiti HTTPS i proveriti `TRUST_PROXY`.

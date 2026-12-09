@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Seed skripta sa probnim podacima.
  * Pokretanje: npm run db:seed
  *

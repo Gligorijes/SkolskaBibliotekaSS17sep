@@ -1,4 +1,4 @@
-﻿/** POST /api/admin/users – kreiranje naloga (bibliotekar-first, lokalni režim). */
+/** POST /api/admin/users – kreiranje naloga (bibliotekar-first, lokalni režim). */
 import { z } from "zod";
 import { readJsonBody } from "@/lib/http";
 import { requireUserWithPermission } from "@/lib/auth";

@@ -47,15 +47,6 @@ export async function POST(req: Request) {
     const normalizedEmail = email.trim().toLowerCase();
     const emailKey = tokenHash(normalizedEmail);
 
-    // Limiti pre rada: isti za postojeći i nepostojeći nalog.
-    const emailLimited = rateLimit(`login:email:${emailKey}`, 100, windowMs);
-    if (!emailLimited.ok) return tooMany(emailLimited.retryAfter);
-    const pairKey = ipHash
-      ? `login:pair:${emailKey}:${ipHash}`
-      : untrustedClientKey(req, `login:pair:${emailKey}`, windowMs);
-    const pairLimited = rateLimit(pairKey, 10, windowMs);
-    if (!pairLimited.ok) return tooMany(pairLimited.retryAfter);
-
     const [user] = await db.select().from(users).where(eq(users.email, normalizedEmail)).limit(1);
 
     // Uvek jedan argon2 verify (dummy hash kad nalog ne postoji) da se ne otkriva postojanje.
@@ -104,6 +95,15 @@ export async function POST(req: Request) {
       }
       return Response.json({ error: GENERIC_ERROR }, { status: 401 });
     }
+
+    // In-memory rate limiti posle uspešne verifikacije lozinke (da ne blokiraju tuđe naloge)
+    const emailLimited = rateLimit(`login:email:${emailKey}`, 100, windowMs);
+    if (!emailLimited.ok) return tooMany(emailLimited.retryAfter);
+    const pairKey = ipHash
+      ? `login:pair:${emailKey}:${ipHash}`
+      : untrustedClientKey(req, `login:pair:${emailKey}`, windowMs);
+    const pairLimited = rateLimit(pairKey, 10, windowMs);
+    if (!pairLimited.ok) return tooMany(pairLimited.retryAfter);
 
     // DB rate limiti posle uspešne verifikacije lozinke (da ne blokiraju tuđe naloge)
     const dbEmailLimited = await dbRateLimit(`login:email:${emailKey}`, 100, windowMs);

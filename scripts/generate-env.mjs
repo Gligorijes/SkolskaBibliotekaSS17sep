@@ -42,18 +42,20 @@ CRON_SECRET=${randomBytes(32).toString("base64url")}
 # Nikad ne postavljati na 1 u produkciji; normalan default je 0.
 ALLOW_STAFF_WITHOUT_2FA=0
 
-SMTP_HOST=
-SMTP_PORT=587
-SMTP_USER=
-SMTP_PASS=
-SMTP_FROM=Srednja škola 17. septembar <skolalajkovac@gmail.com>
+# SMTP podesavanja – OBAVEZNO popuni za rad mejlova u produkciji!
+# SMTP_HOST=smtp.tvoj-provider.com
+# SMTP_PORT=587
+# SMTP_USER=tvoj-email@domen.com
+# SMTP_PASS=tvoja-lozinka
+# SMTP_FROM=Srednja škola 17. septembar <biblioteka@tvoj-domen.com>
 
 GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
 # Mora biti https:// i poklapati se sa imenom u Caddy konfiguraciji.
 APP_URL=https://biblioteka.local
-# Samo iza lokalnog Caddy proxy-ja koji prepisuje X-Forwarded-For.
-TRUST_PROXY=1
+# Postavi na 1 SAMO ako sajt ide iza pouzdanog reverse proxy-ja (Caddy/Nginx) koji prepisuje X-Forwarded-For.
+# Na "goľom" next start (bez proxy) OSTAVI 0 ili obriši.
+TRUST_PROXY=0
 LAN_DEMO=0
 ` : `# Lokalno okruženje za razvoj – TAJNO, ne commitovati!
 NODE_ENV=development

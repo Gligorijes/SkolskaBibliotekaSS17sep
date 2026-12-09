@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Centralizovana validacija okruÅ¾enja (Zod).
  * Sve tajne dolaze iz .env / secret manager-a, nikad iz koda.
  */
@@ -36,7 +36,7 @@ const schema = z.object({
   SMTP_PORT: z.coerce.number().default(587),
   SMTP_USER: z.string().default(""),
   SMTP_PASS: z.string().default(""),
-  SMTP_FROM: z.string().default("Srednja Å¡kola 17. septembar <skolalajkovac@gmail.com>"),
+  SMTP_FROM: z.string().default("Srednja škola 17. septembar <skolalajkovac@gmail.com>"),
 
   APP_URL: z.preprocess(
     (v) => (typeof v === "string" && v.trim() ? v : undefined),

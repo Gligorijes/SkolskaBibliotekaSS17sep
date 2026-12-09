@@ -108,7 +108,9 @@ async function checkGracePeriod(
     .where(
       and(
         inArray(sessions.tokenHash, hashes),
-        isNull(sessions.usedAt),
+        // Check if token was used recently (within grace window) instead of checking for null usedAt
+        // because rotated tokens have usedAt set to the rotation time
+        gt(sessions.usedAt, cutoff),
         gt(sessions.updatedAt ?? sessions.createdAt, cutoff),
       ),
     )
@@ -242,54 +244,115 @@ export async function rotateSession(
 /**
  * Rotacija kada access token više nije dostupan (istekao).
  * Korisnik se učitava iz sesije u bazi.
+ * Sve validacije i rotacija u JEDNOJ transakciji da bi se izbegla trka.
  */
 export async function rotateSessionByToken(refreshToken: string): Promise<TokenPair> {
   const hashes = hashesFor(refreshToken);
   const now = new Date();
-  const session = await db.transaction(async (tx) => {
-    const [row] = await tx
+
+  return db.transaction(async (tx) => {
+    // 1. Nađi sesiju i zaključaj red
+    const [session] = await tx
       .select()
       .from(sessions)
       .where(inArray(sessions.tokenHash, hashes))
       .limit(1)
       .for("update");
-    if (!row) throw new Error("Nevažeća sesija.");
 
+    if (!session) throw new Error("Nevažeća sesija.");
+
+    // 2. Zaključaj sve redove porodice za detekciju ponovne upotrebe
     const familyRows = await tx
       .select({ revokedAt: sessions.revokedAt })
       .from(sessions)
-      .where(eq(sessions.familyId, row.familyId))
+      .where(eq(sessions.familyId, session.familyId))
       .orderBy(asc(sessions.createdAt), asc(sessions.id))
       .for("update");
-    const familyRevoked = familyRows.some((familyRow) => familyRow.revokedAt);
+    const familyRevoked = familyRows.some((row) => row.revokedAt);
 
-    if (row.revokedAt || row.usedAt) {
+    // 3. Proveri da li je sesija već iskorišćena (reuse detekcija)
+    if (session.revokedAt || session.usedAt) {
       if (!familyRevoked) {
         await tx
           .update(sessions)
           .set({ revokedAt: now })
-          .where(eq(sessions.familyId, row.familyId));
+          .where(eq(sessions.familyId, session.familyId));
       }
       throw new SessionReuseError();
     }
     if (familyRevoked) throw new Error("Sesija je poništena.");
-    if (row.expiresAt < now) throw new Error("Sesija je istekla.");
-    const absoluteDeadline = familyAbsoluteDeadline(
-      (await familyCreatedAt(tx, row.familyId)) ?? row.createdAt,
-    );
+    if (session.expiresAt < now) throw new Error("Sesija je istekla.");
+
+    // 4. Proveri apsolutni rok (30 dana od prve sesije u porodici)
+    const familyStart = (await familyCreatedAt(tx, session.familyId)) ?? session.createdAt;
+    const absoluteDeadline = familyAbsoluteDeadline(familyStart);
     if (absoluteDeadline <= now) {
       await tx
         .update(sessions)
         .set({ revokedAt: now })
-        .where(eq(sessions.familyId, row.familyId));
+        .where(eq(sessions.familyId, session.familyId));
       throw new Error("Sesija je istekla.");
     }
-    return row;
-  });
 
-  const [user] = await db.select().from(users).where(eq(users.id, session.userId)).limit(1);
-  if (!user || !user.isActive) throw new Error("Nalog nije aktivan.");
-  return rotateSession(refreshToken, user);
+    // 5. Oznaci trenutnu sesiju kao iskorišćenju
+    const [updated] = await tx
+      .update(sessions)
+      .set({ usedAt: now })
+      .where(
+        and(
+          eq(sessions.id, session.id),
+          isNull(sessions.usedAt),
+          isNull(sessions.revokedAt),
+        ),
+      )
+      .returning();
+
+    if (!updated) {
+      await tx
+        .update(sessions)
+        .set({ revokedAt: now })
+        .where(eq(sessions.familyId, session.familyId));
+      throw new SessionReuseError();
+    }
+
+    // 5. Kreiraj novu sesiju u istoj transakciji
+    const expiresAt = capToAbsoluteDeadline(refreshTtl(), familyStart);
+    const newRefresh = randomToken(32);
+    const [newSession] = await tx
+      .insert(sessions)
+      .values({
+        userId: session.userId,
+        familyId: session.familyId,
+        tokenHash: tokenHash(randomToken(32)), // Will be replaced below
+        deviceLabel: session.deviceLabel,
+        ipHash: session.ipHash,
+        expiresAt,
+      })
+      .returning();
+
+    // Fix: update with correct token hash
+    await tx
+      .update(sessions)
+      .set({ tokenHash: tokenHash(newRefresh) })
+      .where(eq(sessions.id, newSession.id));
+
+    // 6. Učitaj korisnika
+    const [user] = await tx.select().from(users).where(eq(users.id, session.userId)).limit(1);
+    if (!user || !user.isActive) throw new Error("Nalog nije aktivan.");
+
+    // 7. Generiši access token sa NOVIM sessionId
+    const accessToken = await signAccessToken({
+      sub: user.id,
+      role: user.role,
+      email: user.email,
+      memberNumber: user.memberNumber,
+      mustChangePassword: user.mustChangePassword,
+      twoFactorEnabled: user.twoFactorEnabled,
+      sessionId: newSession.id,
+    });
+
+    return { accessToken, refreshToken: newRefresh, sessionId: newSession.id, expiresAt };
+  });
 }
 
 /** Vraća true samo ako je access token još vezan za aktivnu sesiju. */

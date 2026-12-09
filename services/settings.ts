@@ -1,4 +1,4 @@
-﻿/** Čitanje i upis podešavanja sistema iz/u tabelu `settings`. */
+/** Čitanje i upis podešavanja sistema iz/u tabelu `settings`. */
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Zakazani poslovi (cron). Svi se izvrÅ¡avaju idempotentno i mogu se pozvati
  * viÅ¡e puta bez dupliranje obaveÅ¡taja (flagovi na pozajmicama).
  *

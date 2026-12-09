@@ -1,3 +1,26 @@
+## 1.1.1 — 2026-12-09
+
+Bug fixes i encoding popravke:
+
+- Fixed grace period check u lib/session.ts (checkGracePeriod sada proverava recently used token umesto null usedAt)
+- Spojeno rotateSessionByToken i rotateSession u jednu transakciju (izbegnuta trka)
+- In-memory rate limiti u login premšteni POSLE verifikacije lozinke (ne blokiraju tuđe naloge)
+- dbRateLimit sada atomički: SELECT ... FOR UPDATE + INSERT u istoj transakciji, ključ 500 karaktera
+- Forgot-password uvek koristi after() za konzistentno vreme odgovora
+- Argon2 semafor: max 4 istovremena operacije, rešava CPU zaglavljivanje
+- Step-up sa operation/ipHash kontekst na 12 ruta, troši se POSLE validacije tela
+- ClientIp fingerprint proširen (accept, accept-encoding)
+- Duplicate ipHash u users/route.ts rešeno (auditIpHash)
+- Bugfix: books/[id]/purge koristilo _req umesto req
+- Uklonjeni duplikati buckets/MAX_BUCKETS u rate-limit.ts
+- Dodati importi clientIp/hashIp na 10 ruta
+- Encoding popravke: uklonjeni BOM iz 8 fajlova, popravljen mojibake u db/schema.ts, lib/env.ts (SMTP_FROM)
+- generate-env: production SMTP opciono, TRUST_PROXY=0 default, start-production.mjs bind 127.0.0.1
+- start-production.mjs dodat, package.json start script ažuriran
+
+Provere: typecheck ✓, lint ✓, test (92) ✓, build ✓
+
+
 ## 1.1.0 — 2026-12-09
 
 Major bezbednosno i stabilnost izdanje (VISOKO prioritet):

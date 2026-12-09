@@ -1,12 +1,12 @@
 {
   "name": "skolska-biblioteka-ss17sep",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "private": true,
   "description": "Sistem za upravljanje školskom bibliotekom – Srednja škola 17. septembar, Lajkovac",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start",
+    "start": "node scripts/start-production.mjs",
     "start:lan": "node scripts/start-lan.mjs",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",

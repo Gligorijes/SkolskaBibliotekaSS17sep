@@ -330,7 +330,8 @@ html[data-comfort="on"] :focus-visible {
   @apply overflow-x-auto;
 }
 .table-scroll table {
-  @apply w-full min-w-[34rem] text-left text-sm;
+  @apply w-full text-left text-sm;
+  min-width: 34rem;
 }
 
 @media (forced-colors: active) {

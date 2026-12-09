@@ -1,4 +1,4 @@
-﻿/** GET/POST /api/admin/settings – podešavanja sistema i pravila pozajmica. */
+/** GET/POST /api/admin/settings – podešavanja sistema i pravila pozajmica. */
 import { asc } from "drizzle-orm";
 import { readJsonBody } from "@/lib/http";
 import { db } from "@/db";

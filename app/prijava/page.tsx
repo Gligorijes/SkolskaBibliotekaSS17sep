@@ -1,4 +1,4 @@
-﻿import { pageMetadata } from "@/lib/metadata";
+import { pageMetadata } from "@/lib/metadata";
 import { cookies } from "next/headers";
 import { BookMarked, BookOpen, ShieldCheck } from "lucide-react";
 import { display, type Script, resolveScript } from "@/lib/translit";

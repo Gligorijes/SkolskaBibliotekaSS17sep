@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
+import { Analytics } from "@vercel/analytics/next";
 import "./fonts/fonts.css";
 import "./globals.css";
 import { SiteHeader } from "@/components/site-header";
@@ -57,6 +58,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <BottomNav script={script} role={user?.role} />
         <PwaRegister />
         <PwaInstall script={script} />
+        <Analytics />
       </body>
     </html>
   );

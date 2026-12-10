@@ -114,7 +114,7 @@ async function checkGracePeriod(
         // Check if token was used recently (within grace window) instead of checking for null usedAt
         // because rotated tokens have usedAt set to the rotation time
         gt(sessions.usedAt, cutoff),
-        gt(sessions.updatedAt ?? sessions.createdAt, cutoff),
+        gt(sessions.updatedAt, cutoff),
       ),
     )
     .limit(1);
@@ -318,7 +318,9 @@ export async function rotateSessionByToken(refreshToken: string): Promise<TokenP
       throw new SessionReuseError();
     }
 
-    // 5. Kreiraj novu sesiju u istoj transakciji
+    // 5. Kreiraj novu sesiju u istoj transakciji — tokenHash se generiše PRE upisa,
+    // bez naknadnog UPDATE-a (ranije je prvo upisivan random hash pa menjavan,
+    // što je otvaralo prozor trke gde red ima pogrešan heš).
     const expiresAt = capToAbsoluteDeadline(refreshTtl(), familyStart);
     const newRefresh = randomToken(32);
     const [newSession] = await tx
@@ -326,18 +328,12 @@ export async function rotateSessionByToken(refreshToken: string): Promise<TokenP
       .values({
         userId: session.userId,
         familyId: session.familyId,
-        tokenHash: tokenHash(randomToken(32)), // Will be replaced below
+        tokenHash: tokenHash(newRefresh),
         deviceLabel: session.deviceLabel,
         ipHash: session.ipHash,
         expiresAt,
       })
       .returning();
-
-    // Fix: update with correct token hash
-    await tx
-      .update(sessions)
-      .set({ tokenHash: tokenHash(newRefresh) })
-      .where(eq(sessions.id, newSession.id));
 
     // 6. Učitaj korisnika
     const [user] = await tx.select().from(users).where(eq(users.id, session.userId)).limit(1);

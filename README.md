@@ -220,7 +220,7 @@ Detalji (DNS zapisi, cron, backup, rotacija i probni restore): [`docs/deploy.md`
 
 ### Zakazani poslovi (cron)
 
-Endpoint `/api/cron` pokreće podsetnike, istek rezervacija, obradu i čišćenje reda mejlova, retenciju tokena/sesija/rezervacija/audita, anonimizaciju i arhiviranje maturanata (`archiveGraduates`, posle 90 dana bez otvorenih pozajmica). Zahteva zaglavlje `Authorization: Bearer <CRON_SECRET>`.
+Endpoint `/api/cron` pokreće podsetnike, istek rezervacija, obradu i čišćenje reda mejlova, retenciju tokena/sesija/rezervacija/audita, anonimizaciju i arhiviranje maturanata (`archiveGraduates`, posle 90 dana bez otvorenih pozajmica). **Samo POST** (GET vraća 405) i zahteva zaglavlje `Authorization: Bearer <CRON_SECRET>`.
 
 `cron` servis u `docker-compose.yml` poziva ga svakih 15 minuta i jednom dnevno bez parametra (važi podrazumevanih 365 dana). Bez Docker-a koristiti Task Scheduler/crontab prema `docs/deploy.md` i `docs/pokretanje-windows.md` — token se prethodno upiše u ACL-ograničen fajl i čita pri svakom pozivu; ne upisuje se u definiciju zadatka. Brisanje starog audita koristi `DATABASE_URL_MIGRATIONS`, nikad aplikacionu rolu.
 

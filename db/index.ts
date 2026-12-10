@@ -13,11 +13,11 @@ const connectionString = process.env.DATABASE_URL?.trim();
 
 // `postgres.js` se povezuje tek na prvi upit, pa samo kreiranje klijenta ne
 // dira bazu. Zato `next build` može da prođe i bez `DATABASE_URL` (CI, Vercel),
-// a greška se prijavljuje tek kada aplikacija stvarno pokuša da čita bazu.
+// a greška se baca tek kada aplikacija stvarno pokuša da pristupi bazi.
 const sslEnabled =
   process.env.DB_SSL === "true" || process.env.DB_SSL === "1";
 
-const client = postgres(connectionString || "postgres://localhost:5432/postgres", {
+const client = postgres(connectionString ?? "postgres://localhost:5432/postgres", {
   max: process.env.NODE_ENV === "production" ? 10 : 5,
   // "require" šifrira vezu; Supabase pooler sertifikat ne prolazi uvek kroz
   // sistemski trust store, pa ne forsiramo rejectUnauthorized.
@@ -27,19 +27,17 @@ const client = postgres(connectionString || "postgres://localhost:5432/postgres"
 
 const database = drizzle(client, { schema });
 
-let missingUrlReported = false;
-
 /**
- * Lenji `db`: ranije je modul bacao grešku pri importu, zbog čega je
- * `next build` padao na `/_not-found` čim `DATABASE_URL` nije postavljen.
- * Sada se jasna poruka ispiše pri prvom stvarnom pristupu bazi.
+ * Lenji `db`: modul se sme uvoziti i bez `DATABASE_URL` (tako `next build` radi),
+ * ali PRVI stvarni pristup bazi baca grešku. Nema više tihe fallback adrese
+ * `postgres://localhost:5432/postgres` — u produkciji bi to tiho gađalo pogrešnu
+ * (lokalnu) bazu bez SSL-a. U produkciji ionako izlazi ranije: instrumentation.ts.
  */
 export const db: Database = new Proxy(database, {
   get(target, property) {
-    if (!connectionString && !missingUrlReported) {
-      missingUrlReported = true;
-      console.error(
-        "DATABASE_URL nije podešen. Proveri .env fajl – upiti ka bazi neće raditi.",
+    if (!connectionString) {
+      throw new Error(
+        "DATABASE_URL nije podešen. Postavi ga u .env / produkcionim tajnama — aplikacija odbija da se poveže na podrazumevanu localhost bazu.",
       );
     }
     const value = Reflect.get(target, property, target);

@@ -47,6 +47,27 @@ export async function POST(req: Request) {
     const normalizedEmail = email.trim().toLowerCase();
     const emailKey = tokenHash(normalizedEmail);
 
+    // RANO — pre verifyPassword: email + par (email, IP) limiti, i u memoriji i u
+    // bazi, da napadač ne može beskonačno da gađa lozinke za poznat email i da
+    // dummyHash() ne troši CPU bez limita. Neuspehe beleži blok za neuspeh ispod.
+    const emailLimited = rateLimit(`login:email:${emailKey}`, 100, windowMs);
+    if (!emailLimited.ok) return tooMany(emailLimited.retryAfter);
+
+    const pairKey = ipHash
+      ? `login:pair:${emailKey}:${ipHash}`
+      : untrustedClientKey(req, `login:pair:${emailKey}`, windowMs);
+    const pairLimited = rateLimit(pairKey, 10, windowMs);
+    if (!pairLimited.ok) return tooMany(pairLimited.retryAfter);
+
+    // DB provera bez upisa (recordAttempt=false): success:false redove već upisuje
+    // blok za neuspešnu prijavu ispod.
+    const dbEmailLimited = await dbRateLimit(`login:email:${emailKey}`, 100, windowMs, false, false);
+    if (!dbEmailLimited.ok) return tooMany(dbEmailLimited.retryAfter);
+    const dbPairLimited = ipHash
+      ? await dbRateLimit(`login:pair:${emailKey}:${ipHash}`, 10, windowMs, false, false)
+      : { ok: true, retryAfter: 0 };
+    if (!dbPairLimited.ok) return tooMany(dbPairLimited.retryAfter);
+
     const [user] = await db.select().from(users).where(eq(users.email, normalizedEmail)).limit(1);
 
     // Uvek jedan argon2 verify (dummy hash kad nalog ne postoji) da se ne otkriva postojanje.
@@ -95,24 +116,6 @@ export async function POST(req: Request) {
       }
       return Response.json({ error: GENERIC_ERROR }, { status: 401 });
     }
-
-    // In-memory rate limiti posle uspešne verifikacije lozinke (da ne blokiraju tuđe naloge)
-    const emailLimited = rateLimit(`login:email:${emailKey}`, 100, windowMs);
-    if (!emailLimited.ok) return tooMany(emailLimited.retryAfter);
-    const pairKey = ipHash
-      ? `login:pair:${emailKey}:${ipHash}`
-      : untrustedClientKey(req, `login:pair:${emailKey}`, windowMs);
-    const pairLimited = rateLimit(pairKey, 10, windowMs);
-    if (!pairLimited.ok) return tooMany(pairLimited.retryAfter);
-
-    // DB rate limiti posle uspešne verifikacije lozinke (da ne blokiraju tuđe naloge)
-    // success: true jer je lozinka tačna - ne beležimo kao neuspeh
-    const dbEmailLimited = await dbRateLimit(`login:email:${emailKey}`, 100, windowMs, true, true);
-    if (!dbEmailLimited.ok) return tooMany(dbEmailLimited.retryAfter);
-    const dbPairLimited = ipHash
-      ? await dbRateLimit(`login:pair:${emailKey}:${ipHash}`, 10, windowMs, true, true)
-      : { ok: true, retryAfter: 0 };
-    if (!dbPairLimited.ok) return tooMany(dbPairLimited.retryAfter);
 
     const session = await db.transaction(async (tx) => {
       const s = await createSession(user!, req.headers.get("user-agent") ?? undefined, ipHash, tx);

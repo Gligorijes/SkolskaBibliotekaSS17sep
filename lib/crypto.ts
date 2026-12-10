@@ -16,7 +16,7 @@ function key(): Buffer {
 }
 
 /** Izvodi namenski potključ iz korenske tajne (bez novih env promenljivih). */
-export function derivedKey(purpose: "ip" | "token" | "stepup" | "csrf"): Buffer {
+export function derivedKey(purpose: "ip" | "token" | "stepup"): Buffer {
   return createHmac("sha256", getEnv().IP_HASH_SECRET)
     .update(`skolska-biblioteka/${purpose}/v1`)
     .digest();
@@ -78,59 +78,6 @@ export function safeEqual(a: string, b: string): boolean {
   return timingSafeEqual(ba, bb);
 }
 
-/** Generiše CSRF token (base64url) i njegove validnosti. */
-export function generateCsrfToken(): string {
-  return randomBytes(32).toString("base64url");
-}
-
-/** Proverava CSRF token sa konstantnim vremenom. */
-export function validateCsrfToken(token: string | null, expected: string | null): boolean {
-  if (!token || !expected) return false;
-  return safeEqual(token, expected);
-}
-
-/** Ime kolačića za CSRF token. */
-export const CSRF_COOKIE = "csrf_token";
-
-/** Postavlja CSRF token u kolačić (Secure u produkciji, SameSite=Strict). */
-export async function setCsrfCookie(token: string, secure: boolean) {
-  const { cookies } = await import("next/headers");
-  const store = await cookies();
-  store.set(CSRF_COOKIE, token, {
-    httpOnly: true,
-    secure,
-    sameSite: "strict",
-    path: "/",
-    maxAge: 60 * 60, // 1 hour
-  });
-}
-
-/** Uklanja CSRF kolačić. */
-export async function clearCsrfCookie() {
-  const { cookies } = await import("next/headers");
-  const store = await cookies();
-  store.delete(CSRF_COOKIE);
-}
-
-/** Validira CSRF token iz request tela ili zaglavlja. */
-export async function validateCsrfRequest(req: Request): Promise<boolean> {
-  const { cookies } = await import("next/headers");
-  const store = await cookies();
-  const cookieToken = store.get(CSRF_COOKIE)?.value ?? null;
-  
-  // Check header first (for AJAX), then form body
-  const headerToken = req.headers.get("x-csrf-token");
-  let bodyToken: string | null = null;
-  if (req.method !== "GET") {
-    try {
-      const formData = await req.clone().formData();
-      const token = formData.get("csrf_token");
-      bodyToken = typeof token === "string" ? token : null;
-    } catch {
-      bodyToken = null;
-    }
-  }
-  
-  const providedToken = headerToken ?? bodyToken;
-  return validateCsrfToken(providedToken, cookieToken);
-}
+// NAPOMENA: cookie-based CSRF (generateCsrfToken / setCsrfCookie / validateCsrfRequest)
+// je UKLONJEN — nikad nije bio postavljen ni proveren, pa je zaštita bila neaktivna.
+// CSRF se sada radi Origin/Referer proverom u lib/csrf.ts + proxy.ts.

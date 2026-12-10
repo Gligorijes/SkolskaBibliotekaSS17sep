@@ -1,3 +1,18 @@
+## 1.4.0 — 2026-12-11
+
+Faza 1 liste problema — kritični bezbednosni bagovi (auth / sesija / CSRF), produkcioni blokatori:
+
+### Ispravljeno
+- **Rate limit PRE verifikacije lozinke** (`app/api/auth/login/route.ts`): email i (email, IP) limiti — i in-memory i DB — proveravaju se pre `verifyPassword`, pa napadač ne može beskonačno gađati lozinke za poznat email i `dummyHash()` ne troši CPU bez limita. Novi test `tests/auth/login-rate-limit.test.ts`: 11. pokušaj za isti email → 429 + `Retry-After`, drugi email sa istog klijenta nije blokiran
+- **`untrustedClientKey` fiksiran** (`lib/client-ip.ts`): ključ je stabilan unutar vremenskog prozora (fingerprint UA/Accept/Encoding/Language + serverska tajna + prozor) — bez random nonce-a po zahtevu, koji je bucket činio beskorisnim; rate limit za klijente bez IP (iza proxy-ja bez `TRUST_PROXY`) sada stvarno radi
+- **CSRF zamenjen Origin/Referer proverom**: novi `lib/csrf.ts` (`validateOrigin`) — mutirajući zahtevi (POST/PUT/PATCH/DELETE) na `/api/` i zaštićene stranice moraju imati Origin/Referer koji odgovara hostu zahteva ili `APP_URL`; `/api/cron` je izuzet (ima svoj Bearer token). Mrtav cookie-CSRF kod (`setCsrfCookie`, `validateCsrfRequest`, `CSRF_COOKIE`, …) koji nikad nije bio postavljen ni proveren — uklonjen iz `lib/crypto.ts`
+- **Nema tihe fallback baze**: `db/index.ts` baca grešku pri prvom pristupu bazi ako `DATABASE_URL` nije postavljen (ranije tihi `postgres://localhost:5432/postgres` bez SSL); novi `instrumentation.node.ts` u produkciji fail-fast izlazi (`process.exit(1)`) ako nedostaju `DATABASE_URL` / `JWT_PRIVATE_KEY` / `JWT_PUBLIC_KEY`
+- **HSTS bez `preload`** (`next.config.ts` — sajt nije na hstspreload.org) i **`/_next/image` zatvoren**: 403 u `proxy.ts` + `images.unoptimized: true` — uklanja SSRF/bandwidth vektor Image Optimization API-ja
+- **`/api/cron` samo POST**: GET sada vraća 405 sa `Allow: POST` (mutira podatke; GET može pokrenuti prefetch/crawler/link-preview); `docker-compose.yml`, README i docs ažurirani na `curl -X POST` / `Invoke-WebRequest -Method Post`
+- **Sesije bez trke**: `rotateSession` upisuje `tokenHash` odmah pri INSERT-u (bez privremenog heša + naknadnog UPDATE-a); `updatedAt ?? createdAt` → `updatedAt` u grace proveri
+
+Provere: typecheck ✓, lint ✓ (0 grešaka, 5 postojećih warninga), testovi 105 ✓, build ✓ (exit 0), mojibake scan ✓
+
 ## 1.3.1 — 2026-12-10
 
 Hotfix izdanje — popravljeni regresioni problemi iz 1.3.0 i starih izdanja:

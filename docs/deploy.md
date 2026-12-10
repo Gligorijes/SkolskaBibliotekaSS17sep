@@ -96,7 +96,7 @@ demo na Vercelu ne treba da sadrži lične podatke.
 | Arhiviranje maturanata | preko cron-a | `archiveGraduates`, posle 90 dana bez otvorenih pozajmica |
 | Backup baze | dnevno 02:30 | `npm.cmd run db:backup` (Windows) ili `deploy/backup.sh once` |
 
-Endpoint `/api/cron` i dalje zahteva `Authorization: Bearer <CRON_SECRET>`.
+Endpoint `/api/cron` je **samo POST** (GET vraća 405) i zahteva `Authorization: Bearer <CRON_SECRET>`.
 
 **Token se ne upisuje u zakazanu komandu.** Na Windowsu ga kopirati iz
 `.env.local` u `C:\ProgramData\SkolskaBiblioteka\cron-secret.txt`, ukloniti
@@ -104,15 +104,15 @@ nasleđena prava (`icacls ... /inheritance:r /grant:r '*S-1-5-18:F'`), a Task
 Scheduler prosleđuje samo putanju do fajla; token se čita pri svakom pozivu:
 
 ```text
--NoProfile -Command "$s=(Get-Content -LiteralPath 'C:\ProgramData\SkolskaBiblioteka\cron-secret.txt' -Raw).Trim(); Invoke-WebRequest -UseBasicParsing -Headers @{ Authorization = ('Bearer ' + $s) } 'https://biblioteka.local/api/cron' | Out-Null"
+-NoProfile -Command "$s=(Get-Content -LiteralPath 'C:\ProgramData\SkolskaBiblioteka\cron-secret.txt' -Raw).Trim(); Invoke-WebRequest -Method Post -UseBasicParsing -Headers @{ Authorization = ('Bearer ' + $s) } 'https://biblioteka.local/api/cron' | Out-Null"
 ```
 
 Kompletne tri komande i napomene o ACL-u: `docs/pokretanje-windows.md` §8. Na
 Linuxu koristiti fajl sa `chmod 600` (vlasnik: korisnik pod kojim radi cron):
 
 ```cron
-*/15 * * * * curl -fsS -H "Authorization: Bearer $(cat /etc/skolska-biblioteka/cron_secret)" https://biblioteka.tvoja-skola.edu.rs/api/cron
-0 3 * * *    curl -fsS -H "Authorization: Bearer $(cat /etc/skolska-biblioteka/cron_secret)" "https://biblioteka.tvoja-skola.edu.rs/api/cron"
+*/15 * * * * curl -fsS -X POST -H "Authorization: Bearer $(cat /etc/skolska-biblioteka/cron_secret)" https://biblioteka.tvoja-skola.edu.rs/api/cron
+0 3 * * *    curl -fsS -X POST -H "Authorization: Bearer $(cat /etc/skolska-biblioteka/cron_secret)" "https://biblioteka.tvoja-skola.edu.rs/api/cron"
 30 2 * * *   /opt/biblioteka/deploy/backup.sh once
 ```
 

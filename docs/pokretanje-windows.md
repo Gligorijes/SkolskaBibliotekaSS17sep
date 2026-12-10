@@ -156,7 +156,7 @@ koren projekta. Isto se može uraditi i za Caddy (`AppDirectory` = folder sa
 
 ## 8. Zakazani poslovi (Task Scheduler)
 
-`/api/cron` i dalje zahteva `Authorization: Bearer <CRON_SECRET>`; način
+`/api/cron` je samo POST (GET → 405) i zahteva `Authorization: Bearer <CRON_SECRET>`; način
 čuvanja tokena se menja – **tajna se nikad ne upisuje u Task Scheduler komandu**
 (izlog Task Scheduler-a i izvoz zadatka su čitljivi običnim korisnicima).
 
@@ -181,13 +181,13 @@ koren projekta. Isto se može uraditi i za Caddy (`AppDirectory` = folder sa
    - **Svakih 15 minuta** — podsetnici, istek rezervacija, red mejlova:
 
      ```text
-     -NoProfile -Command "$s=(Get-Content -LiteralPath 'C:\ProgramData\SkolskaBiblioteka\cron-secret.txt' -Raw).Trim(); Invoke-WebRequest -UseBasicParsing -Headers @{ Authorization = ('Bearer ' + $s) } 'https://biblioteka.local/api/cron' | Out-Null"
+     -NoProfile -Command "$s=(Get-Content -LiteralPath 'C:\ProgramData\SkolskaBiblioteka\cron-secret.txt' -Raw).Trim(); Invoke-WebRequest -Method Post -UseBasicParsing -Headers @{ Authorization = ('Bearer ' + $s) } 'https://biblioteka.local/api/cron' | Out-Null"
      ```
 
    - **Dnevno u 03:00** — retencija i anonimizacija:
 
      ```text
-     -NoProfile -Command "$s=(Get-Content -LiteralPath 'C:\ProgramData\SkolskaBiblioteka\cron-secret.txt' -Raw).Trim(); Invoke-WebRequest -UseBasicParsing -Headers @{ Authorization = ('Bearer ' + $s) } 'https://biblioteka.local/api/cron?retentionDays=365' | Out-Null"
+     -NoProfile -Command "$s=(Get-Content -LiteralPath 'C:\ProgramData\SkolskaBiblioteka\cron-secret.txt' -Raw).Trim(); Invoke-WebRequest -Method Post -UseBasicParsing -Headers @{ Authorization = ('Bearer ' + $s) } 'https://biblioteka.local/api/cron?retentionDays=365' | Out-Null"
      ```
 
    - **Dnevno u 02:30** — rezervna kopija (čuva se u `C:\opt\biblioteka\backups`, rotacija 35 dana):

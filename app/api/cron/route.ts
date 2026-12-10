@@ -1,10 +1,12 @@
 /**
- * Cron endpoint za zakazane poslove.
+ * Cron endpoint za zakazane poslove — SAMO POST.
+ * GET je namerno 405: mutira podatke (podsetnici, istek rezervacija, retencija),
+ * a GET može pokrenuti prefetch/crawler/link preview bez nostra znanja.
  * Zaštićen je tajnim Bearer tokenom (CRON_SECRET) – nikad ne sme biti javno dostupan.
  *
  * Primer (crontab): česti poslovi svakih 15 min, dnevni (retencija) u 03:00.
- *   curl -fsS -H "Authorization: Bearer $CRON_SECRET" "https://domen/api/cron?job=frequent"
- *   curl -fsS -H "Authorization: Bearer $CRON_SECRET" "https://domen/api/cron?job=daily"
+ *   curl -fsS -X POST -H "Authorization: Bearer $CRON_SECRET" "https://domen/api/cron?job=frequent"
+ *   curl -fsS -X POST -H "Authorization: Bearer $CRON_SECRET" "https://domen/api/cron?job=daily"
  */
 import { timingSafeEqual } from "node:crypto";
 import { getEnv } from "@/lib/env";
@@ -25,7 +27,14 @@ function authorized(req: Request): boolean {
   return timingSafeEqual(a, b);
 }
 
-export async function GET(req: Request) {
+export async function GET() {
+  return Response.json(
+    { error: "Metoda nije dozvoljena. Koristi POST sa zaglavljem Authorization: Bearer <CRON_SECRET>." },
+    { status: 405, headers: { Allow: "POST" } },
+  );
+}
+
+export async function POST(req: Request) {
   try {
     if (!authorized(req)) {
       return Response.json({ error: "Neovlašćen pristup." }, { status: 401 });
@@ -45,9 +54,4 @@ export async function GET(req: Request) {
   } catch (error) {
     return apiError(error);
   }
-}
-
-/** POST je alias za GET kako bi cron servisi mogli da koriste obe metode. */
-export async function POST(req: Request) {
-  return GET(req);
 }

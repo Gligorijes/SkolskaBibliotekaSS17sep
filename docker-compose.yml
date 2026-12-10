@@ -111,7 +111,7 @@ services:
       - -c
       - |
         while true; do
-          if curl -fsS -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/cron?job=frequent"; then
+          if curl -fsS -X POST -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/cron?job=frequent"; then
             date -u +%Y-%m-%dT%H:%M:%SZ > /state/cron.ok
           else
             echo "✗ Cron job (frequent) nije uspeo" >&2
@@ -120,7 +120,7 @@ services:
             fi
           fi
           if [ "$(date +%H)" = "03" ]; then
-            if curl -fsS -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/cron?job=daily"; then
+            if curl -fsS -X POST -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/cron?job=daily"; then
               date -u +%Y-%m-%dT%H:%M:%SZ > /state/cron.ok
             else
               echo "✗ Cron job (daily) nije uspeo" >&2

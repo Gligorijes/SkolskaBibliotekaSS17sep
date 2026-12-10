@@ -31,8 +31,10 @@ const securityHeaders = [
     value: "same-origin",
   },
   {
+    // Bez „preload“: sajt nije registrovan na hstspreload.org, pa preload direktiva
+    // samo „obećava“ browserima HSTS za domen koji ne kontrolišemo u potpunosti.
     key: "Strict-Transport-Security",
-    value: "max-age=63072000; includeSubDomains; preload",
+    value: "max-age=63072000; includeSubDomains",
   },
 ];
 
@@ -50,7 +52,9 @@ const nextConfig: NextConfig = {
     mcpServer: false,
   },
   images: {
-    formats: ["image/avif", "image/webp"],
+    // Slike se služe direktno (bez /_next/image optimizera) — taj endpoint je
+    // zatvoren u proxy.ts (403), čime se uklanja SSRF/bandwidth vektor zloupotrebe.
+    unoptimized: true,
     // Dozvoljene domene za korice (SSRF zaštita je dodatno u lib/ssrf.ts).
     remotePatterns: [
       { protocol: "https", hostname: "tehnika.edu.rs" },

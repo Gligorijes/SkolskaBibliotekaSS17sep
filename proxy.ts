@@ -8,7 +8,7 @@
  */
 import { NextResponse, type NextRequest } from "next/server";
 import { requestIsSecure } from "@/lib/request-security";
-import { validateCsrfRequest } from "@/lib/crypto";
+import { validateOrigin } from "@/lib/csrf";
 
 const PROTECTED_PREFIXES = [
   // Katalog je javni – stranice same proveravaju korisnika za rezervaciju.
@@ -62,6 +62,16 @@ export async function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
   const csp = cspFor(n, isDev, isHttps);
 
+  // Image Optimization API (/_next/image) je zatvoren: slike se služe direktno
+  // (images.unoptimized u next.config.ts), pa ovaj endpoint nema legitimnu upotrebu
+  // i mogao bi se zlorabiti za SSRF/bandwidth iscrpljivanje.
+  if (path.startsWith("/_next/image")) {
+    const blocked = Response.json({ error: "Nije dozvoljeno." }, { status: 403 });
+    blocked.headers.set("Content-Security-Policy", csp);
+    blocked.headers.set("x-request-id", requestId);
+    return blocked;
+  }
+
   // Brzi reject po Content-Length. Stvarno merenje bajtova rade API rute
   // (`readJsonBody`), jer chunked zahtev može da izbegne ovo zaglavlje.
   if (path.startsWith("/api/")) {
@@ -103,20 +113,26 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  // CSRF protection for mutating requests on protected routes
+  // CSRF zaštita: mutirajući zahtevi na /api/ i zaštićene stranice moraju imati
+  // ispravan Origin/Referer (vidi lib/csrf.ts). /api/cron je izuzet — ima svoj
+  // Bearer token (CRON_SECRET) i poziva ga cron, ne pretraživač.
   const mutatingMethods = ["POST", "PUT", "PATCH", "DELETE"];
-  if (mutatingMethods.includes(request.method) && PROTECTED_PREFIXES.some((p) => path.startsWith(p))) {
-    const csrfValid = await validateCsrfRequest(request);
-    if (!csrfValid) {
-      const errorResponse = Response.json(
-        { error: "Nevažeći CSRF token. Osvežite stranicu i pokušajte ponovo." },
-        { status: 403 }
-      );
-      errorResponse.headers.set("Content-Security-Policy", csp);
-      errorResponse.headers.set("x-request-id", requestId);
-      errorResponse.headers.set("Vary", "Cookie");
-      return errorResponse;
-    }
+  const isApi = path.startsWith("/api/");
+  const isProtectedPage = PROTECTED_PREFIXES.some((p) => path.startsWith(p));
+  if (
+    mutatingMethods.includes(request.method) &&
+    (isApi || isProtectedPage) &&
+    !path.startsWith("/api/cron") &&
+    !validateOrigin(request)
+  ) {
+    const errorResponse = Response.json(
+      { error: "Nevažeći Origin/Referer. Osvežite stranicu i pokušajte ponovo." },
+      { status: 403 }
+    );
+    errorResponse.headers.set("Content-Security-Policy", csp);
+    errorResponse.headers.set("x-request-id", requestId);
+    errorResponse.headers.set("Vary", "Cookie");
+    return errorResponse;
   }
 
   return response;
@@ -124,5 +140,6 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   // _next/hmr je dev WebSocket za hot-reload – proxy ga ne treba dirati (101 upgrade).
-  matcher: ["/((?!_next/static|_next/hmr|_next/image|favicon.ico|manifest.webmanifest|icons/|sw\\.js).*)"],
+  // _next/image NIJE više izuzet: proxy ga eksplicitno blokira (403) iznad.
+  matcher: ["/((?!_next/static|_next/hmr|favicon.ico|manifest.webmanifest|icons/|sw\\.js).*)"],
 };

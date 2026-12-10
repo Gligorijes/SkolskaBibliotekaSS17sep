@@ -369,7 +369,7 @@ New-NetFirewallRule -DisplayName "Školska biblioteka HTTP" -Direction Inbound `
 
 ### 8.4 Zakazani poslovi
 
-`/api/cron` radi podsetnike, istek rezervacija, red mejlova, retenciju i arhiviranje maturanata. Zahteva `Authorization: Bearer <CRON_SECRET>`.
+`/api/cron` radi podsetnike, istek rezervacija, red mejlova, retenciju i arhiviranje maturanata. **Samo POST** (GET → 405) i zahteva `Authorization: Bearer <CRON_SECRET>`.
 
 **Token se nikad ne upisuje u komandu zadatka.** Na Windowsu ga kopiraj iz `.env.local` u `C:\ProgramData\SkolskaBiblioteka\cron-secret.txt` i ograniči prava:
 
@@ -384,10 +384,10 @@ Task Scheduler → Program: `powershell.exe`; argumenti:
 
 ```text
 # svakih 15 minuta
--NoProfile -Command "$s=(Get-Content -LiteralPath 'C:\ProgramData\SkolskaBiblioteka\cron-secret.txt' -Raw).Trim(); Invoke-WebRequest -UseBasicParsing -Headers @{ Authorization = ('Bearer ' + $s) } 'https://biblioteka.local/api/cron' | Out-Null"
+-NoProfile -Command "$s=(Get-Content -LiteralPath 'C:\ProgramData\SkolskaBiblioteka\cron-secret.txt' -Raw).Trim(); Invoke-WebRequest -Method Post -UseBasicParsing -Headers @{ Authorization = ('Bearer ' + $s) } 'https://biblioteka.local/api/cron' | Out-Null"
 
 # dnevno, retencija
--NoProfile -Command "$s=(Get-Content -LiteralPath 'C:\ProgramData\SkolskaBiblioteka\cron-secret.txt' -Raw).Trim(); Invoke-WebRequest -UseBasicParsing -Headers @{ Authorization = ('Bearer ' + $s) } 'https://biblioteka.local/api/cron?retentionDays=365' | Out-Null"
+-NoProfile -Command "$s=(Get-Content -LiteralPath 'C:\ProgramData\SkolskaBiblioteka\cron-secret.txt' -Raw).Trim(); Invoke-WebRequest -Method Post -UseBasicParsing -Headers @{ Authorization = ('Bearer ' + $s) } 'https://biblioteka.local/api/cron?retentionDays=365' | Out-Null"
 
 # dnevno 02:30, backup
 -NoProfile -Command "Set-Location 'C:\opt\biblioteka'; npm.cmd run db:backup"
@@ -396,8 +396,8 @@ Task Scheduler → Program: `powershell.exe`; argumenti:
 Na macOS/Linuxu, fajl sa `chmod 600` i crontab:
 
 ```cron
-*/15 * * * * curl -fsS -H "Authorization: Bearer $(cat /etc/skolska-biblioteka/cron_secret)" https://biblioteka.local/api/cron
-0 3 * * *   curl -fsS -H "Authorization: Bearer $(cat /etc/skolska-biblioteka/cron_secret)" "https://biblioteka.local/api/cron?retentionDays=365"
+*/15 * * * * curl -fsS -X POST -H "Authorization: Bearer $(cat /etc/skolska-biblioteka/cron_secret)" https://biblioteka.local/api/cron
+0 3 * * *   curl -fsS -X POST -H "Authorization: Bearer $(cat /etc/skolska-biblioteka/cron_secret)" "https://biblioteka.local/api/cron?retentionDays=365"
 30 2 * * * cd /opt/biblioteka && npm run db:backup
 ```
 

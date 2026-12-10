@@ -139,6 +139,7 @@ export async function POST(req: Request) {
       session.accessToken,
       session.refreshToken,
       env.REFRESH_TOKEN_TTL_DAYS * 86400,
+      req,
     );
 
     logger.info("login_success", { userId: user!.id, role: user!.role });

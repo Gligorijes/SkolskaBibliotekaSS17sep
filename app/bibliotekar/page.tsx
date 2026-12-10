@@ -9,7 +9,7 @@ import { formatDate } from "@/lib/dates";
 import { ActionTabs } from "@/components/action-tabs";
 import { BookOpenCheck, Clock3, Package, ShieldAlert } from "lucide-react";
 
-export const metadata = pageMetadata("Panel osoblja");
+export const metadata = pageMetadata("Bibliotekar");
 
 export const dynamic = "force-dynamic";
 
@@ -20,14 +20,14 @@ export default async function LibrarianPage() {
   try {
     user = await requireAuth();
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Prijavite se odgovarajuÄ‡im nalogom.";
+    const message = error instanceof Error ? error.message : "Prijavite se odgovarajućim nalogom.";
     return (
       <section className="card p-6">
-        <h1 className="page-title">{display("Pristup biblioteÄkom panelu", script)}</h1>
+        <h1 className="page-title">{display("Pristup bibliotečkom panelu", script)}</h1>
         <p className="mt-3 text-sm text-navy-600 dark:text-navy-300">{display(message, script)}</p>
         {message.includes("/dvofaktorska") ? (
           <a className="link-brand mt-3 inline-block text-sm" href="/dvofaktorska">
-            {display("Otvori podeÅ¡avanje 2FA", script)}
+            {display("Otvori podešavanje 2FA", script)}
           </a>
         ) : null}
       </section>
@@ -37,7 +37,7 @@ export default async function LibrarianPage() {
     return (
       <section className="card p-6">
         <h1 className="page-title">{display("Pristup je dozvoljen bibliotekaru i administratoru.", script)}</h1>
-        <p className="mt-3 text-sm text-navy-600 dark:text-navy-300">{display("Prijavite se odgovarajuÄ‡im nalogom.", script)}</p>
+        <p className="mt-3 text-sm text-navy-600 dark:text-navy-300">{display("Prijavite se odgovarajućim nalogom.", script)}</p>
       </section>
     );
   }
@@ -102,7 +102,7 @@ export default async function LibrarianPage() {
       href: "/bibliotekar/pozajmice",
     },
     {
-      label: display("KaÅ¡njenja", script),
+      label: display("Kašnjenja", script),
       value: overdue[0]?.n ?? 0,
       icon: ShieldAlert,
       tone: "text-red-700 bg-red-50 dark:text-red-300 dark:bg-red-950/40",
@@ -129,9 +129,9 @@ export default async function LibrarianPage() {
     <div className="space-y-6">
       <div>
         <p className="eyebrow">{display("Bibliotekarski rad", script)}</p>
-        <h1 className="page-title mt-1">{display("Panel osoblja", script)}</h1>
+        <h1 className="page-title mt-1">{display("Bibliotekar", script)}</h1>
         <p className="mt-1 text-sm text-navy-600 dark:text-navy-300">
-          {display(`${totalBooks[0]?.n ?? 0} naslova Â· ${students[0]?.n ?? 0} uÄenika Â· ${todayReturns[0]?.n ?? 0} vraÄ‡anja danas`, script)}
+          {display(`${totalBooks[0]?.n ?? 0} naslova · ${students[0]?.n ?? 0} učenika · ${todayReturns[0]?.n ?? 0} vraćanja danas`, script)}
         </p>
       </div>
 
@@ -145,7 +145,7 @@ export default async function LibrarianPage() {
                 <div>
                   <p className="stat-label">{card.label}</p>
                   <p className={`stat-value ${card.warn ? "text-red-700 dark:text-red-300" : isZero ? "text-navy-400 dark:text-navy-500" : ""}`}>
-                    {isZero ? "â€”" : card.value}
+                    {isZero ? "—" : card.value}
                   </p>
                 </div>
                 <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-lg ${card.tone} ${isZero ? "opacity-50" : ""}`}>
@@ -174,7 +174,7 @@ export default async function LibrarianPage() {
           </div>
           <ul className="divide-y divide-navy-100 dark:divide-navy-800">
             {latestLoans.length === 0 ? (
-              <li className="px-5 py-6 text-sm text-navy-500 dark:text-navy-400">{display("JoÅ¡ nema evidentiranih pozajmica.", script)}</li>
+              <li className="px-5 py-6 text-sm text-navy-500 dark:text-navy-400">{display("Još nema evidentiranih pozajmica.", script)}</li>
             ) : (
               latestLoans.map((row) => {
                 const late = !row.returnedAt && new Date(row.dueAt) < now;
@@ -182,10 +182,10 @@ export default async function LibrarianPage() {
                   <li key={row.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm">
                     <div className="min-w-0">
                       <p className="truncate font-medium text-navy-900 dark:text-navy-100">{row.title}</p>
-                      <p className="text-navy-500 dark:text-navy-400">{row.firstName} {row.lastName} Â· {formatDate(row.loanedAt)}</p>
+                      <p className="text-navy-500 dark:text-navy-400">{row.firstName} {row.lastName} · {formatDate(row.loanedAt)}</p>
                     </div>
                     <span className={row.returnedAt ? "badge badge-success" : late ? "badge badge-danger" : "badge badge-info"}>
-                      {row.returnedAt ? display("VraÄ‡eno", script) : late ? display("Kasni", script) : display("Aktivno", script)}
+                      {row.returnedAt ? display("Vraćeno", script) : late ? display("Kasni", script) : display("Aktivno", script)}
                     </span>
                   </li>
                 );
@@ -207,10 +207,10 @@ export default async function LibrarianPage() {
                 <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm">
                   <div className="min-w-0">
                     <p className="truncate font-medium text-navy-900 dark:text-navy-100">{s.title}</p>
-                    <p className="text-navy-500 dark:text-navy-400">{s.author ?? "â€”"} Â· {s.requesterFirst} {s.requesterLast}</p>
+                    <p className="text-navy-500 dark:text-navy-400">{s.author ?? "—"} · {s.requesterFirst} {s.requesterLast}</p>
                   </div>
                   <span className={`badge ${suggestionBadge[s.status] ?? "badge-neutral"}`}>
-                    {display(s.status === "pending" ? "Na Äekanju" : s.status === "approved" ? "Odobreno" : s.status === "rejected" ? "Odbijeno" : "Nabavljeno", script)}
+                    {display(s.status === "pending" ? "Na čekanju" : s.status === "approved" ? "Odobreno" : s.status === "rejected" ? "Odbijeno" : "Nabavljeno", script)}
                   </span>
                 </li>
               ))
@@ -224,25 +224,24 @@ export default async function LibrarianPage() {
           { href: "/bibliotekar/knjige", label: display("Knjige i inventar", script) },
           { href: "/bibliotekar/korisnici", label: display("Korisnici", script) },
           { href: "/bibliotekar/zahtevi", label: display("Zahtevi za izmenu podataka", script), badge: Number(pendingChanges[0]?.n ?? 0) > 0 ? pendingChanges[0]?.n : undefined },
-          { href: "/bibliotekar/kasnjenja", label: display("Pregled kaÅ¡njenja", script) },
+          { href: "/bibliotekar/kasnjenja", label: display("Pregled kašnjenja", script) },
         ].map((item) => (
           <a key={item.href} href={item.href} className="card card-hover group flex items-center justify-between gap-3 p-4 text-sm font-semibold text-navy-800 dark:text-navy-100">
             <span className="flex min-w-0 items-center gap-2">
               <span className="min-w-0 truncate">{item.label}</span>
               {item.badge && <span className="badge badge-warning shrink-0">{item.badge}</span>}
             </span>
-            <span aria-hidden className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-navy-100 text-xs text-navy-500 transition-all duration-150 ease-out-soft group-hover:translate-x-0.5 group-hover:bg-brand-700 group-hover:text-white dark:bg-navy-800 dark:text-navy-400">â†’</span>
+            <span aria-hidden className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-navy-100 text-xs text-navy-500 transition-all duration-150 ease-out-soft group-hover:translate-x-0.5 group-hover:bg-brand-700 group-hover:text-white dark:bg-navy-800 dark:text-navy-400">→</span>
           </a>
         ))}
       </div>
 
       <section className="card p-4 text-sm">
-        <h2 className="font-semibold text-navy-900 dark:text-navy-100">{display("Bezbednost (lokalni reÅ¾im)", script)}</h2>
+        <h2 className="font-semibold text-navy-900 dark:text-navy-100">{display("Bezbednost (lokalni režim)", script)}</h2>
         <p className="mt-1 text-navy-600 dark:text-navy-300">
-          {display("2FA je trenutno iskljuÄena (nema nikakve veze sa prijavom ni izmenama). Kod za 2FA postoji u aplikaciji, ali je deaktiviran.", script)}
+          {display("2FA je trenutno isključena (nema nikakve veze sa prijavom ni izmenama). Kod za 2FA postoji u aplikaciji, ali je deaktiviran.", script)}
         </p>
       </section>
     </div>
   );
 }
-

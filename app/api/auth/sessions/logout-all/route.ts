@@ -22,7 +22,7 @@ export async function POST(req: Request) {
       entityId: user.id,
       ipHash: clientIpHash(req),
     });
-    await clearAuthCookies();
+    await clearAuthCookies(req);
     return Response.json({ ok: true });
   } catch (error) {
     return apiError(error);

@@ -59,8 +59,12 @@ export async function setAuthCookies(
 ) {
   const store = await cookies();
   const options = getCookieOptions(req, maxAge);
-  store.set("access_token", accessToken, { ...options, maxAge: 15 * 60 });
-  store.set("refresh_token", refreshToken, { ...options, maxAge });
+  // __Host- prefiks mora ići i na UPIS: čitači (getAccessToken/getRefreshToken) i
+  // brisanje već koriste prefiks kad je Secure — bez njega bi na HTTPS upisani
+  // „access_token" bio nevidljiv za čitača „__Host-access_token" i prijava ne bi radila.
+  const prefix = getCookiePrefix(req);
+  store.set(`${prefix}access_token`, accessToken, { ...options, maxAge: 15 * 60 });
+  store.set(`${prefix}refresh_token`, refreshToken, { ...options, maxAge });
 }
 
 export async function clearAuthCookies(req?: Request) {

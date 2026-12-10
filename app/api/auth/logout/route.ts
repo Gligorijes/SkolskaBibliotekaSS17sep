@@ -7,7 +7,7 @@ import { auditLogs, sessions } from "@/db/schema";
 import { clientIpHash } from "@/lib/client-ip";
 
 export async function POST(req: Request) {
-  const token = await getRefreshToken();
+  const token = await getRefreshToken(req);
   if (token) {
     const [session] = await db
       .select({ familyId: sessions.familyId, userId: sessions.userId })
@@ -25,6 +25,6 @@ export async function POST(req: Request) {
       });
     }
   }
-  await clearAuthCookies();
+  await clearAuthCookies(req);
   return Response.json({ ok: true });
 }

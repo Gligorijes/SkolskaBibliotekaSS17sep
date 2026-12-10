@@ -116,10 +116,7 @@ export default async function AdminPage() {
         </p>
         <div className="mt-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-amber-900 dark:border-amber-700 dark:bg-amber-950/30 dark:text-amber-100">
           <p className="font-semibold">{display("2FA / lokalni režim", script)}</p>
-          <p className="mt-1">{display("2FA je trenutno isključena (nema nikakve veze sa prijavom ni izmenama). Kod za 2FA postoji, ali je deaktiviran.", script)}</p>
-          <Link href="/dvofaktorska" className="link-brand mt-2 inline-flex items-center gap-1 text-sm font-semibold">
-            {display("Podesi dvofaktorsku prijavu (2FA)", script)} →
-          </Link>
+          <p className="mt-1">{display("2FA je trenutno isključena (nema nikakve veze sa prijavom ni izmenama). Kod za 2FA postoji, ali je deaktiviran — zato nema ni dugmeta za podešavanje na ovom mestu.", script)}</p>
         </div>
       </section>
     </div>

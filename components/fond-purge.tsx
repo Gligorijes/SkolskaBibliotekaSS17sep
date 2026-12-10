@@ -18,8 +18,9 @@ export function FondPurge({ script, bookCount }: { script: Script; bookCount: nu
   const [message, setMessage] = useState("");
 
   function run() {
-    // Normalizuj unos na latinicu da bi radio i kad kucaš ćirilicom
-    const normalized = toLatin(confirmation.trim().toUpperCase());
+    // Normalizuj samo na latinicu (ćirilica ulaz radi isto), BEZ .toUpperCase():
+    // potvrda najopasnije radnje mora biti tačno „OBRIŠI SVE" — mala slova ne prolaze.
+    const normalized = toLatin(confirmation.trim());
     if (normalized !== CONFIRM) {
       setLocalError(display(`Ukucaj tačno: ${display(CONFIRM, script)}`, script));
       return;
@@ -94,7 +95,7 @@ export function FondPurge({ script, bookCount }: { script: Script; bookCount: nu
             type="button"
             variant="danger"
             onClick={run}
-            disabled={busy || toLatin(confirmation.trim().toUpperCase()) !== CONFIRM}
+            disabled={busy || toLatin(confirmation.trim()) !== CONFIRM}
           >
             {busy ? display("Brišem...", script) : display("Trajno obriši sve", script)}
           </Button>

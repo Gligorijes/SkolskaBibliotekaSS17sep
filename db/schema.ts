@@ -154,7 +154,7 @@ export const users = pgTable(
     mustChangePassword: boolean("must_change_password").notNull().default(true),
     twoFactorEnabled: boolean("two_factor_enabled").notNull().default(false),
     twoFactorSecret: text("two_factor_secret"), // AES-256-GCM šifrovano (vidi lib/crypto.ts)
-    lastTotpStep: bigint("last_totp_step", { mode: "number" }), // spreÄava ponovnu upotrebu koda
+    lastTotpStep: bigint("last_totp_step", { mode: "number" }), // sprečava ponovnu upotrebu koda
 
     // Stanje naloga
     accountStatus: accountStatusEnum("account_status").notNull().default("active"),

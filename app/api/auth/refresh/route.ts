@@ -18,13 +18,13 @@ export async function POST(req: Request) {
   const limited = rateLimitResponse(rateLimit(key, 60, 60_000));
   if (limited) return limited;
 
-  const token = await getRefreshToken();
+  const token = await getRefreshToken(req);
   if (!token) return Response.json({ error: "Nema aktivne sesije." }, { status: 401 });
 
   try {
     const pair = await rotateSessionByToken(token);
     const env = getEnv();
-    await setAuthCookies(pair.accessToken, pair.refreshToken, env.REFRESH_TOKEN_TTL_DAYS * 86400);
+    await setAuthCookies(pair.accessToken, pair.refreshToken, env.REFRESH_TOKEN_TTL_DAYS * 86400, req);
     return Response.json({ ok: true });
   } catch (error) {
     // Samo dokazana ponovna upotreba briše kolačiće; privremena greška ne
@@ -44,7 +44,7 @@ export async function POST(req: Request) {
           ipHash,
         });
       }
-      await clearAuthCookies();
+      await clearAuthCookies(req);
       return Response.json({ error: error.message }, { status: 401 });
     }
     return Response.json(

@@ -1,8 +1,8 @@
 /**
- * Zakazani poslovi (cron). Svi se izvrÅ¡avaju idempotentno i mogu se pozvati
- * viÅ¡e puta bez dupliranje obaveÅ¡taja (flagovi na pozajmicama).
+ * Zakazani poslovi (cron). Svi se izvršavaju idempotentno i mogu se pozvati
+ * više puta bez dupliranje obaveštaja (flagovi na pozajmicama).
  *
- * ZaÅ¡tita: cron rutu zove samo server sa ispravnim CRON_SECRET (Bearer token).
+ * Zaštita: cron rutu zove samo server sa ispravnim CRON_SECRET (Bearer token).
  */
 import { and, eq, inArray, isNull, lt, lte, notInArray, or, sql } from "drizzle-orm";
 import { db, type Database } from "@/db";
@@ -41,7 +41,7 @@ import {
   startOfSchoolMonth,
 } from "@/lib/dates";
 
-/** Jedan autoritativni reÅ¾im Äuvanja (vidi politiku privatnosti). */
+/** Jedan autoritativni režim čuvanja (vidi politiku privatnosti). */
 export const AUDIT_RETENTION_DAYS = 730; // 24 meseca
 export const RESERVATION_RETENTION_DAYS = 365; // 12 meseci
 export const EMAIL_QUEUE_RETENTION_DAYS = 90;
@@ -50,13 +50,13 @@ export interface JobResult {
   job: string;
   processed: number;
   detail?: string;
-  /** Poruke koje su posle 5 pokuÅ¡aja prebaÄene u dead-letter stanje. */
+  /** Poruke koje su posle 5 pokušaja prebačene u dead-letter stanje. */
   deadLetters?: number;
 }
 
 type ReminderFlag = "reminder2DaysSent" | "reminderDueSent" | "reminderOverdueSent";
 
-/** Kalendarski rok u Å¡kolskoj zoni, otporan na DST i UTC pomeraje. */
+/** Kalendarski rok u školskoj zoni, otporan na DST i UTC pomeraje. */
 export function retentionCutoff(days: number, now = new Date()): Date {
   return addDays(now, -days);
 }
@@ -73,7 +73,7 @@ export function anonymizableUsersWhere(cutoff: Date) {
   );
 }
 
-/** Zatvorene rezervacije se briÅ¡u po terminalnom datumu, ne po createdAt. */
+/** Zatvorene rezervacije se brišu po terminalnom datumu, ne po createdAt. */
 export function expiredReservationPruneWhere(cutoff: Date) {
   return and(
     inArray(reservations.status, ["fulfilled", "expired", "cancelled"]),
@@ -81,7 +81,7 @@ export function expiredReservationPruneWhere(cutoff: Date) {
   );
 }
 
-/** Atomarno preuzimanje podsetnika: samo jedan worker sme da poÅ¡alje. */
+/** Atomarno preuzimanje podsetnika: samo jedan worker sme da pošalje. */
 export async function claimReminderFlag(
   loanId: string,
   flag: ReminderFlag,
@@ -103,7 +103,7 @@ export async function claimReminderFlag(
   });
 }
 
-/** Podsetnici: 2 dana pre isteka, dan isteka i kaÅ¡njenje. */
+/** Podsetnici: 2 dana pre isteka, dan isteka i kašnjenje. */
 export async function runLoanReminders(now = new Date(), database: Database = db): Promise<JobResult> {
   const active = await database
     .select({
@@ -124,7 +124,7 @@ export async function runLoanReminders(now = new Date(), database: Database = db
     const due = new Date(row.loan.dueAt);
     const name = `${row.user.firstName} ${row.user.lastName}`;
 
-    // 2 dana pre isteka: sutra ili dan posle toga (kalendarski, po zoni Å¡kole).
+    // 2 dana pre isteka: sutra ili dan posle toga (kalendarski, po zoni škole).
     if (!row.loan.reminder2DaysSent && due >= tomorrow && due < threeDays) {
       if (await claimReminderFlag(row.loan.id, "reminder2DaysSent", database)) {
         await sendLoanReminder(row.user.email, name, row.title, due.toLocaleDateString("sr-RS"));
@@ -138,7 +138,7 @@ export async function runLoanReminders(now = new Date(), database: Database = db
         count++;
       }
     }
-    // KaÅ¡njenje: broj kalendarskih dana, ne razlika milisekundi.
+    // Kašnjenje: broj kalendarskih dana, ne razlika milisekundi.
     if (!row.loan.reminderOverdueSent && due < today) {
       if (await claimReminderFlag(row.loan.id, "reminderOverdueSent", database)) {
         const days = Math.max(1, schoolDaysBetween(due, now));
@@ -151,13 +151,13 @@ export async function runLoanReminders(now = new Date(), database: Database = db
 }
 
 /**
- * Majski/junski podsetnik za uÄenike zavrÅ¡nih razreda koji imaju otvorene
- * pozajmice. Jednom meseÄno po korisniku (idempotentno kroz email_queue).
+ * Majski/junski podsetnik za učenike završnih razreda koji imaju otvorene
+ * pozajmice. Jednom mesečno po korisniku (idempotentno kroz email_queue).
  */
 export async function runGraduateReminders(now = new Date(), database: Database = db): Promise<JobResult> {
   const month = schoolCalendarMonth(now);
   if (month !== 5 && month !== 6) {
-    return { job: "graduate_reminders", processed: 0, detail: "Podsetnici se Å¡alju samo u maju i junu." };
+    return { job: "graduate_reminders", processed: 0, detail: "Podsetnici se šalju samo u maju i junu." };
   }
   const monthStart = startOfSchoolMonth(now);
   const finalYearStudents = await database
@@ -194,12 +194,12 @@ export async function runGraduateReminders(now = new Date(), database: Database 
   return { job: "graduate_reminders", processed: sent };
 }
 
-/** Istek rezervacija: oslobaÄ‘a primerak i poziva sledeÄ‡eg u redu Äekanja. */
+/** Istek rezervacija: oslobađa primerak i poziva sledećeg u redu čekanja. */
 export async function expireReservations(now = new Date(), database: Database = db): Promise<JobResult> {
   const expiredBookIds = new Set<string>();
   let processed = 0;
   await database.transaction(async (tx) => {
-    // Lock se uzima UNUTAR transakcije, inaÄe dva workera vide isti stale red.
+    // Lock se uzima UNUTAR transakcije, inače dva workera vide isti stale red.
     const stale = await tx
       .select({ id: reservations.id, bookId: reservations.bookId, copyId: reservations.copyId })
       .from(reservations)
@@ -234,8 +234,8 @@ export async function expireReservations(now = new Date(), database: Database = 
 }
 
 /**
- * Anonimizacija arhivanih i povuÄenih korisnika nakon roka Äuvanja.
- * Direktni identifikator se briÅ¡e, a istorija pozajmica ostaje za statistiku.
+ * Anonimizacija arhivanih i povučenih korisnika nakon roka čuvanja.
+ * Direktni identifikator se briše, a istorija pozajmica ostaje za statistiku.
  * Osoblje (admin, bibliotekar, nastavnik) se nikad ne anonimizira.
  */
 export async function anonymizeExpiredUsers(
@@ -248,7 +248,7 @@ export async function anonymizeExpiredUsers(
   let processed = 0;
 
   await database.transaction(async (tx) => {
-    // Kandidati se zakljuÄavaju pre Äitanja, pa niko ne moÅ¾e promeniti status
+    // Kandidati se zaključavaju pre čitanja, pa niko ne može promeniti status
     // izmeÄ‘u selekcije i upisa. Update ponovo proverava status i datum.
     const rows = await tx
       .select({
@@ -266,7 +266,7 @@ export async function anonymizeExpiredUsers(
       const anon = `anon-${row.id.slice(0, 8)}`;
 
       // Append-only audit log se ne dira; zavisni podaci sa PII se uklanjaju
-      // pre nego Å¡to se identitet korisnika zameni.
+      // pre nego što se identitet korisnika zameni.
       await tx
         .delete(emailQueue)
         .where(and(eq(emailQueue.toEmail, row.email), isNull(emailQueue.sentAt)));
@@ -308,7 +308,7 @@ export async function anonymizeExpiredUsers(
   return { job: "anonymize_users", processed };
 }
 
-/** ÄŒiÅ¡Ä‡enje isteklih tokena, sesija, pokuÅ¡aja prijave, batch-eva i snapshot-a. */
+/** Čišćenje isteklih tokena, sesija, pokušaja prijave, batch-eva i snapshot-a. */
 export async function pruneExpiredRecords(now = new Date(), database: Database = db): Promise<JobResult> {
   const attemptsCutoff = retentionCutoff(30, now);
   const tokens = await database
@@ -335,11 +335,11 @@ export async function pruneExpiredRecords(now = new Date(), database: Database =
   return {
     job: "prune_expired",
     processed,
-    detail: `Istekli tokeni, sesije, pokuÅ¡aji, ${batches.length} batch-a i ${snapshots.length} snapshot-a su obrisani.`,
+    detail: `Istekli tokeni, sesije, pokušaji, ${batches.length} batch-a i ${snapshots.length} snapshot-a su obrisani.`,
   };
 }
 
-/** Zatvorene rezervacije se briÅ¡u posle 12 meseci od terminalnog datuma. */
+/** Zatvorene rezervacije se brišu posle 12 meseci od terminalnog datuma. */
 export async function pruneReservations(now = new Date(), database: Database = db): Promise<JobResult> {
   const cutoff = retentionCutoff(RESERVATION_RETENTION_DAYS, now);
   const deleted = await database
@@ -350,8 +350,8 @@ export async function pruneReservations(now = new Date(), database: Database = d
 }
 
 /**
- * Audit log se briÅ¡e posle 24 meseca, ali iskljuÄivo privilegovanom rolom.
- * `sb_app` nema pravo brisanja â€“ to je deo zaÅ¡tite append-only evidencije.
+ * Audit log se briše posle 24 meseca, ali isključivo privilegovanom rolom.
+ * `sb_app` nema pravo brisanja – to je deo zaštite append-only evidencije.
  */
 export async function pruneAuditLogs(now = new Date()): Promise<JobResult> {
   const maintenanceDb = getPrivilegedDb();
@@ -359,7 +359,7 @@ export async function pruneAuditLogs(now = new Date()): Promise<JobResult> {
     return {
       job: "audit_prune",
       processed: 0,
-      detail: "PreskoÄeno: DATABASE_URL_MIGRATIONS nije podeÅ¡en.",
+      detail: "Preskočeno: DATABASE_URL_MIGRATIONS nije podešen.",
     };
   }
   const cutoff = retentionCutoff(AUDIT_RETENTION_DAYS, now);

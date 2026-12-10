@@ -80,7 +80,7 @@ jobs:
           -v ON_ERROR_STOP=1
           -f scripts/postgres-init.sql
 
-      - name: GeneriÅ¡i lokalne tajne (JWT, enkripcija)
+      - name: Generiši lokalne tajne (JWT, enkripcija)
         run: node scripts/generate-env.mjs
 
       - name: Typecheck
@@ -95,34 +95,34 @@ jobs:
       - name: Pokrivenost koda (minimalni pragovi)
         run: npm run test:coverage
 
-      - name: Provera zaÅ¡tite destruktivnih skripti
+      - name: Provera zaštite destruktivnih skripti
         run: |
           if npm run db:seed > /dev/null 2> "$RUNNER_TEMP/seed-bez-flag.err"; then
-            echo "Seed je proÅ¡ao bez ALLOW_DESTRUCTIVE_SEED." >&2
+            echo "Seed je prošao bez ALLOW_DESTRUCTIVE_SEED." >&2
             exit 1
           fi
           if ! grep -q 'Seed odbijen' "$RUNNER_TEMP/seed-bez-flag.err"; then
-            echo "Seed nije odbijen oÄekivanom porukom." >&2
+            echo "Seed nije odbijen očekivanom porukom." >&2
             cat "$RUNNER_TEMP/seed-bez-flag.err" >&2
             exit 1
           fi
 
           if ALLOW_DESTRUCTIVE_SEED=1 SEED_PASSWORD=kratka npm run db:seed > /dev/null 2> "$RUNNER_TEMP/seed-kratka.err"; then
-            echo "Seed je proÅ¡ao sa prekratkom lozinkom." >&2
+            echo "Seed je prošao sa prekratkom lozinkom." >&2
             exit 1
           fi
           if ! grep -q 'Seed odbijen' "$RUNNER_TEMP/seed-kratka.err"; then
-            echo "Seed sa kratkom lozinkom nije odbijen oÄekivanom porukom." >&2
+            echo "Seed sa kratkom lozinkom nije odbijen očekivanom porukom." >&2
             cat "$RUNNER_TEMP/seed-kratka.err" >&2
             exit 1
           fi
 
           if npm run db:purge-books > /dev/null 2> "$RUNNER_TEMP/purge-bez-force.err"; then
-            echo "Purge je proÅ¡ao bez --force." >&2
+            echo "Purge je prošao bez --force." >&2
             exit 1
           fi
           if ! grep -q 'destruktivna operacija' "$RUNNER_TEMP/purge-bez-force.err"; then
-            echo "Purge nije odbijen oÄekivanom porukom." >&2
+            echo "Purge nije odbijen očekivanom porukom." >&2
             cat "$RUNNER_TEMP/purge-bez-force.err" >&2
             exit 1
           fi
@@ -148,7 +148,7 @@ jobs:
           BACKUP_RETENTION_DAYS: "35"
         run: |
           mkdir -p "$BACKUP_DIR/daily" "$BACKUP_DIR/monthly"
-          # VeÅ¡taÄki stari fajlovi dokazuju da rotacija zaista radi.
+          # Veštački stari fajlovi dokazuju da rotacija zaista radi.
           touch -d '40 days ago' "$BACKUP_DIR/daily/backup_2000-01-01.dump" \
             "$BACKUP_DIR/daily/backup_2000-01-01.dump.sha256"
 
@@ -202,7 +202,7 @@ jobs:
           exit_code="$(docker inspect --format '{{.State.ExitCode}}' "$container")"
           test "$exit_code" = "0"
 
-      - name: ÄŒiÅ¡Ä‡enje Docker stacka
+      - name: Čišćenje Docker stacka
         if: always()
         run: docker compose down -v --remove-orphans || true
 
@@ -216,7 +216,7 @@ jobs:
           ALLOW_STAFF_WITHOUT_2FA: "1"
         run: npm run test:e2e
 
-      - name: SaÄuvaj Playwright izveÅ¡taj
+      - name: Sačuvaj Playwright izveštaj
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -225,7 +225,7 @@ jobs:
           retention-days: 30
           if-no-files-found: error
 
-      - name: SaÄuvaj E2E tragove
+      - name: Sačuvaj E2E tragove
         if: failure()
         uses: actions/upload-artifact@v4
         with:

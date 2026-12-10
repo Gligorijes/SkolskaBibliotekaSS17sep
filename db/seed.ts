@@ -2,14 +2,14 @@
  * Seed skripta sa probnim podacima.
  * Pokretanje: npm run db:seed
  *
- * SadrÅ¾i: 2 administratora (minimalno 2 po bezbednosnom zahtevu), 1 bibliotekara,
- * 2 nastavnika i 30 uÄenika iz sva 4 profila. Fond je prazan â€“ knjige unosi
- * bibliotekar ruÄno. Stari demo scenario (50 knjiga, pozajmice, rezervacije)
- * ukljuÄuje se sa SEED_DEMO_BOOKS=1.
+ * Sadrži: 2 administratora (minimalno 2 po bezbednosnom zahtevu), 1 bibliotekara,
+ * 2 nastavnika i 30 učenika iz sva 4 profila. Fond je prazan – knjige unosi
+ * bibliotekar ručno. Stari demo scenario (50 knjiga, pozajmice, rezervacije)
+ * uključuje se sa SEED_DEMO_BOOKS=1.
  *
- * Å IFRE SU SAMO ZA TEST I MORAJU SE PROMENITI PRE PRODUKCIJE.
+ * ŠIFRE SU SAMO ZA TEST I MORAJU SE PROMENITI PRE PRODUKCIJE.
  *
- * Bezbednosna vrata: skripta briÅ¡e celu bazu. Pokretanje zahteva
+ * Bezbednosna vrata: skripta briše celu bazu. Pokretanje zahteva
  * ALLOW_DESTRUCTIVE_SEED=1 i SEED_PASSWORD (bar 12 znakova). Nikad je ne
  * pokretati nad stvarnim podacima.
  */
@@ -24,22 +24,22 @@ import { settings } from "./schema";
 
 // Seed koristi migracioni nalog (TRUNCATE zahteva DDL prava).
 const url = process.env.DATABASE_URL_MIGRATIONS ?? process.env.DATABASE_URL;
-if (!url) throw new Error("DATABASE_URL_MIGRATIONS nije podeÅ¡en.");
+if (!url) throw new Error("DATABASE_URL_MIGRATIONS nije podešen.");
 const client = postgres(url, { max: 1 });
 const db = drizzle(client, { schema });
 
-// Produkcija nikad ne sme da izbriÅ¡e i ponovo upiÅ¡e prave naloge, Äak ni ako
-// su destruktivni flagovi sluÄajno postavljeni.
+// Produkcija nikad ne sme da izbriše i ponovo upiše prave naloge, čak ni ako
+// su destruktivni flagovi slučajno postavljeni.
 if ((process.env.NODE_ENV ?? "development") === "production") {
   throw new Error("Seed odbijen: destruktivni seed je zabranjen u produkciji.");
 }
 if (process.env.ALLOW_DESTRUCTIVE_SEED !== "1") {
   throw new Error(
-    "Seed odbijen: postavite ALLOW_DESTRUCTIVE_SEED=1 samo u testnom okruÅ¾enju. Ova skripta briÅ¡e celu bazu.",
+    "Seed odbijen: postavite ALLOW_DESTRUCTIVE_SEED=1 samo u testnom okruženju. Ova skripta briše celu bazu.",
   );
 }
 
-/** Eksplicitna potvrda imena baze spreÄava brisanje pogreÅ¡ne instance. */
+/** Eksplicitna potvrda imena baze sprečava brisanje pogrešne instance. */
 function databaseNameFromUrl(value: string): string {
   try {
     return decodeURIComponent(new URL(value).pathname.replace(/^\//, ""));
@@ -59,8 +59,8 @@ const TEST_PASSWORD = process.env.SEED_PASSWORD ?? "";
 if (TEST_PASSWORD.length < 12) {
   throw new Error("Seed odbijen: SEED_PASSWORD mora imati bar 12 znakova i ne sme biti podrazumevana javna lozinka.");
 }
-// Drugi administrator mora imati sopstvenu lozinku; ako nije zadana, generiÅ¡e se
-// nasumiÄna (testna) vrednost koja se ispisuje samo na kraju seed-a.
+// Drugi administrator mora imati sopstvenu lozinku; ako nije zadana, generiše se
+// nasumična (testna) vrednost koja se ispisuje samo na kraju seed-a.
 const SEED_ADMIN2_PASSWORD = process.env.SEED_ADMIN2_PASSWORD ?? randomBytes(24).toString("base64url");
 if (SEED_ADMIN2_PASSWORD.length < 12) {
   throw new Error("Seed odbijen: SEED_ADMIN2_PASSWORD mora imati bar 12 znakova.");
@@ -76,7 +76,7 @@ function pick<T>(arr: T[], i: number): T {
 }
 
 async function main() {
-  console.log("â†’ BriÅ¡em postojeÄ‡e probne podatke...");
+  console.log("→ Brišem postojeće probne podatke...");
   // Redosled: deca prvo.
   await client`TRUNCATE TABLE
     profile_access_logs, operation_snapshots, email_queue, email_templates,
@@ -98,7 +98,7 @@ async function main() {
     parallelism: 1,
   });
 
-  console.log("â†’ Kreiram Å¡kolsku godinu i profile...");
+  console.log("→ Kreiram školsku godinu i profile...");
   const [year] = await db
     .insert(schema.schoolYears)
     .values({
@@ -112,10 +112,10 @@ async function main() {
   const profileRows = await db
     .insert(schema.educationalProfiles)
     .values([
-      { name: "ElektrotehniÄar raÄunara", field: "Elektrotehnika", durationYears: 4 },
-      { name: "TehniÄar mehatronike", field: "Elektrotehnika", durationYears: 4 },
-      { name: "Ekonomski tehniÄar", field: "Ekonomija", durationYears: 4 },
-      { name: "Bravar-zavarivaÄ", field: "MaÅ¡instvo i obrada metala", durationYears: 3 },
+      { name: "Elektrotehničar računara", field: "Elektrotehnika", durationYears: 4 },
+      { name: "Tehničar mehatronike", field: "Elektrotehnika", durationYears: 4 },
+      { name: "Ekonomski tehničar", field: "Ekonomija", durationYears: 4 },
+      { name: "Bravar-zavarivač", field: "Mašinstvo i obrada metala", durationYears: 3 },
     ])
     .returning();
 
@@ -183,18 +183,18 @@ async function main() {
 
   const librarian = staff.find((u) => u.role === "librarian")!;
 
-  console.log("â†’ Kreiram 30 uÄenika...");
+  console.log("→ Kreiram 30 učenika...");
   const firstNames = [
     "Marko", "Ivana", "Petar", "Mila", "Luka", "Sofija", "Nikola", "Anja",
-    "Stefan", "Teodora", "VukaÅ¡in", "Helena", "ÄorÄ‘e", "Marija", "Pavle",
+    "Stefan", "Teodora", "Vukašin", "Helena", "Đorđe", "Marija", "Pavle",
     "Katarina", "Vasilije", "Nina", "Filip", "Dunja", "Mateja", "Rada",
-    "DuÅ¡an", "Iris", "Ognjen", "Sara", "Relja", "Maja", "Toma", "Eva",
+    "Dušan", "Iris", "Ognjen", "Sara", "Relja", "Maja", "Toma", "Eva",
   ];
   const lastNames = [
-    "PetroviÄ‡", "JovanoviÄ‡", "NikoliÄ‡", "MarkoviÄ‡", "ÄorÄ‘eviÄ‡", "ZdravkoviÄ‡",
+    "Petrović", "Jovanović", "Nikolić", "Marković", "Đorđević", "Zdravković",
     "StojanoviÄ‡", "MiliÄ‡", "RadiÄ‡", "IliÄ‡", "PopoviÄ‡", "LaziÄ‡", "JankoviÄ‡",
-    "ObradoviÄ‡", "StankoviÄ‡", "MilenkoviÄ‡", "KovaÄeviÄ‡", "TomiÄ‡", "SaviÄ‡",
-    "FilipoviÄ‡", "Å½ivkoviÄ‡", "MitroviÄ‡", "CvetkoviÄ‡", "ArsiÄ‡", "BlaÅ¾iÄ‡",
+    "Obradović", "Stanković", "Milenković", "Kovačević", "Tomić", "Savić",
+    "Filipović", "Živković", "Mitrović", "Cvetković", "Arsić", "Blažić",
     "VukoviÄ‡", "DimitrijeviÄ‡", "RistiÄ‡", "TodoroviÄ‡", "VeljoviÄ‡",
   ];
 
@@ -219,24 +219,24 @@ async function main() {
   });
   const students = await db.insert(schema.users).values(studentValues).returning();
 
-  // Fond se podrazumevano ne popunjava probnim knjigama â€“ bibliotekar ga unosi ruÄno.
-  // SEED_DEMO_BOOKS=1 ukljuÄuje stari demo scenario (50 knjiga, pozajmice, rezervacije).
+  // Fond se podrazumevano ne popunjava probnim knjigama – bibliotekar ga unosi ručno.
+  // SEED_DEMO_BOOKS=1 uključuje stari demo scenario (50 knjiga, pozajmice, rezervacije).
   if (process.env.SEED_DEMO_BOOKS === "1") {
   console.log("â†’ Kreiram 50 knjiga sa primeracima...");
   const authors = [
-    "Ivo AndriÄ‡", "MeÅ¡a SelimoviÄ‡", "Dobrica Ä†osiÄ‡", "Mihailo LaliÄ‡",
-    "Branko Ä†opiÄ‡", "Danilo KiÅ¡", "Aleksandar RankoviÄ‡", "Jovan DuÄiÄ‡",
+    "Ivo Andrić", "Meša Selimović", "Dobrica Ćosić", "Mihailo Lalić",
+    "Branko Ćopić", "Danilo Kiš", "Aleksandar Ranković", "Jovan Dučić",
   ];
-  const categories = ["Roman", "PriÄa", "Poezija", "Drama", "Istorija", "Tehnika", "Ekonomija"];
+  const categories = ["Roman", "Priča", "Poezija", "Drama", "Istorija", "Tehnika", "Ekonomija"];
   const bookTitles = [
-    "Na Drini Ä‡uprija", "DerviÅ¡ i smrt", "Koreni", "Lelejska gora", "BaÅ¡ta, slatka baÅ¡ta",
+    "Na Drini ćuprija", "Derviš i smrt", "Koreni", "Lelejska gora", "Bašta, slatka bašta",
     "Grobnik", "Bajka", "Sunce u zenitu", "Putovanje", "Zatvorena knjiga",
-    "Most", "Pisma iz Italije", "Ratni dnevnik", "SebaÄ", "Hronika",
-    "Zvezde i ljudi", "Plavi konj", "DeÄak i more", "Stari grad", "Kratke priÄe",
-    "Osnove elektrotehnike", "Mehatronika u praksi", "RaÄunarske mreÅ¾e", "Ekonomija preduzeÄ‡a",
-    "MenadÅ¾ment", "Osnove maÅ¡instva", "Zavarivanje", "TehniÄko crtanje", "Fizika za srednju Å¡kolu",
-    "Hemija za srednju Å¡kolu", "Srpski jezik", "KnjiÅ¾evnost XX veka", "Istorija Srbije",
-    "Geografija", "Biologija", "Matematika", "Engleski jezik", "NemaÄki jezik",
+    "Most", "Pisma iz Italije", "Ratni dnevnik", "Sebač", "Hronika",
+    "Zvezde i ljudi", "Plavi konj", "Dečak i more", "Stari grad", "Kratke priče",
+    "Osnove elektrotehnike", "Mehatronika u praksi", "Računarske mreže", "Ekonomija preduzeća",
+    "Menadžment", "Osnove mašinstva", "Zavarivanje", "Tehničko crtanje", "Fizika za srednju školu",
+    "Hemija za srednju školu", "Srpski jezik", "Književnost XX veka", "Istorija Srbije",
+    "Geografija", "Biologija", "Matematika", "Engleski jezik", "Nemački jezik",
     "Sport i zdravlje", "Etika i ljudska prava", "Digitalna bezbednost", "Klimatske promene",
     "Umetnost kroz vekove", "Muzika", "Fotografija", "Kulinarstvo", "Vrtlarstvo",
     "Putopisi", "Antologija poezije", "Dramski tekstovi",
@@ -251,14 +251,14 @@ async function main() {
         subtitle: i % 5 === 0 ? "Izabrano izdanje" : null,
         searchText: searchKey(`${bookTitles[i]} ${pick(authors, i)}`),
         authors: JSON.stringify([pick(authors, i)]),
-        publisher: pick(["Prosveta", "Zavod za udÅ¾benike", "Rad", "Beogradski izdavaÄki zavod"], i),
+        publisher: pick(["Prosveta", "Zavod za udžbenike", "Rad", "Beogradski izdavački zavod"], i),
         publishYear: 1990 + (i % 34),
         isbn: `978-86-${String(10000 + i).padStart(5, "0")}-${i % 10}`,
         udk: `82-${String(i).padStart(3, "0")}`,
         category: pick(categories, i),
         language: "srpski",
         pages: 120 + (i % 8) * 30,
-        description: `Opis knjige "${bookTitles[i]}". Primerak za potrebe Å¡kolske biblioteke.`,
+        description: `Opis knjige "${bookTitles[i]}". Primerak za potrebe školske biblioteke.`,
         coverUrl: null,
         tags: JSON.stringify(["biblioteka", pick(categories, i)]),
       })
@@ -286,7 +286,7 @@ async function main() {
     { bookId: insertedBooks[24].id, grade: 2, profileId: profileRows[2].id, schoolYearId: year.id },
   ]);
 
-  console.log("â†’ Kreiram pozajmice i kaÅ¡njenja...");
+  console.log("→ Kreiram pozajmice i kašnjenja...");
   const allCopies = await db.select().from(schema.bookCopies);
   const now = new Date();
   const day = 24 * 60 * 60 * 1000;
@@ -333,7 +333,7 @@ async function main() {
   ]);
   }
 
-  console.log("â†’ Unosim podrazumevane podeÅ¡avanja sistema...");
+  console.log("→ Unosim podrazumevane podešavanja sistema...");
   await db.insert(settings).values([
     {
       key: "loan_rules",
@@ -357,7 +357,7 @@ async function main() {
   ]);
 
   console.log(`
-âœ“ Seed zavrÅ¡en.
+✓ Seed završen.
 
   Test nalozi (obavezna promena: ${SEED_MUST_CHANGE ? "da" : "ne (CI)"}):
     admin@biblioteka.ss17sep.edu.rs (SEED_PASSWORD)
@@ -370,7 +370,7 @@ async function main() {
 }
 
 main().catch(async (err) => {
-  console.error("âœ— GreÅ¡ka pri seed-u:", err);
+  console.error("✗ Greška pri seed-u:", err);
   await client.end();
   process.exit(1);
 });

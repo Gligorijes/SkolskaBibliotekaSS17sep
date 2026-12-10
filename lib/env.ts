@@ -29,7 +29,7 @@ const schema = z.object({
 
   // Šifrovanje osetljivih polja i hešovanje IP adresa
   FIELD_ENCRYPTION_KEY: z.string().min(32), // 32 bajta, base64
-  IP_HASH_SECRET: z.string().min(16),
+  IP_HASH_SECRET: z.string().min(32),
 
   // SMTP
   SMTP_HOST: z.string().default(""),
@@ -64,9 +64,7 @@ const schema = z.object({
   const isLocalHost = (host: string) =>
     host === "localhost" ||
     host === "127.0.0.1" ||
-    /^192\.168\./.test(host) ||
-    /^10\./.test(host) ||
-    /^172\.(1[6-9]|2\d|3[01])\./.test(host);
+    host === "::1";
 
   const appUrl = env.APP_URL;
   if (env.NODE_ENV === "production") {

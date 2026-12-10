@@ -1,3 +1,20 @@
+## 1.5.0 — 2026-12-11
+
+**FAZA 2** — funkcionalna poboljšanja i hardenings (visok prioritet):
+
+### Dodato / Poboljšano
+- **QuickLoan: skeniranje barkoda primerka** (`components/quick-loan.tsx`): bibliotekar više ne uzima `copies[0]` automatski, već bira/skenira konkretan slobodan primerak iz liste (UI sa dugmetima + Scanner za barkod)
+- **/api/isbn rate limit + cache OpenLibrary** (`app/api/isbn/route.ts`): 30 req/min po korisniku, in-memory cache 24h za spoljne servise (Google Books, Open Library) — smanjuje kvote i latency
+- **Argon2 semafor: eager dummyHash** (`lib/password.ts`): `dummyHash()` se računa pri startu aplikacije (ne na prvoj prijavu), eliminiše prvi-request spike
+- **Encoding CI guard** (`scripts/check-encoding.mjs` + `npm run check:encoding`): detektuje mojibake (Ã, Å, Ä, â€) u CI-u — sprečava commit-ovanje pogrešno kodiranih fajlova
+- **IP_HASH_SECRET min 32B** (`lib/env.ts`): validacija okruženja sada zahteva 32+ bajta
+- **isLocalHost** (`lib/env.ts`): smršten samo na `localhost` / `127.0.0.1` / `::1` — privatne mreže (192.168.x, 10.x, 172.16-31.x) više ne prolaze kao "lokalni host" u produkciji
+
+### Postojeće (potvrđeno)
+- **Istekle rezervacije** (`services/loans.ts`): čišćenje unutar transakcije (`ready` → `expired`, oslobađanje primerka, audit log, promena sledećeg u redu) — već implementirano
+
+Provere: typecheck ✓, lint ✓ (0 grešaka, 6 warninga), build ✓, encoding guard ✓
+
 ## 1.4.0 — 2026-12-11
 
 Faza 1 liste problema — kritični bezbednosni bagovi (auth / sesija / CSRF), produkcioni blokatori:

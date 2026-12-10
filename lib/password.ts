@@ -52,9 +52,16 @@ export function isCommonPassword(pw: string): boolean {
   return getCommonPasswords().has(pw.toLowerCase());
 }
 
-let dummy: Promise<string> | null = null;
-/** Unapred izračunat heš za izjednačavanje vremena (nepostojeći nalog). */
-export const dummyHash = () => (dummy ??= hashPassword(randomToken(16)));
+/** Unapred izračunat heš za izjednačavanje vremena (nepostojeći nalog).
+ * Eager inicijalizacija – pokreće se pri učitavanju modula, ne pri prvoj proveri. */
+let dummyHashPromise: Promise<string> | null = null;
+function initDummyHash(): Promise<string> {
+  return hashPassword(randomToken(16));
+}
+// Pokreni odmah pri učitavanju modula (eager)
+dummyHashPromise = initDummyHash();
+
+export const dummyHash = () => dummyHashPromise!;
 
 export async function hashPassword(password: string): Promise<string> {
   return withArgon2Semaphore(() => argon2.hash(password, ARGON2_OPTIONS));

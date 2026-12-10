@@ -1,6 +1,6 @@
 {
   "name": "skolska-biblioteka-ss17sep",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "private": true,
   "description": "Sistem za upravljanje školskom bibliotekom – Srednja škola 17. septembar, Lajkovac",
   "scripts": {
@@ -20,7 +20,8 @@
     "test:coverage": "vitest run --coverage",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "test:staff-2fa": "node scripts/check-staff-2fa-enrollment.mjs"
+    "test:staff-2fa": "node scripts/check-staff-2fa-enrollment.mjs",
+    "check:encoding": "node scripts/check-encoding.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.9.1",

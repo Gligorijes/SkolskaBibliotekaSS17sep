@@ -41,7 +41,7 @@ export function untrustedClientKey(req: Request, route: string, windowMs: number
   const encoding = req.headers.get("accept-encoding")?.slice(0, 50) ?? "";
   const lang = req.headers.get("accept-language")?.slice(0, 80) ?? "";
   const coarse = Math.floor(Date.now() / windowMs);
-  const secret = getEnv().IP_HASH_SECRET.slice(0, 32);
+  const secret = getEnv().IP_HASH_SECRET; // min 32 bajta (validirano u env.ts)
   const digest = hashIp(`${route}|${coarse}|${ua}|${accept}|${encoding}|${lang}|${secret}`) ?? "unknown";
   return `untrusted:${route}:${digest}`;
 }

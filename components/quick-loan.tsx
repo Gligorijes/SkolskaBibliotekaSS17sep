@@ -13,7 +13,13 @@ import { formatDate } from "@/lib/dates";
 import { normalizeMemberCode } from "@/lib/member-code";
 
 type BookResult = { id: string; title: string; authors: string | null };
-type SelectedBook = { id: string; title: string; barcode: string; inventoryNumber: string };
+type SelectedBook = {
+  id: string;
+  title: string;
+  barcode: string;
+  inventoryNumber: string;
+  copies?: Array<{ barcode: string; inventoryNumber: string }>;
+};
 type Member = {
   id: string;
   firstName: string;
@@ -96,20 +102,21 @@ export function QuickLoan({ script }: { script: Script }) {
       const res = await fetch(`/api/bibliotekar/izdavanje?bookId=${encodeURIComponent(book.id)}`);
       if (!res.ok) throw new Error();
       const data = (await res.json()) as { copies: Array<{ barcode: string; inventoryNumber: string }> };
-      const copy = data.copies[0];
-      if (!copy) {
+      if (!data.copies.length) {
         setError(display("Ova knjiga nema slobodan primerak.", script));
         return;
       }
+      // Prikazuje sve slobodne primerke da bibliotekar izabere/skenira konkretan
       setSelected({
         id: book.id,
         title: book.title,
-        barcode: copy.barcode,
-        inventoryNumber: copy.inventoryNumber,
+        barcode: "",
+        inventoryNumber: "",
+        copies: data.copies,
       });
       setBooks([]);
       setQuery("");
-      setAnnouncement(display("Knjiga je izabrana. Skenirajte člansku karticu.", script));
+      setAnnouncement(display("Izaberite ili skenirajte primerak.", script));
     } catch {
       setError(display("Ne mogu da učitam slobodne primerke. Pokušaj ponovo.", script));
     } finally {
@@ -180,11 +187,11 @@ export function QuickLoan({ script }: { script: Script }) {
   return (
     <div className="space-y-3" aria-busy={busy}>
       <div className="flex flex-wrap items-center gap-2 text-sm font-medium">
-        <Step script={script} n={1} active={!selected} done={!!selected} label={display("Izaberi knjigu", script)} />
+        <Step script={script} n={1} active={!selected || !selected?.barcode} done={!!selected?.barcode} label={display("Izaberi knjigu", script)} />
         <span aria-hidden className="text-navy-300">→</span>
-        <Step script={script} n={2} active={!!selected && !memberValid} done={memberValid} label={display("Članska kartica", script)} />
+        <Step script={script} n={2} active={!!selected?.barcode && !memberValid} done={memberValid} label={display("Članska kartica", script)} />
         <span aria-hidden className="text-navy-300">→</span>
-        <Step script={script} n={3} active={!!selected && memberValid} done={false} label={display("Izdaj", script)} />
+        <Step script={script} n={3} active={!!selected?.barcode && memberValid} done={false} label={display("Izdaj", script)} />
       </div>
       <p aria-live="polite" className="sr-only">{announcement}</p>
 
@@ -239,9 +246,66 @@ export function QuickLoan({ script }: { script: Script }) {
         <div ref={stepRef} tabIndex={-1} className="card space-y-2 p-4 outline-none">
           <p className="eyebrow">{display("Izabrana knjiga", script)}</p>
           <p className="font-medium text-navy-900 dark:text-navy-50">{display(selected.title, script)}</p>
-          <p className="text-sm text-navy-500 dark:text-navy-400">
-            {display("Primerak", script)}: {selected.inventoryNumber} · {selected.barcode}
-          </p>
+          {selected.copies && selected.copies.length > 0 && !selected.barcode ? (
+            <div className="space-y-2">
+              <p className="text-sm text-navy-600 dark:text-navy-300">
+                {display("Dostupni primerci", script)}:
+              </p>
+              <ul className="space-y-1" role="list" aria-label={display("Izbor primerka", script)}>
+                {selected.copies.map((copy) => (
+                  <li key={copy.barcode}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelected((prev) => prev ? { ...prev, barcode: copy.barcode, inventoryNumber: copy.inventoryNumber } : null);
+                        setAnnouncement(display("Primerak je izabran. Skenirajte člansku karticu.", script));
+                      }}
+                      disabled={busy}
+                      className="w-full rounded-lg border border-navy-200 p-2.5 text-left transition hover:border-brand-400 hover:bg-brand-50 focus-visible:outline-none dark:border-navy-700 dark:hover:bg-navy-800"
+                    >
+                      <span className="font-mono text-sm text-navy-900 dark:text-navy-50">{copy.barcode}</span>
+                      <span className="text-xs text-navy-500 dark:text-navy-400"> · {copy.inventoryNumber}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <p className="text-xs text-navy-500 dark:text-navy-400">
+                {display("Takođe možete skenirati barkod primerka.", script)}
+              </p>
+              <Scanner
+                script={script}
+                label="Barkod primerka"
+                bare
+                hideManual
+                disabled={busy}
+                onScan={(value) => {
+                  const match = selected.copies?.find((c) => c.barcode === value.trim());
+                  if (match) {
+                    setSelected((prev) => prev ? { ...prev, barcode: match.barcode, inventoryNumber: match.inventoryNumber } : null);
+                    setAnnouncement(display("Primerak je izabran. Skenirajte člansku karticu.", script));
+                  } else {
+                    setError(display("Skenirani barkod ne pripada dostupnim primercima ove knjige.", script));
+                  }
+                }}
+              />
+            </div>
+          ) : selected.barcode ? (
+            <>
+              <p className="text-sm text-navy-500 dark:text-navy-400">
+                {display("Primerak", script)}: {selected.inventoryNumber} · {selected.barcode}
+              </p>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setSelected((prev) => prev ? { ...prev, barcode: "", inventoryNumber: "" } : null);
+                }}
+              >
+                {display("Promeni primerak", script)}
+              </Button>
+            </>
+          ) : (
+            <p className="text-sm text-red-600 dark:text-red-400">{display("Nema dostupnih primeraka.", script)}</p>
+          )}
           <Button
             variant="outline"
             onClick={() => {
@@ -355,7 +419,7 @@ export function QuickLoan({ script }: { script: Script }) {
         </div>
       )}
 
-      {selected && memberValid && (
+      {selected && selected.barcode && memberValid && (
         <Button data-testid="izdavanje-potvrdi" onClick={() => void confirm()} disabled={busy} className="w-full">
           {busy ? display("Izdajem...", script) : display("Potvrdi pozajmicu", script)}
         </Button>

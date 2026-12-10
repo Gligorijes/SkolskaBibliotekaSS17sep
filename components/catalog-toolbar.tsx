@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, useSyncExternalStore, useTransition } from "react";
-import { Bookmark, LayoutGrid, List, RotateCcw, SlidersHorizontal, X } from "lucide-react";
+import { useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
+import { Bookmark, ChevronDown, LayoutGrid, List, Loader2, RotateCcw, SlidersHorizontal, X } from "lucide-react";
 import { display, type Script } from "@/lib/translit";
 import { cn } from "@/lib/utils";
 
@@ -63,8 +63,19 @@ export function CatalogToolbar({
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [savedNote, setSavedNote] = useState("");
+  const [saving, setSaving] = useState(false);
   const [localVersion, setLocalVersion] = useState(0);
   const rawSaved = useSyncExternalStore(subscribeToStorage, readSavedFilters, serverSavedFilters);
+  // Refovi za details/dropdown: pri zatvaranju (Esc ili klik van) fokus se vraća na summary.
+  const advancedRef = useRef<HTMLDetailsElement>(null);
+  const advancedSummaryRef = useRef<HTMLElement>(null);
+  const moreRef = useRef<HTMLDetailsElement>(null);
+  const moreSummaryRef = useRef<HTMLElement>(null);
+
+  // Na malim ekranima (~375px) vidljivo je svega par kategorija — ostatak ide u „Više…“.
+  const MAX_VISIBLE_CATEGORIES = 5;
+  const visibleCategories = categories.slice(0, MAX_VISIBLE_CATEGORIES);
+  const hiddenCategories = categories.slice(MAX_VISIBLE_CATEGORIES);
 
   const saved = useMemo<CatalogParams | null>(() => {
     void localVersion; // lokalna izmena (storage događaj se ne pali u istom tabu)
@@ -96,9 +107,12 @@ export function CatalogToolbar({
   }
 
   function saveFilters() {
+    if (saving) return; // brzi uzastopni klikovi ne smeju duplirati upis
+    setSaving(true);
     window.localStorage.setItem(SAVED_FILTERS_KEY, JSON.stringify(base));
     setLocalVersion((v) => v + 1);
     setSavedNote(display("Sačuvano", script));
+    requestAnimationFrame(() => setSaving(false));
   }
 
   function restoreFilters() {
@@ -154,7 +168,7 @@ export function CatalogToolbar({
           {categories.length > 0 && (
             <>
               <span aria-hidden className="mx-0.5 h-5 w-px shrink-0 bg-navy-100 dark:bg-navy-800" />
-              {categories.map((category) => (
+              {visibleCategories.map((category) => (
                 <Link
                   key={category}
                   href={href({ category: base.category === category ? "" : category })}
@@ -167,6 +181,37 @@ export function CatalogToolbar({
             </>
           )}
         </div>
+
+        {hiddenCategories.length > 0 && (
+          <details
+            ref={moreRef}
+            className="group relative shrink-0"
+            onToggle={(e) => {
+              if (!e.currentTarget.open) moreSummaryRef.current?.focus();
+            }}
+          >
+            <summary
+              ref={moreSummaryRef}
+              className="chip flex cursor-pointer list-none items-center gap-1 [&::-webkit-details-marker]:hidden"
+              aria-label={display("Više kategorija", script)}
+            >
+              {display("Više", script)}
+              <ChevronDown size={12} aria-hidden className="transition-transform group-open:rotate-180" />
+            </summary>
+            <div className="menu-in absolute right-0 top-full z-40 mt-1 flex max-h-64 w-52 flex-col gap-1 overflow-y-auto rounded-lg border border-navy-200 bg-white p-1.5 shadow-card dark:border-navy-800 dark:bg-navy-900">
+              {hiddenCategories.map((category) => (
+                <Link
+                  key={category}
+                  href={href({ category: base.category === category ? "" : category })}
+                  aria-current={base.category === category ? "true" : undefined}
+                  className={cn("chip w-full justify-start", base.category === category && "chip-active")}
+                >
+                  {display(category, script)}
+                </Link>
+              ))}
+            </div>
+          </details>
+        )}
 
         <div className="hidden shrink-0 items-center gap-1 rounded-xl border border-navy-100 bg-navy-50/70 p-0.5 dark:border-navy-800 dark:bg-navy-900/70 sm:flex">
           <Link
@@ -205,11 +250,13 @@ export function CatalogToolbar({
             <button
               type="button"
               onClick={saveFilters}
+              disabled={saving}
+              aria-busy={saving || undefined}
               aria-label={display("Sačuvaj ove filtere", script)}
               title={display("Sačuvaj ove filtere", script)}
-              className="flex min-h-touch items-center gap-1 rounded-lg border border-navy-200 bg-white px-2 py-1 text-xs font-medium text-navy-700 transition hover:border-brand-300 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-100"
+              className="flex min-h-touch items-center gap-1 rounded-lg border border-navy-200 bg-white px-2 py-1 text-xs font-medium text-navy-700 transition hover:border-brand-300 disabled:opacity-60 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-100"
             >
-              <Bookmark size={13} aria-hidden />
+              {saving ? <Loader2 size={13} className="animate-spin" aria-hidden /> : <Bookmark size={13} aria-hidden />}
               <span className="hidden sm:inline" aria-live="polite">
                 {savedNote || display("Sačuvaj", script)}
               </span>
@@ -246,8 +293,18 @@ export function CatalogToolbar({
             ))}
           </select>
 
-          <details className="group/advanced relative">
-            <summary className="flex min-h-touch cursor-pointer list-none items-center gap-1 rounded-lg border border-navy-200 bg-white px-2 py-1 text-xs font-medium text-navy-700 transition hover:border-brand-300 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-100 [&::-webkit-details-marker]:hidden">
+          <details
+            ref={advancedRef}
+            className="group/advanced relative"
+            onToggle={(e) => {
+              // Esc ili klik van zatvara details — fokus se mora vratiti na summary.
+              if (!e.currentTarget.open) advancedSummaryRef.current?.focus();
+            }}
+          >
+            <summary
+              ref={advancedSummaryRef}
+              className="flex min-h-touch cursor-pointer list-none items-center gap-1 rounded-lg border border-navy-200 bg-white px-2 py-1 text-xs font-medium text-navy-700 transition hover:border-brand-300 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-100 [&::-webkit-details-marker]:hidden"
+            >
               <SlidersHorizontal size={13} aria-hidden />
               {display("Više", script)}
             </summary>

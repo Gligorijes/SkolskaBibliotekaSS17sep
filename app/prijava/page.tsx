@@ -57,7 +57,7 @@ export default async function LoginPage({
               {display("Prijavi se školskim nalogom i nastavi tamo gde si stao — katalog, pozajmice i rezervacije na jednom mestu.", script)}
             </p>
 
-            <ul className="mt-7 hidden space-y-3 sm:block">
+            <ul className="mt-7 space-y-3">
               {benefits.map((b) => {
                 const Icon = b.icon;
                 return (

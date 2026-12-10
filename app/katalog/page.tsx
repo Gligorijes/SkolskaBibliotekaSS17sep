@@ -196,7 +196,11 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
         const activeClass = "border-transparent bg-brand-600 text-white shadow-soft hover:bg-brand-700 hover:text-white";
         return (
           <nav className="flex flex-wrap items-center justify-center gap-2 pt-2" aria-label={display("Paginacija", script)}>
-            {page > 1 && <Link href={pageHref(page - 1)} className={pageClass}>← {display("Prethodna", script)}</Link>}
+            {page > 1 && (
+              <Link href={pageHref(page - 1)} className={pageClass} aria-label={display("Prethodna stranica", script)}>
+                ← {display("Prethodna", script)}
+              </Link>
+            )}
             {from > 1 && <Link href={pageHref(1)} className={pageClass}>1</Link>}
             {from > 2 && <span aria-hidden className="px-1 text-navy-400">…</span>}
             {nums.map((p) => (
@@ -208,7 +212,11 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
             ))}
             {from + windowSize - 1 < pages - 1 && <span aria-hidden className="px-1 text-navy-400">…</span>}
             {from + windowSize - 1 < pages && <Link href={pageHref(pages)} className={pageClass}>{pages}</Link>}
-            {page < pages && <Link href={pageHref(page + 1)} className={pageClass}>{display("Sledeća", script)} →</Link>}
+            {page < pages && (
+              <Link href={pageHref(page + 1)} className={pageClass} aria-label={display("Sledeća stranica", script)}>
+                {display("Sledeća", script)} →
+              </Link>
+            )}
           </nav>
         );
       })()}

@@ -111,7 +111,6 @@ export function BookCard({
             className="transition-transform duration-300 ease-out-soft group-hover:scale-[1.045]"
           />
           <span aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-t from-navy-950/20 via-transparent to-white/10 opacity-0 transition duration-200 group-hover:opacity-100" />
-          {availableCount !== undefined && <span className="absolute inset-x-2 top-2 flex">{availability}</span>}
         </div>
         <div className="mt-3 min-w-0 px-0.5">
           <h3 className="line-clamp-2 font-display text-[15px] font-bold leading-snug text-navy-900 transition group-hover:text-brand-700 dark:text-navy-50 dark:group-hover:text-brand-300">
@@ -121,6 +120,8 @@ export function BookCard({
             {display(authors.join(", ") || "Nepoznat autor", script)}
           </p>
           <div className="mt-0.5">{meta}</div>
+          {/* Bedž dostupnosti ide ispod korice — na malim ekranima ne prekriva sliku. */}
+          {availableCount !== undefined && <div className="mt-1.5">{availability}</div>}
         </div>
       </Link>
       {showReserve && (

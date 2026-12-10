@@ -2,11 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Check, QrCode, Type } from "lucide-react";
 import { Scanner } from "./scanner";
 import { Button } from "./ui/button";
 import { Input, Label } from "./ui/input";
 import { FormMessage } from "./form-message";
 import { display, type Script } from "@/lib/translit";
+import { cn } from "@/lib/utils";
 import { formatDate } from "@/lib/dates";
 import { normalizeMemberCode } from "@/lib/member-code";
 
@@ -52,6 +54,9 @@ export function QuickLoan({ script }: { script: Script }) {
   const [searching, setSearching] = useState(false);
   const [busy, setBusy] = useState(false);
   const [announcement, setAnnouncement] = useState("");
+  // Način unosa članske kartice: kamera (QR) ili ručni unos — razdvojeni tabovi
+  // da korisnik uvek zna šta se od njega očekuje.
+  const [memberTab, setMemberTab] = useState<"scan" | "manual">("scan");
   const searchRef = useRef<HTMLInputElement>(null);
   const stepRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
@@ -251,14 +256,84 @@ export function QuickLoan({ script }: { script: Script }) {
       )}
 
       {selected && (
-        <div data-testid="izdavanje-clan">
-          <Scanner
-            script={script}
-            label="Članska kartica učenika"
-            placeholder={display("UC-0001 ili skeniraj QR sa kartice", script)}
-            disabled={busy}
-            onScan={(value) => void scanMember(value)}
-          />
+        <div data-testid="izdavanje-clan" className="card space-y-3 p-4">
+          <div
+            role="tablist"
+            aria-label={display("Način unosa članske kartice", script)}
+            className="flex gap-1 rounded-xl border border-navy-100 bg-navy-50/70 p-0.5 dark:border-navy-800 dark:bg-navy-900/70"
+          >
+            {(
+              [
+                { id: "scan", label: display("Skeniraj QR", script), icon: QrCode },
+                { id: "manual", label: display("Unesi ručno", script), icon: Type },
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                id={`izdavanje-tab-${tab.id}`}
+                aria-selected={memberTab === tab.id}
+                aria-controls="izdavanje-clan-panel"
+                onClick={() => setMemberTab(tab.id)}
+                className={cn(
+                  "flex min-h-touch flex-1 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-semibold transition",
+                  memberTab === tab.id
+                    ? "bg-white text-navy-900 shadow-card dark:bg-navy-800 dark:text-navy-50"
+                    : "text-navy-500 hover:text-navy-800 dark:text-navy-400 dark:hover:text-navy-100",
+                )}
+              >
+                <tab.icon size={14} aria-hidden />
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          <div
+            role="tabpanel"
+            id="izdavanje-clan-panel"
+            aria-labelledby={`izdavanje-tab-${memberTab}`}
+          >
+            {memberTab === "scan" ? (
+              <Scanner
+                script={script}
+                label="Članska kartica učenika"
+                bare
+                hideManual
+                disabled={busy}
+                onScan={(value) => void scanMember(value)}
+              />
+            ) : (
+              <form
+                className="flex flex-wrap gap-2"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const value = memberCode.trim();
+                  if (value) void scanMember(value);
+                }}
+              >
+                <div className="min-w-0 flex-1">
+                  <Label htmlFor="izdavanje-clan-rucno">{display("Članski broj", script)}</Label>
+                  <Input
+                    id="izdavanje-clan-rucno"
+                    data-testid="izdavanje-clan-rucno"
+                    value={memberCode}
+                    onChange={(e) => setMemberCode(e.target.value)}
+                    placeholder="UC-0001"
+                    inputMode="text"
+                    autoComplete="off"
+                    disabled={busy}
+                  />
+                </div>
+                <div className="flex items-end">
+                  <Button type="submit" disabled={busy || !memberCode.trim()}>
+                    {display("Potvrdi", script)}
+                  </Button>
+                </div>
+              </form>
+            )}
+          </div>
+
           {member && (
             <p className="mt-2 text-sm" role="status">
               <strong>{display("Učenik", script)}:</strong> {member.firstName} {member.lastName}
@@ -297,10 +372,12 @@ function Step({ n, active, done, label, script }: { n: number; active: boolean; 
   return (
     <span
       aria-current={active ? "step" : undefined}
-      aria-label={`${n}. ${label} – ${display(state, script)}`}
       className={`flex items-center gap-1 rounded-full px-2 py-1 text-xs ${active ? "bg-school-700 text-white" : done ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200" : "bg-slate-100 text-navy-500 dark:text-navy-400 dark:bg-slate-800"}`}
     >
-      {done ? "✓" : n}. <span aria-hidden>{label}</span>
+      {/* Vizuelni znakovi su aria-hidden; čitač ekrana dobija ceo opis preko sr-only teksta (bez čitanja Unicode „✓“). */}
+      {done ? <Check size={11} aria-hidden /> : <span aria-hidden>{n}.</span>}
+      <span className="sr-only">{`${n}. ${label} – ${display(state, script)}`}</span>
+      <span aria-hidden>{label}</span>
     </span>
   );
 }

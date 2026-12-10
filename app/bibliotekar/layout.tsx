@@ -2,10 +2,9 @@ import type { ReactNode } from "react";
 import { cookies } from "next/headers";
 import { getCurrentUser } from "@/lib/auth";
 import { resolveScript, type Script } from "@/lib/translit";
-import { StaffShell } from "@/components/staff/staff-shell";
 import { StaffDenied } from "@/components/staff/staff-denied";
 
-/** Layout nosi samo okvir i proveru pristupa; stranice zadržavaju svoje URL-ove. */
+/** Layout nosi samo proveru pristupa; okvir (sidebar) je globalan u root layout-u. */
 export const dynamic = "force-dynamic";
 
 export default async function BibliotekarLayout({ children }: { children: ReactNode }) {
@@ -17,9 +16,5 @@ export default async function BibliotekarLayout({ children }: { children: ReactN
     return <StaffDenied script={script} area="bibliotekar" signedIn={Boolean(user)} />;
   }
 
-  return (
-    <StaffShell role={user.role} script={script} area="bibliotekar">
-      {children}
-    </StaffShell>
-  );
+  return children;
 }

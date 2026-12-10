@@ -32,7 +32,7 @@ function nonce(): string {
 function cspFor(n: string, isDev: boolean, isHttps: boolean): string {
   return [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${n}'${isDev ? " 'unsafe-eval'" : ""}`,
+    `script-src 'self' 'nonce-${n}' https://va.vercel-scripts.com${isDev ? " 'unsafe-eval'" : ""}`,
     // U dev režimu Next.js (styleTagTransform, fontovi, devtools) ubacuje inline stilove
     // bez noncea, a CSP ignorise 'unsafe-inline' ako je uz njega i nonce – zato u dev
     // režimu nonce uopšte ne šaljemo za stilove. Produkcija ostaje stroga (samo nonce).

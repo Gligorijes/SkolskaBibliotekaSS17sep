@@ -16,7 +16,7 @@ export const dynamic = "force-dynamic";
 
 const links: Array<{ href: string; label: string; desc: string; permission: Parameters<typeof can>[1] }> = [
   { href: "/bibliotekar/knjige", label: "Upravljanje fondom", desc: "Dodaj knjigu, uredi podatke, dodaj primerke, obriši", permission: "catalog:write" },
-  { href: "/bibliotekar", label: "Panel bibliotekara", desc: "Izdavanje, razduženje, korisnici i rezervacije", permission: "catalog:write" },
+  { href: "/bibliotekar", label: "Panel osoblja", desc: "Izdavanje, razduženje, korisnici i rezervacije", permission: "catalog:write" },
   { href: "/bibliotekar/zahtevi", label: "Zahtevi za izmenu podataka", desc: "Evidencija i odobrenje zahteva učenika i nastavnika", permission: "users:write" },
   { href: "/admin/godina", label: "Školska godina i prelazak", desc: "Dry run, potvrda, undo 24h", permission: "year:manage" },
   { href: "/admin/podesavanja", label: "Podešavanja i pravila", desc: "Rokovi, broj knjiga, domeni", permission: "settings:read" },
@@ -117,6 +117,9 @@ export default async function AdminPage() {
         <div className="mt-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-amber-900 dark:border-amber-700 dark:bg-amber-950/30 dark:text-amber-100">
           <p className="font-semibold">{display("2FA / lokalni režim", script)}</p>
           <p className="mt-1">{display("2FA je trenutno isključena (nema nikakve veze sa prijavom ni izmenama). Kod za 2FA postoji, ali je deaktiviran.", script)}</p>
+          <Link href="/dvofaktorska" className="link-brand mt-2 inline-flex items-center gap-1 text-sm font-semibold">
+            {display("Podesi dvofaktorsku prijavu (2FA)", script)} →
+          </Link>
         </div>
       </section>
     </div>

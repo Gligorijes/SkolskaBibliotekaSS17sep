@@ -292,8 +292,10 @@ html[data-comfort="on"] label {
   font-size: 15px;
 }
 
+/* Bez !important: ova pravila su van @layer-a i imaju veću specifičnost
+   (html[data-comfort="on"] .text-xs) od Tailwindovog .text-xs, pa ga nadjačavaju. */
 html[data-comfort="on"] .text-xs {
-  font-size: 14px !important;
+  font-size: 14px;
 }
 
 html[data-comfort="on"] .eyebrow {

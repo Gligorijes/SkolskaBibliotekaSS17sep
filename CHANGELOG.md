@@ -1,3 +1,24 @@
+## 1.3.0 — 2026-12-10
+
+Ispravke UI/UX i pristupačnosti (WCAG 2.1 AA) na osnovu pregleda:
+
+- **Error boundary za klijentske komponente**: novi `components/error-boundary.tsx` (Next 16 `catchError` iz `next/error`) ugrađen u `AppFrame` — JS greška u SearchBar/QuickLoan/QuickReserve sada prikazuje lokalizovanu status-error karticu sa „Pokušaj ponovo" umesto praznog ekrana
+- **QuickReserve optimistički UI + rollback**: `useOptimistic` u async tranziciji (React 19) — odmah „Rezervisano“ uz mini-toast, pri neuspehu automatski rollback na „Pokušaj ponovo"; dodat `aria-pressed` za done stanje i aria-live obaveštenje
+- **QuickLoan razdvojeni tabovi**: „Skeniraj QR“ (kamera) i „Unesi ručno“ (`inputMode="text"`, `autoComplete="off"`, kratak placeholder „UC-0001“); step indikator više ne koristi Unicode ✓ (Check ikona + sr-only opis)
+- **CatalogToolbar**: „Više filtera“ details vraća fokus na summary pri zatvaranju (Esc/klik van); „Sačuvaj filtere“ ima loading stanje (bez dupliranja upisa); više od 5 kategorija ide u „Više…“ dropdown
+- **Skener**: na desktopu (bez touch ekrana) sakriven je „Pokreni kameru“ uz fallback hint „unesi ručno“; nove opcije `hideManual`/`bare`
+- **BookCard (grid)**: bedž dostupnosti premešten ispod korice — na malim ekranima više ne prekriva sliku
+- **Pretraga (hero)**: ivica `border-white/20` → `border-white/30` (bolji kontrast)
+- **Paginacija kataloga**: `aria-label` za „Prethodna/Sledeća stranica“
+- **Profil**: QR kod ima `role="img"` i eksplicitne dimenzije
+- **Admin panel**: 2FA upozorenje sada ima link ka `/dvofaktorska`
+- **Prijava**: `autoComplete="email"` (password manageri prepoznaju polje); benefits lista vidljiva i na mobilnom
+- **Početna**: `priority` na prve 4 korice u „Sveže u fondu“ (LCP)
+- **Comfort mode**: uklonjen `!important` iz `.text-xs` pravila (van layer-a + veća specifičnost je dovoljna)
+
+Provere: typecheck ✓, lint ✓ (0 grešaka, 5 postojećih warninga), test (103) ✓, build ✓
+
+
 ## 1.2.0 — 2026-12-10
 
 UI/UX preoblikovanje cele aplikacije — moderan, animiran i veoma jednostavan interfejs:

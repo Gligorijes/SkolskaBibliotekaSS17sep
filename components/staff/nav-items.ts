@@ -65,7 +65,7 @@ export const STAFF_NAV_GROUPS: StaffNavGroup[] = [
     id: "rad",
     label: "Bibliotekarski rad",
     items: [
-      { href: "/bibliotekar", label: "Panel", icon: LayoutDashboard, exact: true },
+      { href: "/bibliotekar", label: "Pregled", icon: LayoutDashboard, exact: true },
       { href: "/bibliotekar#brze-akcije", label: "Izdaj / vrati", icon: ScanLine, permission: "loan:create" },
       { href: "/bibliotekar/kasnjenja", label: "Kašnjenja", icon: AlarmClock, permission: "loan:read:all", badge: "overdue" },
       { href: "/bibliotekar/zahtevi", label: "Zahtevi za izmenu", icon: UserPen, permission: "users:write", badge: "pendingProfileRequests" },
@@ -80,7 +80,7 @@ export const STAFF_NAV_GROUPS: StaffNavGroup[] = [
     label: "Administracija",
     adminOnly: true,
     items: [
-      { href: "/admin", label: "Admin panel", icon: ShieldCheck, exact: true },
+      { href: "/admin", label: "Pregled administracije", icon: ShieldCheck, exact: true },
       { href: "/admin/godina", label: "Školska godina", icon: CalendarClock, permission: "year:manage" },
       { href: "/admin/podesavanja", label: "Podešavanja", icon: Settings, permission: "settings:read" },
       { href: "/admin/audit", label: "Audit log", icon: ScrollText, permission: "audit:read" },

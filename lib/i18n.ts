@@ -42,7 +42,7 @@ const dictionary = {
   script: "Pismo",
   latin: "Latinica",
   cyrillic: "Ćirilica",
-  librarianPanel: "Panel bibliotekara",
+  staffPanel: "Panel osoblja",
   adminPanel: "Administracija",
   help: "Pomoć",
   noResults: "Nema rezultata. Pokušaj sa drugačijom pretragom.",

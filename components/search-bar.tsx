@@ -44,7 +44,7 @@ export function SearchBar({
       role="search"
       className={
         hero
-          ? "group flex w-full items-center gap-1.5 rounded-2xl border border-white/20 bg-white/10 p-1.5 shadow-lift backdrop-blur-md transition-all duration-200 focus-within:border-accent-300/70 focus-within:bg-white/15 focus-within:ring-4 focus-within:ring-accent-400/20"
+          ? "group flex w-full items-center gap-1.5 rounded-2xl border border-white/30 bg-white/10 p-1.5 shadow-lift backdrop-blur-md transition-all duration-200 focus-within:border-accent-300/70 focus-within:bg-white/15 focus-within:ring-4 focus-within:ring-accent-400/20"
           : "group flex w-full items-center gap-1.5 rounded-2xl border border-navy-200/90 bg-cream-50/95 p-1.5 shadow-card backdrop-blur transition-all duration-200 hover:shadow-soft focus-within:border-brand-500 focus-within:bg-white focus-within:ring-4 focus-within:ring-brand-500/15 dark:border-navy-700 dark:bg-navy-900/95 dark:hover:bg-navy-900 dark:focus-within:bg-navy-900"
       }
     >

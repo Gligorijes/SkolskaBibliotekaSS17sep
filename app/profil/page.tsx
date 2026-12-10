@@ -132,6 +132,9 @@ export default async function ProfilePage() {
                 <img
                   src={qr}
                   alt={`QR kod članske karte ${user.memberNumber}`}
+                  role="img"
+                  width={176}
+                  height={176}
                   className="h-40 w-40 rounded-lg sm:h-44 sm:w-44"
                 />
               </div>

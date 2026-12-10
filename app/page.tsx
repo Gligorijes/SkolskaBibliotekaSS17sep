@@ -298,13 +298,14 @@ export default async function HomePage() {
           />
         ) : (
           <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-4">
-            {latest.map((book) => (
+            {latest.map((book, index) => (
               <BookCard
                 key={book.id}
                 book={book}
                 script={script}
                 availableCount={available.get(book.id) ?? 0}
                 canReserve={Boolean(user)}
+                priority={index < 4}
               />
             ))}
           </div>

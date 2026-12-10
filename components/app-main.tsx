@@ -6,9 +6,9 @@ import { isStaffArea } from "@/lib/staff-area";
 import { PageTransition } from "./page-transition";
 
 /**
- * `<main>` mora da zna da li je staff panel i na klijentskoj navigaciji
+ * <main> mora da zna da li je staff panel i na klijentskoj navigaciji
  * (layout se ne re-renderuje), pa se putanja čita ovde.
- * Na panelima: širi sadržaj i skip-link cilja kolonu sadržaja koju postavlja StaffShell.
+ * Na panelima je sadržaj širi (96rem); skip-link cilja kolonu sadržaja koju postavlja StaffShell.
  */
 export function AppMain({ children }: { children: React.ReactNode }) {
   const staff = isStaffArea(usePathname());

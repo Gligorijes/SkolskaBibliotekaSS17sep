@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 import { StepUpPrompt } from "@/components/step-up-prompt";
 import { useStepUpRequest } from "@/lib/use-step-up";
-import { display, type Script } from "@/lib/translit";
+import { display, toLatin, type Script } from "@/lib/translit";
 
 const CONFIRM = "OBRIŠI SVE";
 
@@ -18,18 +18,21 @@ export function FondPurge({ script, bookCount }: { script: Script; bookCount: nu
   const [message, setMessage] = useState("");
 
   function run() {
-    if (confirmation !== CONFIRM) {
-      setLocalError(display(`Ukucaj tačno: ${CONFIRM}`, script));
+    // Normalizuj unos na latinicu da bi radio i kad kucaš ćirilicom
+    const normalized = toLatin(confirmation.trim().toUpperCase());
+    if (normalized !== CONFIRM) {
+      setLocalError(display(`Ukucaj tačno: ${display(CONFIRM, script)}`, script));
       return;
     }
     setLocalError("");
     setMessage("");
+    // Pošalji normalizovanu (latinicu) na server, jer schema očekuje "OBRIŠI SVE"
     void request(
       () =>
         fetch("/api/admin/fond/purge", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ confirmation }),
+          body: JSON.stringify({ confirmation: normalized }),
         }),
       (data) => {
         setMessage(
@@ -87,7 +90,12 @@ export function FondPurge({ script, bookCount }: { script: Script; bookCount: nu
             />
           </div>
           {localError && <p role="alert" className="status-error">{localError}</p>}
-          <Button type="button" variant="danger" onClick={run} disabled={busy || confirmation !== CONFIRM}>
+          <Button
+            type="button"
+            variant="danger"
+            onClick={run}
+            disabled={busy || toLatin(confirmation.trim().toUpperCase()) !== CONFIRM}
+          >
             {busy ? display("Brišem...", script) : display("Trajno obriši sve", script)}
           </Button>
         </div>

@@ -57,9 +57,7 @@ export default async function MyLoansPage() {
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${
-                      days < 0 ? "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200" : "bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200"
-                    }`}>
+                    <span className={`badge ${days < 0 ? "badge-danger" : "badge-ok"}`}>
                       {days < 0 ? `${display("Kašnjenje", script)} ${-days} d.` : `${display("Još", script)} ${days} d.`}
                     </span>
                     <RenewButton loanId={loan.id} script={script} />

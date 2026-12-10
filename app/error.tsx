@@ -34,8 +34,9 @@ export default function ErrorPage({
       : "";
 
   return (
-    <div className="mx-auto max-w-xl space-y-5 py-10">
-      <div className="card space-y-3 p-6">
+    <div className="reveal mx-auto max-w-xl space-y-5 py-10">
+      <div className="card relative overflow-hidden space-y-3 p-6">
+        <span aria-hidden className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-red-400/10 blur-2xl" />
         <p className="eyebrow">{display("Došlo je do greške", script)}</p>
         <h1 className="page-title">{display("Stranica se nije mogla učitati", script)}</h1>
         <p className="section-intro">

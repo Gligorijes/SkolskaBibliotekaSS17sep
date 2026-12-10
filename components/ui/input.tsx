@@ -9,5 +9,5 @@ export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttribute
 Input.displayName = "Input";
 
 export function Label({ className, ...props }: React.LabelHTMLAttributes<HTMLLabelElement>) {
-  return <label className={cn("mb-1 block text-sm font-medium", className)} {...props} />;
+  return <label className={cn("mb-1.5 block text-sm font-semibold", className)} {...props} />;
 }

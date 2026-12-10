@@ -8,8 +8,9 @@ export default async function NotFound() {
   const script: Script = resolveScript(store.get("sb_script")?.value);
 
   return (
-    <div className="mx-auto max-w-xl space-y-5 py-10">
-      <div className="card space-y-3 p-6">
+    <div className="reveal mx-auto max-w-xl space-y-5 py-10">
+      <div className="card relative overflow-hidden space-y-3 p-6">
+        <span aria-hidden className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-accent-400/10 blur-2xl" />
         <p className="eyebrow">404</p>
         <h1 className="page-title">{display("Stranica ne postoji", script)}</h1>
         <p className="section-intro">

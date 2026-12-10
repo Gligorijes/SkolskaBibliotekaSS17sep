@@ -31,34 +31,38 @@ export function BottomNav({ script, role }: { script: Script; role?: Role }) {
 
   return (
     <nav
-      className="fixed inset-x-0 bottom-0 z-40 flex border-t border-navy-200/80 bg-cream-50/95 pb-[env(safe-area-inset-bottom)] backdrop-blur dark:border-navy-800 dark:bg-navy-950/95 md:hidden"
+      className="fixed inset-x-3 bottom-3 z-40 rounded-3xl border border-navy-200/80 bg-cream-50/90 shadow-lift backdrop-blur-xl pb-[env(safe-area-inset-bottom)] dark:border-navy-800 dark:bg-navy-950/90 md:hidden"
       aria-label={display("Donja navigacija", script)}
     >
-      {items.map((item) => {
-        const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
-        const Icon = item.icon;
-        return (
-          <Link
-            key={item.href}
-            href={item.href}
-            className={cn(
-              "flex min-h-touch flex-1 flex-col items-center justify-center gap-1 py-2 text-[11px] font-medium transition",
-              active ? "text-brand-700 dark:text-brand-300" : "text-navy-600 dark:text-navy-400",
-            )}
-            aria-current={active ? "page" : undefined}
-          >
-            <span
+      <div className="grid grid-cols-5 px-1.5 py-1.5">
+        {items.map((item) => {
+          const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+          const Icon = item.icon;
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
               className={cn(
-                "grid h-7 w-11 place-items-center rounded-full transition",
-                active && "bg-brand-50 dark:bg-brand-500/15",
+                "flex min-h-touch flex-col items-center justify-center gap-1 rounded-2xl py-1.5 text-[11px] font-semibold transition-all duration-150 ease-out-soft",
+                active
+                  ? "text-brand-700 dark:text-brand-300"
+                  : "text-navy-500 hover:bg-navy-50 hover:text-navy-800 dark:text-navy-400 dark:hover:bg-navy-800/80 dark:hover:text-white",
               )}
+              aria-current={active ? "page" : undefined}
             >
-              <Icon size={19} aria-hidden strokeWidth={active ? 2.4 : 1.9} />
-            </span>
-            <span className="bottom-nav-label truncate px-0.5">{item.label}</span>
-          </Link>
-        );
-      })}
+              <span
+                className={cn(
+                  "grid h-7 w-12 place-items-center rounded-full transition-all duration-200 ease-spring",
+                  active && "scale-105 bg-gradient-to-br from-brand-600 to-accent-500 text-white shadow-brand-glow",
+                )}
+              >
+                <Icon size={19} aria-hidden strokeWidth={active ? 2.4 : 1.9} className={cn(active && "text-white")} />
+              </span>
+              <span className="bottom-nav-label truncate px-0.5">{item.label}</span>
+            </Link>
+          );
+        })}
+      </div>
     </nav>
   );
 }

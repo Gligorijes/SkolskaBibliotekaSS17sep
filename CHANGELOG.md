@@ -1,3 +1,19 @@
+## 1.2.0 — 2026-12-10
+
+UI/UX preoblikovanje cele aplikacije — moderan, animiran i veoma jednostavan interfejs:
+
+- Globalni dizajn-sistem u `app/globals.css`: krem podloga sa suptilnim gradijentima, staklene kartice (`.card`/`.surface`), zaobljeni elementi, mekše senke (card/soft/lift/glow), vidljivi fokus-prstenovi, tamni režim i režim lakog korišćenja (A+)
+- Pokreti: fade-up ulazak stranica, hero-sheen na hero sekcijama, hover podizanje i skaliranje kartica, pulse-dot na statusnim tačkama — sve onemogućeno uz `prefers-reduced-motion`
+- Navigacija: lepljivo stakleno zaglavlje sa aktivnim pill stanjima, plutajuća donja navigacija na telefonu sa aktivnim gradijentom
+- Početna: hero sa pretragom, panel za brzi pristup, statistika fonda, sekcije „Nove knjige“ i „Najčitanije“
+- Katalog: lepljiva traka sa filterima i grid/lista prekidačem, moderne kartice knjiga sa status bedževima; detalj knjige, pozajmice, rezervacije, profil, prijava, bibliotekar/admin paneli i pomoć usklađeni sa istim vizuelnim jezikom
+- Novi levi navigacioni meni za osoblje (`/bibliotekar/**`, `/admin/**`): sticky sidebar na desktopu + drawer na telefonu (`StaffShell`/`StaffNav`), model stavki po ulozi/dozvolama (`components/staff/nav-items.ts`), bedževi sa brojačima (`/api/staff/badges`), pristupnice (`StaffDenied`) i prilagođen širi layout sadržaja (`AppMain`/`AppContainer`)
+- Dugmad sa loading stanjem (spinner + tekst), veće dodirne zone (min 44px), aria atributi očuvani
+- Ispravljene nevažeće Tailwind v3 providnosti (`/92`, `/88`, `/12`, `/8`...) koje su pucale u `@apply`
+
+Provere: typecheck ✓, lint ✓ (5 postojećih warninga), test (103) ✓, build ✓, ručna provera stranica na http://127.0.0.1:3000 sa lokalnom bazom (16 naslova, 464 primerka)
+
+
 ## 1.1.7 — 2026-12-09
 
 CI stabilizacija:

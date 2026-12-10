@@ -54,7 +54,15 @@ export default async function ReservationsPage() {
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-3">
-                <span className="rounded-full bg-brand-50 px-2.5 py-1 text-xs text-brand-700 dark:bg-navy-800 dark:text-brand-300">
+                <span className={`badge ${
+                  reservation.status === "ready"
+                    ? "badge-ok"
+                    : reservation.status === "waiting"
+                      ? "badge-warn"
+                      : reservation.status === "cancelled" || reservation.status === "expired"
+                        ? "badge-danger"
+                        : "badge-brand"
+                }`}>
                   {statusLabel(reservation.status, script)}
                 </span>
                 {(reservation.status === "waiting" || reservation.status === "ready") && (

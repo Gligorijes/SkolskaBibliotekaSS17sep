@@ -122,7 +122,7 @@ export function CatalogToolbar({
   return (
     <div
       className={cn(
-        "sticky top-[var(--header-h)] z-30 rounded-xl border border-navy-200/80 bg-white/95 p-2 shadow-card backdrop-blur transition dark:border-navy-800/80 dark:bg-navy-950/95",
+        "sticky top-[var(--header-h)] z-30 rounded-2xl border border-navy-200/80 bg-cream-50/90 p-2 shadow-card backdrop-blur-xl transition-all duration-200 dark:border-navy-800/80 dark:bg-navy-950/90",
         pending && "opacity-80",
       )}
       aria-label={display("Filteri kataloga", script)}
@@ -168,14 +168,14 @@ export function CatalogToolbar({
           )}
         </div>
 
-        <div className="hidden shrink-0 items-center gap-1 rounded-xl border border-navy-100 p-0.5 dark:border-navy-800 sm:flex">
+        <div className="hidden shrink-0 items-center gap-1 rounded-xl border border-navy-100 bg-navy-50/70 p-0.5 dark:border-navy-800 dark:bg-navy-900/70 sm:flex">
           <Link
             href={href({ view: "grid" })}
             aria-label={display("Prikaz mreže", script)}
             aria-current={base.view !== "list" ? "true" : undefined}
             className={cn(
-              "grid h-11 w-11 place-items-center rounded-lg text-navy-500 transition hover:text-navy-900 dark:hover:text-navy-100",
-              base.view !== "list" && "bg-navy-900 text-white dark:bg-navy-100 dark:text-navy-900",
+              "grid h-11 w-11 place-items-center rounded-lg text-navy-500 transition-all duration-150 ease-out-soft hover:text-navy-900 dark:hover:text-navy-100",
+              base.view !== "list" && "bg-brand-700 text-white shadow-brand-glow dark:bg-brand-400 dark:text-navy-950",
             )}
           >
             <LayoutGrid size={15} aria-hidden />
@@ -185,8 +185,8 @@ export function CatalogToolbar({
             aria-label={display("Prikaz liste", script)}
             aria-current={base.view === "list" ? "true" : undefined}
             className={cn(
-              "grid h-11 w-11 place-items-center rounded-lg text-navy-500 transition hover:text-navy-900 dark:hover:text-navy-100",
-              base.view === "list" && "bg-navy-900 text-white dark:bg-navy-100 dark:text-navy-900",
+              "grid h-11 w-11 place-items-center rounded-lg text-navy-500 transition-all duration-150 ease-out-soft hover:text-navy-900 dark:hover:text-navy-100",
+              base.view === "list" && "bg-brand-700 text-white shadow-brand-glow dark:bg-brand-400 dark:text-navy-950",
             )}
           >
             <List size={15} aria-hidden />

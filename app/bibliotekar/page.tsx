@@ -220,13 +220,20 @@ export default async function LibrarianPage() {
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <a href="/bibliotekar/knjige" className="card p-4 text-sm font-medium text-navy-800 transition hover:border-brand-300 dark:text-navy-100">{display("Knjige i inventar", script)}</a>
-        <a href="/bibliotekar/korisnici" className="card p-4 text-sm font-medium text-navy-800 transition hover:border-brand-300 dark:text-navy-100">{display("Korisnici", script)}</a>
-        <a href="/bibliotekar/zahtevi" className="card p-4 text-sm font-medium text-navy-800 transition hover:border-brand-300 dark:text-navy-100">
-          {display("Zahtevi za izmenu podataka", script)}
-          {Number(pendingChanges[0]?.n ?? 0) > 0 && <span className="ml-2 badge badge-warning">{pendingChanges[0]?.n}</span>}
-        </a>
-        <a href="/bibliotekar/kasnjenja" className="card p-4 text-sm font-medium text-navy-800 transition hover:border-brand-300 dark:text-navy-100">{display("Pregled kašnjenja", script)}</a>
+        {[
+          { href: "/bibliotekar/knjige", label: display("Knjige i inventar", script) },
+          { href: "/bibliotekar/korisnici", label: display("Korisnici", script) },
+          { href: "/bibliotekar/zahtevi", label: display("Zahtevi za izmenu podataka", script), badge: Number(pendingChanges[0]?.n ?? 0) > 0 ? pendingChanges[0]?.n : undefined },
+          { href: "/bibliotekar/kasnjenja", label: display("Pregled kašnjenja", script) },
+        ].map((item) => (
+          <a key={item.href} href={item.href} className="card card-hover group flex items-center justify-between gap-3 p-4 text-sm font-semibold text-navy-800 dark:text-navy-100">
+            <span className="flex min-w-0 items-center gap-2">
+              <span className="min-w-0 truncate">{item.label}</span>
+              {item.badge && <span className="badge badge-warning shrink-0">{item.badge}</span>}
+            </span>
+            <span aria-hidden className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-navy-100 text-xs text-navy-500 transition-all duration-150 ease-out-soft group-hover:translate-x-0.5 group-hover:bg-brand-700 group-hover:text-white dark:bg-navy-800 dark:text-navy-400">→</span>
+          </a>
+        ))}
       </div>
 
       <section className="card p-4 text-sm">

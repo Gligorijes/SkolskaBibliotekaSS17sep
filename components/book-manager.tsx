@@ -122,7 +122,7 @@ export function BookManager({ items, script }: { items: ManagedBook[]; script: S
           const available = book.copies.filter((c) => c.status === "available").length;
           const key = book.form.id;
           return (
-            <li key={key} className="card p-4">
+            <li key={key} className="card card-hover p-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold text-navy-900 dark:text-navy-50">
@@ -180,7 +180,7 @@ export function BookManager({ items, script }: { items: ManagedBook[]; script: S
                           <select
                             value={copy.status}
                             onChange={(e) => changeStatus(copy.id, e.target.value)}
-                            className="min-h-touch rounded-lg border border-navy-200 bg-white px-2 text-xs text-navy-700 outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-100"
+                            className="input min-h-touch rounded-xl px-2 py-1.5 text-xs"
                           >
                             {STATUSES.map((value) => (
                               <option key={value} value={value}>{statusLabel(value, script)}</option>

@@ -112,8 +112,10 @@ export default async function LibrarianHelpPage() {
 
       <section aria-label={display("Koraci", script)} className="grid gap-3 sm:grid-cols-2">
         {steps.map(({ icon: Icon, title, text, href, action }) => (
-          <article key={title} className="card flex flex-col p-5">
-            <Icon size={22} className="text-brand-600" aria-hidden />
+          <article key={title} className="card card-hover flex flex-col p-5">
+            <span className="grid h-11 w-11 place-items-center rounded-2xl bg-gradient-to-br from-brand-50 to-accent-50 text-brand-700 shadow-card ring-1 ring-navy-200/70 dark:from-navy-800 dark:to-navy-900 dark:text-brand-300 dark:ring-navy-700">
+              <Icon size={22} aria-hidden />
+            </span>
             <h2 className="mt-3 font-display text-lg font-bold">{title}</h2>
             <p className="mt-2 flex-1 text-sm leading-relaxed text-navy-600 dark:text-navy-300">{text}</p>
             <Link href={href} className="btn btn-outline mt-4 w-full justify-center">

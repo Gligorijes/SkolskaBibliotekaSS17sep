@@ -7,7 +7,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { BottomNav } from "@/components/bottom-nav";
 import { PwaRegister } from "@/components/pwa-register";
 import { PwaInstall } from "@/components/pwa-install";
-import { PageTransition } from "@/components/page-transition";
+import { AppMain } from "@/components/app-main";
 import { getCurrentUser } from "@/lib/auth";
 import { display, resolveScript } from "@/lib/translit";
 
@@ -52,9 +52,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           {display("Preskoči na sadržaj", script)}
         </a>
         <SiteHeader script={script} theme={theme} comfort={comfort} />
-        <main id="glavni-sadrzaj" tabIndex={-1} className="mx-auto max-w-7xl px-4 py-6 sm:py-8">
-          <PageTransition>{children}</PageTransition>
-        </main>
+        <AppMain>{children}</AppMain>
         <SiteFooter script={script} />
         <BottomNav script={script} role={user?.role} />
         <PwaRegister />

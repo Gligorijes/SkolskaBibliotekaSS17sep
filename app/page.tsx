@@ -130,10 +130,11 @@ export default async function HomePage() {
 
   return (
     <div className="space-y-10">
-      <section className="overflow-hidden rounded-2xl bg-gradient-to-br from-brand-950 via-brand-900 to-brand-800 text-white shadow-card">
+      <section className="reveal relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-950 via-brand-900 to-brand-700 text-white shadow-lift">
+        <div aria-hidden className="pointer-events-none absolute -left-20 top-8 h-56 w-56 rounded-full bg-accent-400/15 blur-3xl" />
+        <div aria-hidden className="pointer-events-none absolute -right-14 bottom-16 h-48 w-48 rounded-full bg-brand-400/20 blur-3xl" />
         <div className="relative grid gap-10 px-6 pb-8 pt-9 sm:px-10 sm:pb-10 sm:pt-11 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-center">
-          <div aria-hidden className="brand-grid pointer-events-none absolute inset-0 opacity-[0.05]" />
-          <div className="relative max-w-2xl">
+          <div className="reveal-1 relative max-w-2xl">
             <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-accent-300">
               {display("Školska biblioteka · Srednja škola „17. septembar“", script)}
             </p>
@@ -147,25 +148,25 @@ export default async function HomePage() {
             </p>
 
             <div className="mt-6 max-w-xl">
-              <SearchBar script={script} />
+              <SearchBar script={script} variant="hero" />
             </div>
 
             <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3">
-              <Link href="/katalog" className="btn btn-primary px-5">
-                {display("Istraži katalog", script)} <ArrowRight size={16} aria-hidden />
+              <Link href="/katalog" className="btn btn-accent px-5 shadow-glow">
+                {display("Istraži katalog", script)} <ArrowRight size={16} aria-hidden className="transition-transform duration-150 group-hover:translate-x-0.5" />
               </Link>
               <Link
                 href={user ? "/moje-pozajmice" : "/prijava"}
-                className="text-sm font-semibold text-navy-200 underline-offset-4 transition hover:text-white hover:underline"
+                className="group text-sm font-semibold text-navy-200 underline-offset-4 transition hover:text-white hover:underline"
               >
                 {user ? display("Moje pozajmice", script) : display("Prijavi se na nalog", script)}
               </Link>
             </div>
           </div>
 
-          <nav aria-label={display("Brzi pristup", script)} className="relative hidden lg:block">
-            <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
-              <p className="px-3 pb-2 pt-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-navy-400">
+          <nav aria-label={display("Brzi pristup", script)} className="reveal-3 relative hidden lg:block">
+            <div className="rounded-2xl border border-white/15 bg-white/[0.07] p-3 shadow-lift backdrop-blur-md">
+              <p className="px-3 pb-2 pt-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-accent-200">
                 {display("Brzi pristup", script)}
               </p>
               {[
@@ -179,13 +180,15 @@ export default async function HomePage() {
                   <Link
                     key={item.href}
                     href={item.href}
-                    className="group flex min-h-touch items-center justify-between gap-3 rounded-lg px-3 py-2 text-sm font-medium text-navy-100 transition-colors hover:bg-white/5 hover:text-white"
+                    className="group flex min-h-touch items-center justify-between gap-3 rounded-xl px-3 py-2 text-sm font-medium text-navy-100 transition-all duration-150 ease-out-soft hover:translate-x-0.5 hover:bg-white/10 hover:text-white"
                   >
                     <span className="flex items-center gap-2.5">
-                      <Icon size={16} className="text-navy-400 transition-colors group-hover:text-accent-300" aria-hidden />
+                      <span className="grid h-7 w-7 place-items-center rounded-lg bg-white/10 text-accent-300 transition group-hover:bg-accent-400/20 group-hover:text-accent-200">
+                        <Icon size={15} aria-hidden />
+                      </span>
                       {item.label}
                     </span>
-                    <ArrowRight size={14} className="text-navy-500 transition-colors group-hover:text-white" aria-hidden />
+                    <ArrowRight size={14} className="text-navy-400 transition-all duration-150 group-hover:translate-x-0.5 group-hover:text-white" aria-hidden />
                   </Link>
                 );
               })}
@@ -193,10 +196,10 @@ export default async function HomePage() {
           </nav>
         </div>
 
-        <dl className="relative grid grid-cols-3 divide-x divide-white/10 border-t border-white/10">
+        <dl className="reveal-2 relative grid grid-cols-3 divide-x divide-white/10 border-t border-white/10 bg-navy-950/10">
           {stats.map((stat) => (
-            <div key={stat.label} className="px-5 py-4 sm:px-8">
-              <dt className="text-[10px] font-semibold uppercase leading-tight tracking-[0.12em] text-navy-400 sm:text-[11px]">
+            <div key={stat.label} className="px-5 py-4 transition hover:bg-white/5 sm:px-8">
+              <dt className="text-[10px] font-semibold uppercase leading-tight tracking-[0.12em] text-navy-300 sm:text-[11px]">
                 {stat.label}
               </dt>
               <dd className="mt-1.5 font-display text-xl font-bold leading-none tabular-nums sm:text-2xl">
@@ -208,10 +211,11 @@ export default async function HomePage() {
       </section>
 
       {nextLoan && (
-        <section aria-labelledby="nastavi" >
-          <div className="card overflow-hidden">
-            <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center">
-              <div className="relative aspect-[2/3] w-16 shrink-0 overflow-hidden rounded-lg shadow-soft ring-1 ring-black/5">
+        <section aria-labelledby="nastavi" className="reveal">
+          <div className="card card-hover relative overflow-hidden bg-gradient-to-br from-cream-50 via-white to-accent-50/60 dark:from-navy-900 dark:via-navy-900 dark:to-brand-950/35">
+            <div aria-hidden className="pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full bg-accent-400/10 blur-2xl" />
+            <div className="relative flex flex-col gap-4 p-4 sm:flex-row sm:items-center">
+              <div className="relative aspect-[2/3] w-16 shrink-0 overflow-hidden rounded-xl shadow-soft ring-1 ring-black/5 transition duration-200 hover:scale-[1.04]">
                 <BookCover book={nextLoan} script={script} size="sm" sizes="64px" />
               </div>
               <div className="min-w-0 flex-1">
@@ -251,7 +255,7 @@ export default async function HomePage() {
       )}
 
       {reading.length > 0 && (
-        <section aria-labelledby="lektira" >
+        <section aria-labelledby="lektira" className="reveal">
           <div className="mb-4">
             <p className="eyebrow">{display("Za tvoj razred", script)}</p>
             <h2 id="lektira" className="section-title mt-1">{t("requiredReading", script)}</h2>
@@ -270,7 +274,7 @@ export default async function HomePage() {
         </section>
       )}
 
-      <section aria-labelledby="nove" >
+      <section aria-labelledby="nove" className="reveal">
         <div className="mb-4 flex items-end justify-between gap-3">
           <div>
             <p className="eyebrow">{display("Sveže u fondu", script)}</p>
@@ -308,7 +312,7 @@ export default async function HomePage() {
       </section>
 
       {popular.length > 0 && (
-        <section aria-labelledby="najcitane" >
+        <section aria-labelledby="najcitane" className="reveal">
           <div className="mb-4 flex items-end justify-between gap-3">
             <div>
               <p className="eyebrow">{display("Najtraženije", script)}</p>
@@ -320,8 +324,8 @@ export default async function HomePage() {
           </div>
           <ol className="card divide-y divide-navy-100 overflow-hidden dark:divide-navy-800">
             {popular.map((book, i) => (
-              <li key={book.id} className="group flex items-center gap-3 px-4 py-3 transition hover:bg-navy-50/60 dark:hover:bg-navy-800/40">
-                <span className="w-6 shrink-0 text-right font-display text-sm font-bold tabular-nums text-navy-400 dark:text-navy-500">
+              <li key={book.id} className="group flex items-center gap-3 px-4 py-3 transition duration-150 hover:bg-brand-50/55 dark:hover:bg-navy-800/45">
+                <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-navy-100 font-display text-xs font-bold tabular-nums text-navy-500 transition group-hover:bg-brand-700 group-hover:text-white dark:bg-navy-800 dark:text-navy-400">
                   {i + 1}
                 </span>
                 <Link
@@ -330,7 +334,7 @@ export default async function HomePage() {
                 >
                   {display(book.title, script)}
                 </Link>
-                <span className="shrink-0 text-xs tabular-nums text-navy-500 dark:text-navy-400">
+                <span className="shrink-0 rounded-full bg-navy-100 px-2 py-0.5 text-xs tabular-nums text-navy-500 dark:bg-navy-800 dark:text-navy-400">
                   {book.times}× {display("pozajmica", script)}
                 </span>
               </li>

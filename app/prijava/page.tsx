@@ -27,9 +27,9 @@ export default async function LoginPage({
 
   return (
     <div className="mx-auto max-w-5xl py-6 sm:py-10">
-      <div className="overflow-hidden rounded-2xl border border-navy-200/70 bg-white shadow-card dark:border-navy-800 dark:bg-navy-900 lg:grid lg:grid-cols-[1fr_1fr]">
-        <aside className="relative overflow-hidden bg-gradient-to-br from-brand-950 via-brand-900 to-brand-800 p-6 text-white sm:p-9">
-          <div aria-hidden className="brand-grid pointer-events-none absolute inset-0 opacity-[0.06]" />
+      <div className="reveal overflow-hidden rounded-3xl border border-navy-200/70 bg-white shadow-lift dark:border-navy-800 dark:bg-navy-900 lg:grid lg:grid-cols-[1fr_1fr]">
+        <aside className="relative overflow-hidden bg-gradient-to-br from-brand-950 via-brand-900 to-brand-700 p-6 text-white sm:p-9">
+          <div aria-hidden className="pointer-events-none absolute -bottom-16 -left-10 h-48 w-48 rounded-full bg-accent-400/15 blur-3xl" />
 
           <div className="relative">
             <div className="flex items-center gap-2.5">

@@ -64,7 +64,7 @@ export default async function ProfilePage() {
       </div>
 
       <section className="card p-5">
-        <dl className="grid gap-4 sm:grid-cols-2">
+        <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {[
             [display("Ime i prezime", script), `${user.firstName} ${user.lastName}`],
             [display("Email", script), user.email],
@@ -73,9 +73,9 @@ export default async function ProfilePage() {
             [display("Članski broj", script), user.memberNumber],
             [display("Uloga", script), uloga],
           ].map(([label, value]) => (
-            <div key={label}>
-              <dt className="text-xs text-navy-500 dark:text-navy-400">{label}</dt>
-              <dd className="font-medium">{value}</dd>
+            <div key={label} className="surface rounded-xl p-3">
+              <dt className="text-xs font-semibold text-navy-500 dark:text-navy-400">{label}</dt>
+              <dd className="mt-0.5 truncate font-semibold" title={value}>{value}</dd>
             </div>
           ))}
         </dl>
@@ -101,8 +101,6 @@ export default async function ProfilePage() {
         </div>
 
         <div className="relative isolate overflow-hidden bg-gradient-to-br from-brand-950 via-brand-900 to-brand-800 p-5 text-white sm:p-7">
-          <div aria-hidden className="brand-grid pointer-events-none absolute inset-0 opacity-[0.05]" />
-
           <div className="relative flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">

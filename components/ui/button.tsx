@@ -1,24 +1,26 @@
 import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
+import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex min-h-touch items-center justify-center gap-2 rounded-lg text-sm font-semibold transition-[background-color,border-color,color,box-shadow] duration-150 ease-out active:scale-[0.99] disabled:pointer-events-none disabled:opacity-50",
+  "inline-flex min-h-touch select-none items-center justify-center gap-2 rounded-xl text-sm font-semibold transition-all duration-150 ease-out hover:-translate-y-px active:translate-y-0 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 disabled:hover:translate-y-0",
   {
     variants: {
       variant: {
         default: "btn-primary",
-        gold: "bg-gold-300 text-navy-950 hover:bg-gold-400",
-        accent: "bg-accent-400 text-brand-950 hover:bg-accent-300",
+        gold: "bg-gold-300 text-navy-950 shadow-card hover:bg-gold-400",
+        accent: "btn-accent",
         outline:
-          "border border-navy-200 bg-white text-navy-800 hover:border-brand-300 hover:bg-brand-50 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-100 dark:hover:bg-navy-800",
+          "border border-navy-200 bg-cream-50 text-navy-800 hover:border-brand-300 hover:bg-brand-50 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-100 dark:hover:bg-navy-800",
         ghost:
           "text-navy-700 hover:bg-navy-100 dark:text-navy-200 dark:hover:bg-navy-800",
-        danger: "bg-red-600 text-white hover:bg-red-700",
+        danger: "bg-red-600 text-white shadow-card hover:bg-red-700",
       },
       size: {
         default: "px-4 py-2",
         sm: "px-3 py-1.5 min-h-touch",
+        lg: "px-6 py-3 text-base",
         icon: "w-11 h-11",
       },
     },
@@ -28,11 +30,23 @@ const buttonVariants = cva(
 
 export interface ButtonProps
   extends React.ButtonHTMLAttributes<HTMLButtonElement>,
-    VariantProps<typeof buttonVariants> {}
+    VariantProps<typeof buttonVariants> {
+  loading?: boolean;
+  loadingText?: string;
+}
 
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, ...props }, ref) => (
-    <button ref={ref} className={cn(buttonVariants({ variant, size }), className)} {...props} />
+  ({ className, variant, size, loading = false, loadingText, disabled, children, ...props }, ref) => (
+    <button
+      ref={ref}
+      className={cn(buttonVariants({ variant, size }), className)}
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
+      {...props}
+    >
+      {loading && <Loader2 size={16} className="animate-spin" aria-hidden />}
+      {loading ? (loadingText ?? children) : children}
+    </button>
   ),
 );
 Button.displayName = "Button";

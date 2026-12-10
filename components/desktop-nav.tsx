@@ -40,11 +40,11 @@ export function DesktopNav({ script, role }: { script: Script; role?: Role }) {
             href={item.href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "relative inline-flex min-h-touch shrink-0 items-center whitespace-nowrap rounded-lg px-2.5 py-2 text-sm font-medium text-navy-600 transition duration-200 ease-out hover:bg-navy-50 hover:text-navy-900 xl:px-3 dark:text-navy-300 dark:hover:bg-navy-800 dark:hover:text-white",
+              "relative inline-flex min-h-touch shrink-0 items-center whitespace-nowrap rounded-xl px-2.5 py-2 text-sm font-medium text-navy-600 transition-all duration-150 ease-out-soft hover:-translate-y-px hover:bg-navy-50 hover:text-navy-900 xl:px-3 dark:text-navy-300 dark:hover:bg-navy-800/80 dark:hover:text-white",
               // Na tabletama (md) samo javne stavke; panel je dostupan preko dugmadi u zaglavlju.
               item.staffOnly && "hidden lg:inline-flex",
               active &&
-                "bg-brand-50 font-semibold text-brand-700 hover:bg-brand-50 hover:text-brand-700 dark:bg-brand-500/15 dark:text-brand-300 dark:hover:bg-brand-500/15 dark:hover:text-brand-200",
+                "bg-brand-50/90 font-semibold text-brand-700 shadow-[inset_0_-2px_0_0_theme(colors.accent.400)] hover:bg-brand-50 hover:text-brand-700 dark:bg-brand-500/15 dark:text-brand-300 dark:hover:bg-brand-500/15 dark:hover:text-brand-200",
             )}
           >
             {t(item.key, script)}

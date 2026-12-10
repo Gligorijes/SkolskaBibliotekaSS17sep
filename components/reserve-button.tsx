@@ -32,8 +32,14 @@ export function ReserveButton({ bookId, script, disabled }: { bookId: string; sc
 
   return (
     <div>
-      <Button onClick={reserve} disabled={disabled || state === "loading" || state === "done"} className="w-full sm:w-auto">
-        {state === "loading" ? display("Molimo sačekajte...", script) : state === "done" ? "✓" : display("Rezerviši", script)}
+      <Button
+        onClick={reserve}
+        disabled={disabled || state === "loading" || state === "done"}
+        loading={state === "loading"}
+        loadingText={display("Molimo sačekajte...", script)}
+        className="w-full sm:w-auto"
+      >
+        {state === "done" ? "✓ " + display("Rezervisano", script) : display("Rezerviši", script)}
       </Button>
       {message && (
         <p role="status" className={`mt-2 text-sm ${state === "error" ? "text-red-600" : "text-emerald-600"}`}>

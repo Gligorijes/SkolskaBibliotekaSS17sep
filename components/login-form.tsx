@@ -71,8 +71,8 @@ export function LoginForm({ script, next }: { script: Script; next?: string }) {
         {fieldErrors.password && <p id="password-error" role="alert" className="mt-1 text-xs text-red-700 dark:text-red-300">{display(fieldErrors.password, script)}</p>}
       </div>
       {error && <p role="alert" className="status-error">{error}</p>}
-      <Button type="submit" className="w-full" disabled={loading}>
-        {loading ? display("Prijavljujem...", script) : display("Prijavi se", script)}
+      <Button type="submit" className="w-full py-3" loading={loading} loadingText={display("Prijavljujem...", script)}>
+        {display("Prijavi se", script)}
       </Button>
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
         <Link href="/zaboravljena-lozinka" className="link-brand">

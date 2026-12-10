@@ -59,7 +59,7 @@ export default async function AboutPage() {
         </p>
       </header>
 
-      <section className="card p-5">
+      <section className="card card-hover p-5">
         <h2 className="font-display text-xl font-bold">{display("Kontakt", script)}</h2>
         <address className="mt-3 not-italic text-sm leading-relaxed">
           {display("Srednja škola „17. septembar“", script)}<br />
@@ -89,11 +89,11 @@ export default async function AboutPage() {
 
       <section className="card p-5">
         <h2 className="font-display text-xl font-bold">{display("Radno vreme", script)}</h2>
-        <ul className="mt-3 divide-y text-sm">
+        <ul className="mt-3 divide-y divide-navy-100 text-sm dark:divide-navy-800">
           {list.map(([day, time]) => {
             const label = dayLabels.find(([key]) => key === day)?.[1] ?? day;
             return (
-              <li key={day} className="flex justify-between gap-4 py-2">
+              <li key={day} className="flex justify-between gap-4 py-2.5 transition hover:bg-navy-50/60 dark:hover:bg-navy-800/40">
                 <span>{display(label, script)}</span>
                 <span className="font-medium">{display(String(time).replace("-", "–"), script)}</span>
               </li>
@@ -104,12 +104,19 @@ export default async function AboutPage() {
 
       <section className="card p-5">
         <h2 className="font-display text-xl font-bold">{display("Pravila korišćenja", script)}</h2>
-        <ul className="mt-3 list-inside list-disc space-y-2 text-sm text-navy-600 dark:text-navy-300">
-          <li>{display("Učenici mogu istovremeno da pozajme najviše 3 knjige na 14 dana, nastavnici 10 knjiga na 30 dana.", script)}</li>
-          <li>{display("Rok se može produžiti jednom, uz odobrenje bibliotekara.", script)}</li>
-          <li>{display("Knjiga se vraća u istom stanju u kojem je izdata.", script)}</li>
-          <li>{display("Nova pozajmica nije moguća dok postoji knjiga u kašnjenju.", script)}</li>
-          <li>{display("Obavezna lektira se može rezervisati; o dostupnosti dobijate obaveštenje na email.", script)}</li>
+        <ul className="mt-3 space-y-2.5 text-sm leading-relaxed text-navy-600 dark:text-navy-300">
+          {[
+            "Učenici mogu istovremeno da pozajme najviše 3 knjige na 14 dana, nastavnici 10 knjiga na 30 dana.",
+            "Rok se može produžiti jednom, uz odobrenje bibliotekara.",
+            "Knjiga se vraća u istom stanju u kojem je izdata.",
+            "Nova pozajmica nije moguća dok postoji knjiga u kašnjenju.",
+            "Obavezna lektira se može rezervisati; o dostupnosti dobijate obaveštenje na email.",
+          ].map((rule) => (
+            <li key={rule} className="flex gap-2.5">
+              <span aria-hidden className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-accent-500" />
+              <span>{display(rule, script)}</span>
+            </li>
+          ))}
         </ul>
       </section>
 

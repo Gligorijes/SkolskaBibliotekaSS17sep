@@ -33,7 +33,10 @@ function cspFor(n: string, isDev: boolean, isHttps: boolean): string {
   return [
     "default-src 'self'",
     `script-src 'self' 'nonce-${n}'${isDev ? " 'unsafe-eval'" : ""}`,
-    `style-src 'self' 'nonce-${n}'`,
+    // U dev režimu Next.js (styleTagTransform, fontovi, devtools) ubacuje inline stilove
+    // bez noncea, a CSP ignorise 'unsafe-inline' ako je uz njega i nonce – zato u dev
+    // režimu nonce uopšte ne šaljemo za stilove. Produkcija ostaje stroga (samo nonce).
+    isDev ? "style-src 'self' 'unsafe-inline'" : `style-src 'self' 'nonce-${n}'`,
     "img-src 'self' data: blob: https://tehnika.edu.rs https://covers.openlibrary.org https://books.google.com https://books.googleusercontent.com",
     "font-src 'self' data:",
     "connect-src 'self'",
@@ -120,5 +123,6 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|icons/|sw\\.js).*)"],
+  // _next/hmr je dev WebSocket za hot-reload – proxy ga ne treba dirati (101 upgrade).
+  matcher: ["/((?!_next/static|_next/hmr|_next/image|favicon.ico|manifest.webmanifest|icons/|sw\\.js).*)"],
 };

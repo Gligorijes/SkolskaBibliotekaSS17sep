@@ -194,11 +194,11 @@ export function BookForm({
 
   return (
     <form onSubmit={save} className="card space-y-4 p-5">
-      <h2 className="text-lg font-bold">
+      <h2 className="section-title">
         {display(editing ? "Izmena knjige" : "Nova knjiga", script)}
       </h2>
       {!editing && (
-        <div className="rounded-xl border bg-slate-50 p-3 dark:bg-slate-800">
+        <div className="surface rounded-xl p-3">
           <Label htmlFor={fid("isbn-lookup")}>{display("Brzo popunjavanje po ISBN-u", script)}</Label>
           <div className="flex gap-2">
             <Input id={fid("isbn-lookup")} value={isbn} maxLength={32} onChange={(e) => setIsbn(e.target.value)} placeholder="978-..." />
@@ -239,8 +239,8 @@ export function BookForm({
         </div>
       </div>
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" disabled={busy}>
-          {busy ? display("Snimam...", script) : display(editing ? "Sačuvaj izmene" : "Dodaj knjigu", script)}
+        <Button type="submit" loading={busy} loadingText={display("Snimam...", script)}>
+          {display(editing ? "Sačuvaj izmene" : "Dodaj knjigu", script)}
         </Button>
         {onCancel && (
           <Button type="button" variant="outline" onClick={onCancel} disabled={busy}>

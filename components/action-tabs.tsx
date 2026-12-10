@@ -22,8 +22,8 @@ export function ActionTabs({ script }: { script: Script }) {
   }
 
   return (
-    <div>
-      <div className="mb-3 flex gap-2" role="tablist" aria-label={display("Brze akcije", script)}>
+    <div id="brze-akcije" className="scroll-mt-36">
+      <div className="mb-3 inline-flex gap-1 rounded-2xl border border-navy-200/80 bg-navy-100/70 p-1 shadow-card dark:border-navy-800 dark:bg-navy-900/70" role="tablist" aria-label={display("Brze akcije", script)}>
         {(["issue", "return"] as const).map((t) => (
           <button
             key={t}
@@ -35,10 +35,10 @@ export function ActionTabs({ script }: { script: Script }) {
             onKeyDown={(e) => onKeyDown(e, t)}
             onClick={() => setTab(t)}
             className={cn(
-              "min-h-touch rounded-lg px-5 text-sm font-semibold transition-colors",
+              "min-h-touch rounded-xl px-5 text-sm font-semibold transition-all duration-150 ease-out-soft",
               tab === t
-                ? "bg-brand-700 text-white shadow-sm dark:bg-brand-400 dark:text-navy-950"
-                : "border border-navy-200 bg-white text-navy-700 hover:bg-navy-50 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-200 dark:hover:bg-navy-800",
+                ? "bg-brand-700 text-white shadow-brand-glow dark:bg-brand-400 dark:text-navy-950"
+                : "text-navy-600 hover:bg-white hover:text-navy-900 hover:shadow-card dark:text-navy-300 dark:hover:bg-navy-800 dark:hover:text-white",
             )}
           >
             {display(t === "issue" ? "Izdaj" : "Vrati", script)}

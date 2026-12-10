@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { display, type Script } from "@/lib/translit";
+import { AppContainer } from "./app-container";
 
 const SCHOOL_SITE = "https://tehnika.edu.rs/";
 
 export function SiteFooter({ script }: { script: Script }) {
   return (
     <footer className="relative mt-16 overflow-hidden border-t-4 border-brand-600 bg-brand-950 text-navy-200">
-      <div aria-hidden className="brand-grid pointer-events-none absolute inset-0 opacity-[0.05]" />
-      <div className="relative mx-auto grid max-w-7xl grid-cols-2 gap-8 px-4 py-12 sm:grid-cols-2 lg:grid-cols-4">
+      <AppContainer className="relative grid grid-cols-2 gap-8 px-4 py-12 sm:grid-cols-2 lg:grid-cols-4">
         <div className="col-span-2 sm:col-span-1">
           <div className="flex items-center gap-2.5">
             <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white/95 ring-1 ring-white/10">
@@ -104,7 +104,7 @@ export function SiteFooter({ script }: { script: Script }) {
             © {new Date().getFullYear()} {display("Sva prava zadržana", script)}.
           </p>
         </div>
-      </div>
+      </AppContainer>
     </footer>
   );
 }

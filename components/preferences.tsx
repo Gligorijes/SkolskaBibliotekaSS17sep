@@ -23,7 +23,7 @@ export function Preferences({
   }
 
   const iconButton =
-    "grid h-11 w-11 place-items-center rounded-lg border border-transparent text-navy-600 transition-colors hover:border-navy-200 hover:bg-navy-50 dark:text-navy-300 dark:hover:bg-navy-800";
+    "grid h-11 w-11 place-items-center rounded-xl border border-transparent text-navy-600 transition-all duration-150 ease-out-soft hover:-translate-y-px hover:border-navy-200 hover:bg-navy-50 hover:shadow-card dark:text-navy-300 dark:hover:bg-navy-800";
 
   // Axe traži da vidljivi tekst dugmeta bude deo pristupačnog imena.
   // Tekst dugmeta je namerno suprotan aktivnom pismu, pa se ne sme translitlovati.
@@ -39,7 +39,7 @@ export function Preferences({
         type="button"
         onClick={() => setCookie("sb_script", script === "latin" ? "cyrillic" : "latin")}
         className={cn(
-          "min-h-touch rounded-lg border border-transparent px-2.5 text-xs font-semibold text-navy-600 transition-colors hover:border-navy-200 hover:bg-navy-50 dark:text-navy-300 dark:hover:bg-navy-800",
+          "min-h-touch rounded-xl border border-transparent px-2.5 text-xs font-semibold text-navy-600 transition-all duration-150 ease-out-soft hover:-translate-y-px hover:border-navy-200 hover:bg-navy-50 hover:shadow-card dark:text-navy-300 dark:hover:bg-navy-800",
         )}
         aria-label={`${scriptVisible} – ${scriptAction}`}
         aria-pressed={script === "cyrillic"}
@@ -51,7 +51,7 @@ export function Preferences({
         onClick={() => setCookie("sb_comfort", comfort ? "0" : "1")}
         className={cn(
           iconButton,
-          comfort && "border-brand-200 bg-brand-50 text-brand-700 dark:border-brand-500/30 dark:bg-brand-500/15 dark:text-brand-300",
+          comfort && "border-brand-300/80 bg-brand-50 text-brand-700 shadow-card dark:border-brand-500/30 dark:bg-brand-500/15 dark:text-brand-300",
         )}
         aria-label={`A+ – ${display(comfort ? "Isključi lako korišćenje" : "Uključi lako korišćenje", script)}`}
         aria-pressed={comfort}

@@ -214,13 +214,43 @@ jobs:
       - name: E2E testovi (produkcioni server)
         # Samo za E2E: seedovani bibliotekar/admin nemaju 2FA. Ne postavlja se
         # u normalnom pokretanju produkcije.
+        # Ručno pokrećemo server sa dummy SMTP env vars jer Playwright webServer
+        # ne nasleđuje GitHub Actions env promenljive.
         env:
           ALLOW_STAFF_WITHOUT_2FA: "1"
           SMTP_HOST: "localhost"
           SMTP_PORT: "25"
           SMTP_USER: "test"
           SMTP_PASS: "test"
-        run: npm run test:e2e
+          E2E_BASE_URL: "http://localhost:3000"
+        run: |
+          # Pokreni server u pozadini
+          npm start > server.log 2>&1 &
+          SERVER_PID=$!
+          echo "Server PID: $SERVER_PID"
+          
+          # Sačekaj da server bude spreman
+          for i in {1..60}; do
+            if curl -s http://localhost:3000/api/health > /dev/null; then
+              echo "Server je spreman"
+              break
+            fi
+            sleep 2
+          done
+          
+          # Proveri da li server radi
+          if ! curl -s http://localhost:3000/api/health > /dev/null; then
+            echo "Server se nije pokrenuo u roku od 120s"
+            cat server.log
+            kill $SERVER_PID
+            exit 1
+          fi
+          
+          # Pokreni E2E testove
+          npm run test:e2e
+          
+          # Zaustavi server
+          kill $SERVER_PID
 
       - name: Sačuvaj Playwright izveštaj
         if: always()

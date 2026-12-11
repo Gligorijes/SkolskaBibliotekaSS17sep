@@ -53,15 +53,18 @@ export function isCommonPassword(pw: string): boolean {
 }
 
 /** Unapred izračunat heš za izjednačavanje vremena (nepostojeći nalog).
- * Eager inicijalizacija – pokreće se pri učitavanju modula, ne pri prvoj proveri. */
+ * Eager inicijalizacija se pokreće iz instrumentation hook-a pri startu servera
+ * (vidi instrumentation.node.ts) — NE pri učitavanju modula, jer argon2 tada radi
+ * u svakom importu (build, testovi) i može dati neuhvaćenu grešku. */
 let dummyHashPromise: Promise<string> | null = null;
-function initDummyHash(): Promise<string> {
-  return hashPassword(randomToken(16));
-}
-// Pokreni odmah pri učitavanju modula (eager)
-dummyHashPromise = initDummyHash();
 
-export const dummyHash = () => dummyHashPromise!;
+/** Pokreće eager izračun dummy hash-a; poziva se iz instrumentation pri startu servera. */
+export function primeDummyHash(): void {
+  if (!dummyHashPromise) dummyHashPromise = hashPassword(randomToken(16));
+}
+
+// Lazy fallback ako instrumentation nije pozvana (npr. testovi): kešira se na prvoj upotrebi.
+export const dummyHash = () => (dummyHashPromise ??= hashPassword(randomToken(16)));
 
 export async function hashPassword(password: string): Promise<string> {
   return withArgon2Semaphore(() => argon2.hash(password, ARGON2_OPTIONS));

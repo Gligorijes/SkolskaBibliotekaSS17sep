@@ -9,16 +9,24 @@ export async function apiFetch(
   input: RequestInfo | URL,
   init?: RequestInit,
 ): Promise<Response> {
+  const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+  // Za FormData (upload fajlova) NE postavljamo Content-Type — browser postavlja
+  // multipart granicu; za JSON telo podrazumevano je application/json.
+  const isFormData = typeof FormData !== "undefined" && init?.body instanceof FormData;
+  const headers = isFormData
+    ? { ...(init?.headers ?? {}) }
+    : { "Content-Type": "application/json", ...(init?.headers ?? {}) };
   const response = await fetch(input, {
     ...init,
     credentials: "include", // važno za kolačiće
-    headers: {
-      "Content-Type": "application/json",
-      ...(init?.headers ?? {}),
-    },
+    headers,
   });
 
-  if (response.status === 401) {
+  // Auth endpoint-i (login/refresh/...) sami vraćaju 401 — bez refresh-a i
+  // preusmeravanja, da bi forma prikazala svoju poruku o grešci.
+  const isAuthEndpoint = url.startsWith("/api/auth/");
+
+  if (response.status === 401 && !isAuthEndpoint) {
     // Pokušaj refresh tokena (samo jednom, sa grace period-om)
     if (!isRefreshing) {
       isRefreshing = true;
@@ -30,17 +38,10 @@ export async function apiFetch(
 
     if (refreshResult?.ok) {
       // Ponovi originalni zahtev sa novim tokenom
-      return fetch(input, {
-        ...init,
-        credentials: "include",
-        headers: {
-          "Content-Type": "application/json",
-          ...(init?.headers ?? {}),
-        },
-      });
+      return fetch(input, { ...init, credentials: "include", headers });
     }
-    // Refresh nije uspeo - preusmeri na prijavu
-    if (typeof window !== "undefined") {
+    // Refresh nije uspeo - preusmeri na prijavu (osim ako smo već na njoj)
+    if (typeof window !== "undefined" && !window.location.pathname.startsWith("/prijava")) {
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       window.location.href = `/prijava?next=${encodeURIComponent(window.location.pathname)}`;
     }

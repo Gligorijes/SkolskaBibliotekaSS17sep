@@ -10,6 +10,7 @@ import { searchKey } from "@/lib/translit";
 import { hashIp } from "@/lib/crypto";
 import { clientIp } from "@/lib/client-ip";
 import { safeExternalUrl, stripHtml } from "@/lib/sanitize";
+import { persistCover } from "@/lib/cover-cache";
 import { auditJson } from "@/lib/audit";
 
 export const runtime = "nodejs";
@@ -45,6 +46,13 @@ export async function PATCH(req: Request, { params }: Ctx) {
     if (!parsed.success) return Response.json({ error: "Neispravni podaci." }, { status: 400 });
     const d = parsed.data;
 
+    // Ako se šalje nova spoljna korica, skini je lokalno (isti bookId); neuspeh
+    // briše koricu (null) umesto da ostavi eksterni URL u bazi.
+    const coverUrl =
+      d.coverUrl === undefined
+        ? existing.coverUrl
+        : await persistCover(id, safeExternalUrl(d.coverUrl));
+
     const [updated] = await db
       .update(books)
       .set({
@@ -61,7 +69,7 @@ export async function PATCH(req: Request, { params }: Ctx) {
         description: d.description === undefined
           ? existing.description
           : d.description ? stripHtml(d.description) : null,
-        coverUrl: d.coverUrl === undefined ? existing.coverUrl : safeExternalUrl(d.coverUrl),
+        coverUrl,
         tags: d.tags ? JSON.stringify(d.tags) : existing.tags,
         searchText: searchKey(`${d.title ?? existing.title} ${d.authors?.join(" ") ?? existing.authors}`),
         updatedAt: new Date(),

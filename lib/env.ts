@@ -37,6 +37,9 @@ const schema = z.object({
   SMTP_USER: z.string().default(""),
   SMTP_PASS: z.string().default(""),
   SMTP_FROM: z.string().default("Srednja škola 17. septembar <skolalajkovac@gmail.com>"),
+  // Mejl se šalje samo ako je EMAIL_ENABLED=1 (SMTP podešen). Lokalni režim
+  // bez SMTP-a (npr. školski računar bez eksterne pošte) onda ne zahteva SMTP_*.
+  EMAIL_ENABLED: bool,
 
   APP_URL: z.preprocess(
     (v) => (typeof v === "string" && v.trim() ? v : undefined),
@@ -104,11 +107,13 @@ const schema = z.object({
         message: "ALLOW_STAFF_WITHOUT_2FA=false je obavezan u produkciji (HTTPS + 2FA za osoblje).",
       });
     }
-    if (!env.SMTP_HOST || !env.SMTP_USER || !env.SMTP_PASS) {
+    // SMTP je obavezan u produkciji samo kada je mejl uključen (EMAIL_ENABLED=1).
+    // Lokalni režim bez eksterne pošte radi i bez SMTP_* (mejlovi ostaju u email_queue).
+    if (env.EMAIL_ENABLED && (!env.SMTP_HOST || !env.SMTP_USER || !env.SMTP_PASS)) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["SMTP_HOST"],
-        message: "SMTP podesavanja (HOST, USER, PASS) su obavezna u produkciji za rad mejlova.",
+        message: "EMAIL_ENABLED=1 zahteva SMTP podesavanja (HOST, USER, PASS) u produkciji.",
       });
     }
   }

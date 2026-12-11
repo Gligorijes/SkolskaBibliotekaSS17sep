@@ -1,5 +1,6 @@
 "use client";
 
+import { apiFetch } from "@/lib/api-client";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -32,7 +33,7 @@ export function LoginForm({ script, next }: { script: Script; next?: string }) {
     setFieldErrors({});
     setLoading(true);
     try {
-      const res = await fetch("/api/auth/login", {
+      const res = await apiFetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(parsed.data),
@@ -58,7 +59,7 @@ export function LoginForm({ script, next }: { script: Script; next?: string }) {
     <form onSubmit={submit} className="space-y-5" aria-busy={loading}>
       <div>
         <Label htmlFor="email">{display("Email", script)}</Label>
-        <Input id="email" type="email" autoComplete="email" required value={email}
+        <Input id="email" type="email" autoComplete="username" required value={email}
           aria-invalid={!!fieldErrors.email} aria-describedby={fieldErrors.email ? "email-error" : undefined}
           onChange={(e) => setEmail(e.target.value)} />
         {fieldErrors.email && <p id="email-error" role="alert" className="mt-1 text-xs text-red-700 dark:text-red-300">{display(fieldErrors.email, script)}</p>}

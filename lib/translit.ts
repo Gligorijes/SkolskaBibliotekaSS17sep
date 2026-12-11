@@ -27,12 +27,16 @@ const latinToCyrillicMap: Array<[string, string]> = [
   ["O", "О"], ["P", "П"], ["R", "Р"], ["S", "С"], ["T", "Т"],
   ["U", "У"], ["F", "Ф"], ["H", "Х"], ["C", "Ц"], ["Č", "Ч"],
   ["Ć", "Ћ"], ["Š", "Ш"],
+  // Strana slova koja srpska latinica nema — standardna transkripcija:
+  // Q→К, W→В, X→Кс, Y→Ј (tako "Wolf"→"Волф", "Xavier"→"Ксавиер").
+  ["Q", "К"], ["W", "В"], ["X", "Кс"], ["Y", "Ј"],
   ["a", "а"], ["b", "б"], ["v", "в"], ["g", "г"], ["d", "д"],
   ["đ", "ђ"], ["e", "е"], ["ž", "ж"], ["z", "з"], ["i", "и"],
   ["j", "ј"], ["k", "к"], ["l", "л"], ["m", "м"], ["n", "н"],
   ["o", "о"], ["p", "п"], ["r", "р"], ["s", "с"], ["t", "т"],
   ["u", "у"], ["f", "ф"], ["h", "х"], ["c", "ц"], ["č", "ч"],
   ["ć", "ћ"], ["š", "ш"],
+  ["q", "к"], ["w", "в"], ["x", "кс"], ["y", "ј"],
 ];
 
 const cyrillicToLatinMap: Array<[string, string]> = [
@@ -105,5 +109,11 @@ export function searchKey(text: string): string {
     .replace(/ž/g, "z")
     .replace(/č/g, "c")
     .replace(/ć/g, "c")
-    .replace(/š/g, "s");
+    .replace(/š/g, "s")
+    // I strana slova (q/w/x/y) svode se na istu transkripciju kao ćirilica,
+    // pa "Xavier", "Ксавиер" i "Ksavier" daju isti ključ.
+    .replace(/q/g, "k")
+    .replace(/w/g, "v")
+    .replace(/x/g, "ks")
+    .replace(/y/g, "j");
 }

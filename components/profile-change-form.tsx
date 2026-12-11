@@ -1,5 +1,6 @@
 "use client";
 
+import { apiFetch } from "@/lib/api-client";
 import { useState } from "react";
 import { Check, Clock3, ShieldCheck, X } from "lucide-react";
 import { Button } from "./ui/button";
@@ -65,7 +66,7 @@ export function ProfileChangeForm({
     setError("");
     setLoading(true);
     try {
-      const res = await fetch("/api/profile/change-request", {
+      const res = await apiFetch("/api/profile/change-request", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

@@ -50,7 +50,11 @@ export function StaffNav({
                     <Icon size={18} strokeWidth={active ? 2.2 : 1.9} aria-hidden className="shrink-0" />
                     <span className="min-w-0 truncate">{display(item.label, script)}</span>
                     {item.badge && (
-                      <StaffBadge value={count} tone={WARNING_BADGES.includes(item.badge) ? "warning" : "info"} />
+                      <StaffBadge
+                        value={count}
+                        tone={WARNING_BADGES.includes(item.badge) ? "warning" : "info"}
+                        label={display(item.label, script)}
+                      />
                     )}
                   </Link>
                 </li>

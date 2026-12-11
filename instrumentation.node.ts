@@ -22,4 +22,9 @@ export async function registerNode() {
   // Puna Zod validacija okruženja pri startu servera (ne tek na prvom zahtevu).
   const { getEnv } = await import("./lib/env");
   getEnv();
+
+  // Eager dummy argon2 hash za izjednačavanje vremena prijave — ovde, a ne pri
+  // učitavanju modula, da argon2 ne radi u svakom importu (build/testovi).
+  const { primeDummyHash } = await import("./lib/password");
+  primeDummyHash();
 }

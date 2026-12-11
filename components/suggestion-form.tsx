@@ -1,5 +1,6 @@
 "use client";
 
+import { apiFetch } from "@/lib/api-client";
 import { useState } from "react";
 import { Button } from "./ui/button";
 import { Input, Label } from "./ui/input";
@@ -16,7 +17,7 @@ export function SuggestionForm({ script }: { script: Script }) {
     setLoading(true);
     setError(false);
     try {
-      const res = await fetch("/api/suggestions", {
+      const res = await apiFetch("/api/suggestions", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(form),

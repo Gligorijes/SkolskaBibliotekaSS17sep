@@ -1,5 +1,6 @@
 "use client";
 
+import { apiFetch } from "@/lib/api-client";
 import { useCallback, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
@@ -58,7 +59,7 @@ export function UsersPanel({ script, canManageStaff }: { script: Script; canMana
 
   const loadHistory = useCallback(async () => {
     try {
-      const res = await fetch("/api/admin/users/import");
+      const res = await apiFetch("/api/admin/users/import");
       if (res.ok) setHistory(((await res.json()) as { batches: Batch[] }).batches);
     } catch { /* istorija je neobavezna */ }
   }, []);
@@ -80,7 +81,7 @@ export function UsersPanel({ script, canManageStaff }: { script: Script; canMana
     if (!form) return;
     setLoading(true); setError(""); setPreview(null); setResult("");
     try {
-      const res = await fetch("/api/admin/users/import", { method: "POST", body: form });
+      const res = await apiFetch("/api/admin/users/import", { method: "POST", body: form });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Greška.");
       setAnalysis(data as Analysis);
@@ -95,7 +96,7 @@ export function UsersPanel({ script, canManageStaff }: { script: Script; canMana
     if (!form) return;
     setLoading(true); setError(""); setResult("");
     try {
-      const res = await fetch("/api/admin/users/import", { method: "POST", body: form });
+      const res = await apiFetch("/api/admin/users/import", { method: "POST", body: form });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Greška.");
       setPreview(data as Preview);
@@ -109,7 +110,7 @@ export function UsersPanel({ script, canManageStaff }: { script: Script; canMana
     if (!form) return;
     setError("");
     void request(
-      () => fetch("/api/admin/users/import", { method: "POST", body: form }),
+      () => apiFetch("/api/admin/users/import", { method: "POST", body: form }),
       (data) => {
         setResult(display(`Kreirano naloga: ${data.created}, preskočeno: ${data.skipped}. Pozivnice su poslate e-mailom.`, script));
         setPreview(null); setFile(null); setAnalysis(null); setMapping({});
@@ -123,7 +124,7 @@ export function UsersPanel({ script, canManageStaff }: { script: Script; canMana
   function undo(id: string) {
     setError("");
     void request(
-      () => fetch(`/api/admin/users/import/${id}/undo`, { method: "POST" }),
+      () => apiFetch(`/api/admin/users/import/${id}/undo`, { method: "POST" }),
       () => { setResult(display("Uvoz je poništen.", script)); void loadHistory(); },
     );
   }
@@ -132,7 +133,7 @@ export function UsersPanel({ script, canManageStaff }: { script: Script; canMana
     setError("");
     setCreatedCreds(null);
     void request(
-      () => fetch("/api/admin/users", {
+      () => apiFetch("/api/admin/users", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -159,7 +160,7 @@ export function UsersPanel({ script, canManageStaff }: { script: Script; canMana
     if (!resetUserId.trim() || !resetPassword.trim()) { setError(display("Unesi ID korisnika i novu lozinku.", script)); return; }
     setError("");
     void request(
-      () => fetch("/api/admin/users", {
+      () => apiFetch("/api/admin/users", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "reset_password", userId: resetUserId.trim(), password: resetPassword }),

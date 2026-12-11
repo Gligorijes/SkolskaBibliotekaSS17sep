@@ -1,5 +1,6 @@
 "use client";
 
+import { apiFetch } from "@/lib/api-client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "./ui/button";
@@ -14,7 +15,7 @@ export function ReserveButton({ bookId, script, disabled }: { bookId: string; sc
   async function reserve() {
     setState("loading");
     try {
-      const res = await fetch("/api/reservations", {
+      const res = await apiFetch("/api/reservations", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ bookId }),

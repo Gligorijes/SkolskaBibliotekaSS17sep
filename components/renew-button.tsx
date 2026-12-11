@@ -1,5 +1,6 @@
 "use client";
 
+import { apiFetch } from "@/lib/api-client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "./ui/button";
@@ -16,7 +17,7 @@ export function RenewButton({ loanId, script }: { loanId: string; script: Script
     setLoading(true);
     setError(false);
     try {
-      const res = await fetch(`/api/loans/${loanId}/renew`, { method: "POST" });
+      const res = await apiFetch(`/api/loans/${loanId}/renew`, { method: "POST" });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Greška.");
       setMessage(`${display("Novi rok", script)}: ${formatDate(data.dueAt)}`);

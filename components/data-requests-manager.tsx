@@ -1,5 +1,6 @@
 "use client";
 
+import { apiFetch } from "@/lib/api-client";
 import { useCallback, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { display, type Script } from "@/lib/translit";
@@ -36,7 +37,7 @@ export function DataRequestsManager({ script }: { script: Script }) {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/admin/data-requests");
+      const res = await apiFetch("/api/admin/data-requests");
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Greška.");
       setItems(data.items ?? []);
@@ -51,7 +52,7 @@ export function DataRequestsManager({ script }: { script: Script }) {
 
   async function update(id: string, status: string) {
     setError("");
-    const res = await fetch("/api/admin/data-requests", {
+    const res = await apiFetch("/api/admin/data-requests", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id, status }),

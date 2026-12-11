@@ -42,7 +42,10 @@ const nextConfig: NextConfig = {
   output: "standalone", // za mali Docker image
   // pdfkit (preko fontkit-a) koristi SWC dekoratore koje Turbopack ne ume
   // da prevede; na serveru ga ostavljamo kao običan Node.js paket.
-  serverExternalPackages: ["pdfkit"],
+  // exceljs: učitava se samo dinamički za XLSX uvoz; kao eksterni paket izbegavamo
+  // da Turbopack bundluje unzipper-ov LAZY require('@aws-sdk/client-s3') — S3
+  // putanju ne koristimo i paket namerno NIJE zavisnost projekta.
+  serverExternalPackages: ["pdfkit", "exceljs"],
   reactStrictMode: true,
   poweredByHeader: false,
   experimental: {

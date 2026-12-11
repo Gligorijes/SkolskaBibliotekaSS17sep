@@ -14,10 +14,15 @@ export interface AdminPageContext {
   script: Script;
 }
 
+/** Pismo iz kolačića za server stranice (koristi se i za poruke o zabrani pristupa). */
+export async function pageScript(): Promise<Script> {
+  const store = await cookies();
+  return resolveScript(store.get("sb_script")?.value);
+}
+
 /** Vraća kontekst samo za administratorsku ulogu (i opcionu dozvolu). */
 export async function requireAdminPage(permission?: Permission): Promise<AdminPageContext | null> {
-  const store = await cookies();
-  const script: Script = resolveScript(store.get("sb_script")?.value);
+  const script = await pageScript();
   const user = await getCurrentUser();
   if (!user || user.role !== "admin") return null;
   if (permission && !can(user.role, permission)) return null;

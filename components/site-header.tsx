@@ -63,7 +63,7 @@ export function SiteHeader({
 
       <div className="hidden border-t border-navy-100/80 bg-white/35 dark:border-navy-800/70 dark:bg-navy-950/35 md:block">
         <AppContainer role={user?.role} className="px-2">
-          <DesktopNav script={script} />
+          <DesktopNav script={script} loggedIn={!!user} />
         </AppContainer>
       </div>
     </header>

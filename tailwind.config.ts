@@ -89,7 +89,7 @@ const config: Config = {
         ink: "#18223a",
       },
       fontFamily: {
-        sans: ["var(--font-dm-sans)", "system-ui", "sans-serif"],
+        sans: ["var(--font-dm-sans)", "var(--font-arimo)", "system-ui", "sans-serif"],
         display: ["var(--font-arimo)", "var(--font-dm-sans)", "system-ui", "sans-serif"],
         serif: ["var(--font-lora)", "Georgia", "serif"],
       },

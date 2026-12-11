@@ -1,6 +1,8 @@
-/** GET /api/isbn?isbn=... – popunjavanje podataka knjige po ISBN-u (lokalni registar, Google Books, Open Library). */
+/** GET /api/isbn?isbn=... – popunjavanje podataka knjige po ISBN-u (lokalni registar, Google Books, Open Library).
+ *  Samo za osoblje: poziva spoljne servise (Google Books/Open Library), pa ne sme biti dostupan svakom učeniku. */
 import { requireAuth } from "@/lib/auth";
 import { apiError } from "@/lib/api";
+import { isStaffRole } from "@/lib/staff-area";
 import { normalizeIsbn, resolveIsbn, lookupLocalIsbn } from "@/lib/isbn-metadata";
 import { rateLimit, rateLimitResponse } from "@/lib/rate-limit";
 
@@ -13,6 +15,11 @@ const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 export async function GET(req: Request) {
   try {
     const user = await requireAuth();
+    // Samo bibliotekar/admin — učenici nemaju šta da traže po ISBN-u u katalogu
+    // (koriste običnu pretragu), a spoljni pozivi koštaju rate limit third-party-ja.
+    if (!isStaffRole(user.role)) {
+      return Response.json({ error: "Nemaš ovlašćenje za pretragu po ISBN-u." }, { status: 403 });
+    }
     const limited = rateLimitResponse(rateLimit(`isbn:${user.id}`, 30, 60_000));
     if (limited) return limited;
 

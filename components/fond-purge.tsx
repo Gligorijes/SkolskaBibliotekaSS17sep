@@ -1,5 +1,6 @@
 "use client";
 
+import { apiFetch } from "@/lib/api-client";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
@@ -30,7 +31,7 @@ export function FondPurge({ script, bookCount }: { script: Script; bookCount: nu
     // Pošalji normalizovanu (latinicu) na server, jer schema očekuje "OBRIŠI SVE"
     void request(
       () =>
-        fetch("/api/admin/fond/purge", {
+        apiFetch("/api/admin/fond/purge", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ confirmation: normalized }),

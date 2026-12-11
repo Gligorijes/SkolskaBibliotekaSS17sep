@@ -101,6 +101,9 @@ export const loanSchema = z.object({
   // servis ga uklanja pre upita u bazu.
   memberNumber: z.string().min(3).max(64),
   barcode: z.string().min(3).max(64),
+  // Provera prisustva: kod samopozajmice obavezna potvrda da je član fizički
+  // prisutan u biblioteci (šalje je klijent, server zahteva za self-checkout).
+  presenceConfirmed: z.boolean().optional(),
 });
 
 export const settingsSchema = z.object({

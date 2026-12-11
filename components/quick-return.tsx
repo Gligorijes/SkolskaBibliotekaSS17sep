@@ -1,5 +1,6 @@
 "use client";
 
+import { apiFetch } from "@/lib/api-client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Scanner } from "./scanner";
@@ -15,7 +16,7 @@ export function QuickReturn({ script }: { script: Script }) {
     if (loading) return; // zaštita od duplog skena
     setLoading(true);
     try {
-      const res = await fetch("/api/loans/return", {
+      const res = await apiFetch("/api/loans/return", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ barcode }),

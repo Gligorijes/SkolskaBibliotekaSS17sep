@@ -99,11 +99,20 @@ export class SessionReuseError extends Error {
 }
 
 /**
+ * Grace period za paralelne zahteve iz više tabova/pregledača koji dele isti
+ * kolačić: ako je token već iskorišćen, ali pre manje od 30 s, to je skoro
+ * uvek trka dva istovremena refresh-a (a ne krađa) — NE poništavaj porodicu.
+ */
+const REUSE_GRACE_MS = 30_000;
+
+/**
  * Rotacija kada access token više nije dostupan (istekao).
  * Korisnik se učitava iz sesije u bazi.
  * Sve validacije i rotacija u JEDNOJ transakciji da bi se izbegla trka.
+ * Vraća null kada je token već iskorišćen unutar grace period-a (30 s) —
+ * tada pozivalac vraća 200 BEZ novih kolačića (drugi tab će već imati nove).
  */
-export async function rotateSessionByToken(refreshToken: string): Promise<TokenPair> {
+export async function rotateSessionByToken(refreshToken: string): Promise<TokenPair | null> {
   const hashes = hashesFor(refreshToken);
   const now = new Date();
 
@@ -127,7 +136,12 @@ export async function rotateSessionByToken(refreshToken: string): Promise<TokenP
       .for("update");
     const familyRevoked = familyRows.some((row) => row.revokedAt);
 
-    // 3. Proveri da li je sesija već iskorišćena (reuse detekcija)
+    // 3. Proveri da li je sesija već iskorišćena (reuse detekcija).
+    // Ako je korišćena pre manje od 30 s, to je paralelni zahtev iz drugog
+    // taba — vrati null (200 bez novih kolačića) umesto da poništiš porodicu.
+    if (session.usedAt && !session.revokedAt && now.getTime() - session.usedAt.getTime() <= REUSE_GRACE_MS) {
+      return null;
+    }
     if (session.revokedAt || session.usedAt) {
       if (!familyRevoked) {
         await tx

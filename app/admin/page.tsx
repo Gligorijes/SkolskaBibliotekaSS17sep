@@ -104,7 +104,7 @@ export default async function AdminPage() {
             <Link key={link.href} href={link.href} className="card card-hover group p-5">
               <h2 className="section-title">{display(link.label, script)}</h2>
               <p className="mt-1 text-sm leading-relaxed text-navy-500 dark:text-navy-400">{display(link.desc, script)}</p>
-              <span aria-hidden className="mt-3 grid h-8 w-8 place-items-center rounded-full bg-brand-50 text-sm font-bold text-brand-700 transition-all duration-150 ease-out-soft group-hover:translate-x-1 group-hover:bg-brand-700 group-hover:text-white dark:bg-brand-500/15 dark:text-brand-300">→</span>
+              <span aria-hidden className="mt-3 grid h-8 w-8 place-items-center rounded-full bg-brand-50 text-sm font-bold text-brand-700 transition-[background-color,border-color,color,box-shadow,transform,opacity] duration-150 ease-out-soft group-hover:translate-x-1 group-hover:bg-brand-700 group-hover:text-white dark:bg-brand-500/15 dark:text-brand-300">→</span>
             </Link>
           ))}
       </section>

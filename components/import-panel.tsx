@@ -1,5 +1,6 @@
 "use client";
 
+import { apiFetch } from "@/lib/api-client";
 import { useCallback, useRef, useState } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { StepUpPrompt } from "@/components/step-up-prompt";
@@ -56,7 +57,7 @@ export function ImportPanel({ script }: { script: Script }) {
 
   const loadHistory = useCallback(async () => {
     try {
-      const res = await fetch("/api/admin/import?history=1");
+      const res = await apiFetch("/api/admin/import?history=1");
       if (res.ok) {
         const data = (await res.json()) as { batches: Batch[] };
         setHistory(data.batches);
@@ -95,7 +96,7 @@ export function ImportPanel({ script }: { script: Script }) {
     setPreview(null);
     setResult("");
     try {
-      const res = await fetch("/api/admin/import", { method: "POST", body: form });
+      const res = await apiFetch("/api/admin/import", { method: "POST", body: form });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Greška.");
       const a = data as Analysis;
@@ -115,7 +116,7 @@ export function ImportPanel({ script }: { script: Script }) {
     setError("");
     setResult("");
     try {
-      const res = await fetch("/api/admin/import", { method: "POST", body: form });
+      const res = await apiFetch("/api/admin/import", { method: "POST", body: form });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Greška.");
       setPreview(data as Preview);
@@ -131,7 +132,7 @@ export function ImportPanel({ script }: { script: Script }) {
     if (!form) return;
     setError("");
     void request(
-      () => fetch("/api/admin/import", { method: "POST", body: form }),
+      () => apiFetch("/api/admin/import", { method: "POST", body: form }),
       (data) => {
         setResult(display(`Uvezeno: ${data.inserted} novih, ažurirano: ${data.updated}, preskočeno: ${data.skipped}.`, script));
         setPreview(null);
@@ -144,7 +145,7 @@ export function ImportPanel({ script }: { script: Script }) {
   function undo(id: string) {
     setError("");
     void request(
-      () => fetch(`/api/admin/import/${id}/undo`, { method: "POST" }),
+      () => apiFetch(`/api/admin/import/${id}/undo`, { method: "POST" }),
       () => {
         setResult(display("Uvoz je poništen.", script));
         void loadHistory();

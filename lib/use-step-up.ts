@@ -1,5 +1,6 @@
 "use client";
 
+import { apiFetch } from "@/lib/api-client";
 import { useCallback, useRef, useState } from "react";
 
 /**
@@ -59,7 +60,7 @@ export function useStepUpRequest() {
     setBusy(true);
     setError("");
     try {
-      const res = await fetch("/api/auth/step-up", {
+      const res = await apiFetch("/api/auth/step-up", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

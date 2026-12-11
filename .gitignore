@@ -30,6 +30,9 @@ Thumbs.db
 .data/
 vendor/
 
+# Lokalno skinute korice knjiga (runtime fajlovi, ne commitovati)
+data/covers/
+
 # Testovi
 coverage/
 playwright-report/

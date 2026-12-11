@@ -1,5 +1,6 @@
 "use client";
 
+import { apiFetch } from "@/lib/api-client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "./ui/button";
@@ -16,7 +17,7 @@ export function CancelReservationButton({ id, script }: { id: string; script: Sc
     setLoading(true);
     setError("");
     try {
-      const res = await fetch(`/api/reservations/${id}`, { method: "DELETE" });
+      const res = await apiFetch(`/api/reservations/${id}`, { method: "DELETE" });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
         throw new Error(data.error ?? "Greška.");

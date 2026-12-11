@@ -1,5 +1,6 @@
 "use client";
 
+import { apiFetch } from "@/lib/api-client";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
@@ -25,7 +26,7 @@ export function TwoFactorPanel({ script, enabled }: { script: Script; enabled: b
 
   function start() {
     void setupFlow.request(
-      () => fetch("/api/auth/2fa/setup", { method: "POST" }),
+      () => apiFetch("/api/auth/2fa/setup", { method: "POST" }),
       (data) => {
         setSetup(data as unknown as SetupData);
         setMessage("");
@@ -37,7 +38,7 @@ export function TwoFactorPanel({ script, enabled }: { script: Script; enabled: b
   function confirm() {
     void setupFlow.request(
       () =>
-        fetch("/api/auth/2fa/confirm", {
+        apiFetch("/api/auth/2fa/confirm", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ code }),
@@ -87,7 +88,7 @@ export function TwoFactorPanel({ script, enabled }: { script: Script; enabled: b
           disabled={disableFlow.busy}
           onClick={() =>
             disableFlow.request(
-              () => fetch("/api/auth/2fa/disable", { method: "POST" }),
+              () => apiFetch("/api/auth/2fa/disable", { method: "POST" }),
               () => {
                 setIsEnabled(false);
                 setMessage(display("Dvofaktorska autentikacija je isključena.", script));

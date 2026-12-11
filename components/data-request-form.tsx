@@ -1,5 +1,6 @@
 "use client";
 
+import { apiFetch } from "@/lib/api-client";
 import { useState } from "react";
 import { Button } from "./ui/button";
 import { Label } from "./ui/input";
@@ -26,7 +27,7 @@ export function DataRequestForm({ script }: { script: Script }) {
     setError("");
     setMessage("");
     try {
-      const res = await fetch("/api/data-requests", {
+      const res = await apiFetch("/api/data-requests", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ type, detail }),

@@ -1,5 +1,6 @@
 "use client";
 
+import { apiFetch } from "@/lib/api-client";
 import { useCallback, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { StepUpPrompt } from "@/components/step-up-prompt";
@@ -24,7 +25,7 @@ export function RetentionPanel({ script }: { script: Script }) {
 
   const load = useCallback(async () => {
     try {
-      const res = await fetch("/api/admin/retention");
+      const res = await apiFetch("/api/admin/retention");
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Greška.");
       const next = data as Status;
@@ -41,7 +42,7 @@ export function RetentionPanel({ script }: { script: Script }) {
     setMessage("");
     void request(
       () =>
-        fetch("/api/admin/retention", {
+        apiFetch("/api/admin/retention", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ retentionDays: days }),

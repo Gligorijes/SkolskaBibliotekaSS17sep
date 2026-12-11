@@ -1,5 +1,6 @@
 "use client";
 
+import { apiFetch } from "@/lib/api-client";
 import { useCallback, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
@@ -65,7 +66,7 @@ export function SettingsPanel({ script }: { script: Script }) {
 
   const load = useCallback(async () => {
     try {
-      const res = await fetch("/api/admin/settings");
+      const res = await apiFetch("/api/admin/settings");
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Greška.");
       const rows = (data.items ?? []) as SettingRow[];
@@ -85,7 +86,7 @@ export function SettingsPanel({ script }: { script: Script }) {
     setMessage("");
     void request(
       () =>
-        fetch("/api/admin/settings", {
+        apiFetch("/api/admin/settings", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ key, value }),

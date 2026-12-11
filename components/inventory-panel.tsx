@@ -1,5 +1,6 @@
 "use client";
 
+import { apiFetch } from "@/lib/api-client";
 import { useCallback, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
@@ -28,7 +29,7 @@ export function InventoryPanel({ script }: { script: Script }) {
 
   const load = useCallback(async (id?: string | null) => {
     try {
-      const res = await fetch(`/api/admin/inventory${id ? `?sessionId=${encodeURIComponent(id)}` : ""}`);
+      const res = await apiFetch(`/api/admin/inventory${id ? `?sessionId=${encodeURIComponent(id)}` : ""}`);
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Greška.");
       setSummary(data.sessionId ? (data as Summary) : null);
@@ -42,7 +43,7 @@ export function InventoryPanel({ script }: { script: Script }) {
   async function start() {
     setBusy(true); setMessage("");
     try {
-      const res = await fetch("/api/admin/inventory", {
+      const res = await apiFetch("/api/admin/inventory", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "start" }),
@@ -62,7 +63,7 @@ export function InventoryPanel({ script }: { script: Script }) {
     if (!sessionId || !barcode.trim()) return;
     setBusy(true); setMessage("");
     try {
-      const res = await fetch("/api/admin/inventory", {
+      const res = await apiFetch("/api/admin/inventory", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "scan", sessionId, barcode: barcode.trim() }),
@@ -82,7 +83,7 @@ export function InventoryPanel({ script }: { script: Script }) {
     if (!sessionId) return;
     setBusy(true); setMessage("");
     try {
-      const res = await fetch("/api/admin/inventory", {
+      const res = await apiFetch("/api/admin/inventory", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "finish", sessionId }),

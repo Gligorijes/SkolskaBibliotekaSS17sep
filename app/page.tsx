@@ -1,7 +1,7 @@
 import { pageMetadata } from "@/lib/metadata";
 import { cookies } from "next/headers";
 import Link from "next/link";
-import { ArrowRight, BookMarked, BookOpen, CalendarClock, Library } from "lucide-react";
+import { ArrowRight, BookMarked, BookOpen, CalendarClock, Library, User } from "lucide-react";
 import { and, count, desc, eq, gte, inArray, isNull, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { books, bookCopies, loans, requiredReadings, schoolYears } from "@/db/schema";
@@ -176,8 +176,13 @@ export default async function HomePage() {
               </p>
               {[
                 { href: "/katalog", label: display("Katalog knjiga", script), icon: Library },
-                { href: "/moje-pozajmice", label: display("Moje pozajmice", script), icon: BookMarked },
-                { href: "/rezervacije", label: display("Rezervacije", script), icon: CalendarClock },
+                // Lične stavke samo za prijavljene; neprijavljeni dobijaju prijavu.
+                ...(user
+                  ? [
+                      { href: "/moje-pozajmice", label: display("Moje pozajmice", script), icon: BookMarked },
+                      { href: "/rezervacije", label: display("Rezervacije", script), icon: CalendarClock },
+                    ]
+                  : [{ href: "/prijava", label: display("Prijava", script), icon: User }]),
                 { href: "/o-biblioteci", label: display("O biblioteci", script), icon: BookOpen },
               ].map((item) => {
                 const Icon = item.icon;
@@ -185,7 +190,7 @@ export default async function HomePage() {
                   <Link
                     key={item.href}
                     href={item.href}
-                    className="group flex min-h-touch items-center justify-between gap-3 rounded-xl px-3 py-2 text-sm font-medium text-navy-100 transition-all duration-150 ease-out-soft hover:translate-x-0.5 hover:bg-white/10 hover:text-white"
+                    className="group flex min-h-touch items-center justify-between gap-3 rounded-xl px-3 py-2 text-sm font-medium text-navy-100 transition-[background-color,border-color,color,box-shadow,transform,opacity] duration-150 ease-out-soft hover:translate-x-0.5 hover:bg-white/10 hover:text-white"
                   >
                     <span className="flex items-center gap-2.5">
                       <span className="grid h-7 w-7 place-items-center rounded-lg bg-white/10 text-accent-300 transition group-hover:bg-accent-400/20 group-hover:text-accent-200">
@@ -193,7 +198,7 @@ export default async function HomePage() {
                       </span>
                       {item.label}
                     </span>
-                    <ArrowRight size={14} className="text-navy-400 transition-all duration-150 group-hover:translate-x-0.5 group-hover:text-white" aria-hidden />
+                    <ArrowRight size={14} className="text-navy-400 transition-[background-color,border-color,color,box-shadow,transform,opacity] duration-150 group-hover:translate-x-0.5 group-hover:text-white" aria-hidden />
                   </Link>
                 );
               })}

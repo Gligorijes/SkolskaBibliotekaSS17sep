@@ -1,5 +1,6 @@
 "use client";
 
+import { apiFetch } from "@/lib/api-client";
 import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -35,7 +36,7 @@ export function YearTransition({ script }: { script: Script }) {
   const loadPreview = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/admin/transition/preview", { method: "POST" });
+      const res = await apiFetch("/api/admin/transition/preview", { method: "POST" });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Greška.");
       setPreview(data as Preview);
@@ -47,7 +48,7 @@ export function YearTransition({ script }: { script: Script }) {
   }, [setError]);
 
   const loadSnapshots = useCallback(async () => {
-    const res = await fetch("/api/admin/transition");
+    const res = await apiFetch("/api/admin/transition");
     if (res.ok) {
       const data = await res.json();
       setSnapshots((data.items ?? []) as Snapshot[]);
@@ -60,7 +61,7 @@ export function YearTransition({ script }: { script: Script }) {
   function execute() {
     setMessage("");
     void request(
-      () => fetch("/api/admin/transition", { method: "POST" }),
+      () => apiFetch("/api/admin/transition", { method: "POST" }),
       (data) => {
         setMessage(display(`Prelazak u ${String(data.preview ? (data.preview as Preview).toYear : "")} je izvršen.`, script));
         void loadSnapshots();
@@ -72,7 +73,7 @@ export function YearTransition({ script }: { script: Script }) {
   function undo(id: string) {
     setMessage("");
     void request(
-      () => fetch(`/api/admin/transition/${id}/undo`, { method: "POST" }),
+      () => apiFetch(`/api/admin/transition/${id}/undo`, { method: "POST" }),
       () => {
         setMessage(display("Prelazak je poništen.", script));
         void loadSnapshots();

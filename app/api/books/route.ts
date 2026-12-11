@@ -14,6 +14,7 @@ import { auditLogs } from "@/db/schema";
 import { hashIp } from "@/lib/crypto";
 import { clientIp, untrustedClientKey } from "@/lib/client-ip";
 import { safeExternalUrl, stripHtml } from "@/lib/sanitize";
+import { persistCover } from "@/lib/cover-cache";
 import { auditJson } from "@/lib/audit";
 import { z } from "zod";
 import { rateLimit, rateLimitResponse } from "@/lib/rate-limit";
@@ -129,9 +130,15 @@ export async function POST(req: Request) {
     const copiesParsed = z.coerce.number().int().min(1).max(50).default(1).safeParse(body.copies);
     const copiesCount = copiesParsed.success ? copiesParsed.data : 1;
     const d = parsed.data;
+    // Korica se jednom skida lokalno (nema curenja IP učenika ka spoljnim domenima);
+    // ako ne uspe, ostaje null i prikazuje se generisana korica.
+    const bookId = crypto.randomUUID();
+    const externalCover = safeExternalUrl(d.coverUrl);
+    const coverUrl = externalCover ? await persistCover(bookId, externalCover) : null;
     const [book] = await db
       .insert(books)
       .values({
+        id: bookId,
         title: d.title,
         subtitle: d.subtitle ?? null,
         searchText: searchKey(`${d.title} ${d.authors.join(" ")}`),
@@ -144,7 +151,7 @@ export async function POST(req: Request) {
         language: d.language,
         pages: d.pages ?? null,
         description: d.description ? stripHtml(d.description) : null,
-        coverUrl: safeExternalUrl(d.coverUrl),
+        coverUrl,
         tags: JSON.stringify(d.tags ?? []),
       })
       .returning();

@@ -3,11 +3,13 @@
  * u produkcijskom režimu (ALLOW_STAFF_WITHOUT_2FA=0), ali da ostali API-i
  * i dalje ostaju blokirani dok 2FA nije uključena.
  *
- * Koristi se u CI-u posle seed-a i build-a; ne menja naloge bibliotekara/admina.
+ * NE pokreće se u CI-ju (CI nema produkcijsko okruženje); pokreće se ručno
+ * pre prelaska na javni/online hosting — vidi README, odeljak
+ * "Pre prelaska na javni/online hosting obavezno". Ne menja naloge bibliotekara/admina.
+ * Zahteva produkcijske env varijable iz okruženja (DATABASE_URL, JWT ključevi, SMTP...).
  */
 import { spawn } from "node:child_process";
 import { join } from "node:path";
-import { readFileSync } from "node:fs";
 
 const root = process.cwd();
 const port = process.env.STAFF_2FA_PORT ?? "3100";
@@ -15,40 +17,15 @@ const base = `http://127.0.0.1:${port}`;
 const email = process.env.STAFF_2FA_EMAIL ?? "bibliotekar@biblioteka.ss17sep.edu.rs";
 const password = process.env.SEED_PASSWORD ?? "Biblioteka2026!";
 
-// Učitaj .env.local da bi standalone server imao JWT ključeve
-let envFromFile = {};
-try {
-  const content = readFileSync(join(root, ".env.local"), "utf8");
-  for (const line of content.split("\n")) {
-    const m = line.match(/^([A-Z_]+)=(.*)$/);
-    if (m) {
-      let val = m[2].trim();
-      if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
-        val = val.slice(1, -1);
-      }
-      envFromFile[m[1]] = val;
-    }
-  }
-} catch {
-  console.warn("⚠ .env.local nije pronađen, koristi se process.env");
-}
-
 // Next.js standalone server koristi PORT env var, ne -p flag
 const child = spawn(
   process.execPath,
   [join(root, ".next", "standalone", "server.js")],
   {
     cwd: root,
-    // LAN_DEMO=1 dozvoljava testiranje produkcijskog defaulta bez SMTP kredencijala
-    // Prosledi JWT ključeve iz .env.local + PORT
-    env: {
-      ...process.env,
-      ...envFromFile,
-      ALLOW_STAFF_WITHOUT_2FA: "0",
-      LAN_DEMO: "1",
-      NODE_ENV: "development",
-      PORT: port,
-    },
+    // Samo ono što je suština testa: produkcijski default bez 2FA za osoblje.
+    // Ostale env varijable (JWT, DATABASE_URL, SMTP...) dolaze iz pravog okruženja.
+    env: { ...process.env, ALLOW_STAFF_WITHOUT_2FA: "0", PORT: port },
     stdio: ["ignore", "pipe", "pipe"],
   },
 );

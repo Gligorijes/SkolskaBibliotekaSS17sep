@@ -3,7 +3,7 @@
  * - kritične rute (prijava, reset): DB evidencija u login_attempts – radi i više instanci
  * - ostale API rute: in-memory dopuna (ključevi su po korisniku/tokenu, ne po XFF-u)
  */
-import { and, asc, eq, gte } from "drizzle-orm";
+import { and, asc, eq, gte, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { loginAttempts } from "@/db/schema";
 
@@ -67,18 +67,29 @@ function pruneBuckets(now: number) {
   }
 }
 
-/** Klasičan token-bucket u memoriji sa LRU eviction. */
-export function rateLimit(key: string, limit: number, windowMs: number): RateLimitResult {
+/**
+ * Klasičan token-bucket u memoriji sa LRU eviction.
+ * `consume=false` samo proverava limit bez brojanja — za ključeve (npr. email)
+ * gde se smeju brojati SAMO neuspešni pokušaji (pravi brojač je u bazi).
+ */
+export function rateLimit(key: string, limit: number, windowMs: number, consume = true): RateLimitResult {
   const now = Date.now();
   pruneBuckets(now);
   const entry = buckets.get(key);
   if (!entry || entry.resetAt < now) {
-    buckets.set(key, { count: 1, resetAt: now + windowMs, lastAccess: now });
+    if (consume) buckets.set(key, { count: 1, resetAt: now + windowMs, lastAccess: now });
     return { ok: true, retryAfter: 0 };
   }
-  entry.count += 1;
   entry.lastAccess = now;
-  if (entry.count > limit) {
+  if (consume) {
+    entry.count += 1;
+    if (entry.count > limit) {
+      return { ok: false, retryAfter: Math.ceil((entry.resetAt - now) / 1000) };
+    }
+    return { ok: true, retryAfter: 0 };
+  }
+  // Samo provera (bez brojanja): blokirano ako je već dostignut limit.
+  if (entry.count >= limit) {
     return { ok: false, retryAfter: Math.ceil((entry.resetAt - now) / 1000) };
   }
   return { ok: true, retryAfter: 0 };
@@ -100,6 +111,11 @@ export async function dbRateLimit(
   const since = new Date(Date.now() - windowMs);
 
   return db.transaction(async (tx) => {
+    // Advisory lock po ključu (na nivou transakcije) — zatvara trku između
+    // konkurentnih zahteva/instanci: SELECT FOR UPDATE zaključava samo redove
+    // koji već postoje, pa bez ovoga dva istovremena INSERT-a mogu oba proći.
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${fullKey}))`);
+
     const rows = await tx
       .select({ createdAt: loginAttempts.createdAt })
       .from(loginAttempts)
@@ -124,6 +140,22 @@ export async function dbRateLimit(
       return { ok: false, retryAfter };
     }
     return { ok: true, retryAfter: 0 };
+  });
+}
+
+/**
+ * Atomično beleži neuspešne pokušaje prijave (više ključeva odjednom).
+ * Uzima isti advisory lock kao dbRateLimit, pa čitanje limita i upis neuspeha
+ * ne mogu da se "prelete" (trka između dva konkurentna zahteva).
+ */
+export async function recordFailedAttempts(keys: string[]): Promise<void> {
+  if (!keys.length) return;
+  const lockKey = keys[0].slice(0, 500);
+  await db.transaction(async (tx) => {
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`);
+    await tx.insert(loginAttempts).values(
+      keys.map((key) => ({ key: key.slice(0, 320), success: false })),
+    );
   });
 }
 

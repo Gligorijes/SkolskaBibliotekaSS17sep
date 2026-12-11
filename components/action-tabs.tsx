@@ -35,7 +35,7 @@ export function ActionTabs({ script }: { script: Script }) {
             onKeyDown={(e) => onKeyDown(e, t)}
             onClick={() => setTab(t)}
             className={cn(
-              "min-h-touch rounded-xl px-5 text-sm font-semibold transition-all duration-150 ease-out-soft",
+              "min-h-touch rounded-xl px-5 text-sm font-semibold transition-[background-color,border-color,color,box-shadow,transform,opacity] duration-150 ease-out-soft",
               tab === t
                 ? "bg-brand-700 text-white shadow-brand-glow dark:bg-brand-400 dark:text-navy-950"
                 : "text-navy-600 hover:bg-white hover:text-navy-900 hover:shadow-card dark:text-navy-300 dark:hover:bg-navy-800 dark:hover:text-white",

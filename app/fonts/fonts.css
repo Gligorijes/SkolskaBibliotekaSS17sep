@@ -2,7 +2,9 @@
    Isti family + različit unicode-range = browser bira podskup po slovima. */
 
 :root {
-  --font-dm-sans: "DM Sans", system-ui, sans-serif;
+  /* DM Sans nema ćirilicu (samo latin/latin-ext) — zato Arimo (ima ćirilicu)
+     ide odmah iza njega, pa ćirilični tekst uvek dobija Arimo, ne system-ui. */
+  --font-dm-sans: "DM Sans", "Arimo", system-ui, sans-serif;
   --font-arimo: "Arimo", "DM Sans", system-ui, sans-serif;
   --font-lora: "Lora", Georgia, serif;
 }

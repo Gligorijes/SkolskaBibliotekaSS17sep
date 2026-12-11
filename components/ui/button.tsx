@@ -4,7 +4,7 @@ import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export const buttonVariants = cva(
-  "ui-button inline-flex min-h-touch select-none items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-all duration-150 ease-out hover:-translate-y-px active:translate-y-0 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 disabled:hover:translate-y-0",
+  "ui-button inline-flex min-h-touch select-none items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-[background-color,border-color,color,box-shadow,transform,opacity] duration-150 ease-out hover:-translate-y-px active:translate-y-0 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 disabled:hover:translate-y-0 aria-disabled:pointer-events-none aria-disabled:opacity-50 aria-disabled:hover:translate-y-0",
   {
     variants: {
       variant: {
@@ -39,12 +39,22 @@ export interface ButtonProps
 }
 
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, loading = false, loadingText, disabled, children, ...props }, ref) => (
+  ({ className, variant, size, loading = false, loadingText, disabled, onClick, children, ...props }, ref) => (
     <button
       ref={ref}
       className={cn(buttonVariants({ variant, size }), className)}
-      disabled={disabled || loading}
+      // U loading stanju NE koristimo `disabled` (gubio bi fokus i tab red) —
+      // koristimo aria-disabled + blokadu klika, dugme ostaje fokusirano.
+      disabled={disabled}
+      aria-disabled={loading || undefined}
       aria-busy={loading || undefined}
+      onClick={(event) => {
+        if (loading) {
+          event.preventDefault();
+          return;
+        }
+        onClick?.(event);
+      }}
       {...props}
     >
       {loading && <Loader2 size={16} className="animate-spin" aria-hidden />}

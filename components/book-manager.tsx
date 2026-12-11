@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { apiFetch } from "@/lib/api-client";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 import { StepUpPrompt } from "@/components/step-up-prompt";
@@ -40,6 +41,14 @@ export function BookManager({ items, script }: { items: ManagedBook[]; script: S
   const [open, setOpen] = useState<string | null>(null);
   const [draft, setDraft] = useState({ inventoryNumber: "", barcode: "", note: "" });
   const [localError, setLocalError] = useState("");
+  const [confirmPurgeId, setConfirmPurgeId] = useState<string | null>(null);
+
+  // Potvrda brisanja ističe sama od sebe posle 6 s (ako korisnik ne klikne ponovo).
+  useEffect(() => {
+    if (!confirmPurgeId) return;
+    const timer = setTimeout(() => setConfirmPurgeId(null), 6000);
+    return () => clearTimeout(timer);
+  }, [confirmPurgeId]);
 
   function close() {
     setOpen(null);
@@ -61,7 +70,7 @@ export function BookManager({ items, script }: { items: ManagedBook[]; script: S
   async function saveCopy(book: ManagedBook) {
     setLocalError("");
     try {
-      const res = await fetch(`/api/books/${book.form.id}/copies`, {
+      const res = await apiFetch(`/api/books/${book.form.id}/copies`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(draft),
@@ -78,7 +87,7 @@ export function BookManager({ items, script }: { items: ManagedBook[]; script: S
     setLocalError("");
     void request(
       () =>
-        fetch(`/api/copies/${copyId}`, {
+        apiFetch(`/api/copies/${copyId}`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ status }),
@@ -88,16 +97,16 @@ export function BookManager({ items, script }: { items: ManagedBook[]; script: S
   }
 
   function purge(book: ManagedBook) {
-    const ok = window.confirm(
-      display(
-        `Trajno obrisati knjigu „${book.form.title}“ i SVE njene primerke, pozajmice i rezervacije? Ovo se ne može poništiti.`,
-        script,
-      ),
-    );
-    if (!ok) return;
+    // Dvoklik potvrda umesto window.confirm (nema ga na mobilnim pregledačima,
+    // blokiraju ga popup-blockeri i čitači ekrana ga čitaju loše).
+    if (confirmPurgeId !== book.form.id) {
+      setConfirmPurgeId(book.form.id);
+      return;
+    }
+    setConfirmPurgeId(null);
     setLocalError("");
     void request(
-      () => fetch(`/api/books/${book.form.id}/purge`, { method: "DELETE" }),
+      () => apiFetch(`/api/books/${book.form.id}/purge`, { method: "DELETE" }),
       () => refresh(),
     );
   }
@@ -158,8 +167,24 @@ export function BookManager({ items, script }: { items: ManagedBook[]; script: S
                   >
                     {display("Dodaj primerak", script)}
                   </Button>
-                  <Button type="button" size="sm" variant="danger" onClick={() => purge(book)} disabled={busy}>
-                    {display("Obriši", script)}
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="danger"
+                    onClick={() => purge(book)}
+                    disabled={busy}
+                    aria-label={
+                      confirmPurgeId === book.form.id
+                        ? display(
+                            `Potvrdi trajno brisanje knjige „${book.form.title}“ i svih njenih primeraka — ovo se ne može poništiti.`,
+                            script,
+                          )
+                        : display(`Trajno obrisati knjigu „${book.form.title}“`, script)
+                    }
+                  >
+                    {confirmPurgeId === book.form.id
+                      ? display("Klikni ponovo: trajno brišem", script)
+                      : display("Obriši", script)}
                   </Button>
                 </div>
               </div>

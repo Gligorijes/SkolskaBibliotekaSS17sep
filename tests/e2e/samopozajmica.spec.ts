@@ -25,13 +25,20 @@ test("samopozajmica odbija tuđu člansku karticu", async ({ page }) => {
     await prijaviSe(page, UCENIK);
 
     const tudja = await page.request.post("/api/loans", {
-      data: { memberNumber: "UC-0002", barcode },
+      data: { memberNumber: "UC-0002", barcode, presenceConfirmed: true },
     });
     expect(tudja.status()).toBe(403);
     expect((await tudja.json()).error).toContain("svoju");
 
-    const svoja = await page.request.post("/api/loans", {
+    // Bez potvrde prisustva samopozajmica se odbija (400).
+    const bezPrisustva = await page.request.post("/api/loans", {
       data: { memberNumber: "SB17SEP:UC-0001", barcode },
+    });
+    expect(bezPrisustva.status()).toBe(400);
+    expect((await bezPrisustva.json()).error).toContain("prisutan");
+
+    const svoja = await page.request.post("/api/loans", {
+      data: { memberNumber: "SB17SEP:UC-0001", barcode, presenceConfirmed: true },
     });
     expect(svoja.status()).toBe(201);
     const loan = (await svoja.json()) as { loan: { id: string } };

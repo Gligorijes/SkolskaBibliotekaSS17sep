@@ -1,14 +1,14 @@
 /** POST /api/auth/login – prijava emailom i lozinkom. */
 import { eq, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { users, loginAttempts, auditLogs } from "@/db/schema";
+import { users, auditLogs } from "@/db/schema";
 import { loginSchema } from "@/lib/validation";
 import { verifyPassword, dummyHash, hashPassword } from "@/lib/password";
 import { createSession } from "@/lib/session";
 import { setAuthCookies } from "@/lib/cookies";
 import { hashIp, tokenHash } from "@/lib/crypto";
 import { trustedClientIp, untrustedClientKey } from "@/lib/client-ip";
-import { dbRateLimit, rateLimit } from "@/lib/rate-limit";
+import { dbRateLimit, rateLimit, recordFailedAttempts } from "@/lib/rate-limit";
 import { getEnv } from "@/lib/env";
 import { logger } from "@/lib/logger";
 import { hasRecentEmail, sendSecurityAlert } from "@/services/mail";
@@ -47,10 +47,12 @@ export async function POST(req: Request) {
     const normalizedEmail = email.trim().toLowerCase();
     const emailKey = tokenHash(normalizedEmail);
 
-    // RANO — pre verifyPassword: email + par (email, IP) limiti, i u memoriji i u
-    // bazi, da napadač ne može beskonačno da gađa lozinke za poznat email i da
-    // dummyHash() ne troši CPU bez limita. Neuspehe beleži blok za neuspeh ispod.
-    const emailLimited = rateLimit(`login:email:${emailKey}`, 100, windowMs);
+    // RANO — pre verifyPassword: limiti, i u memoriji i u bazi, da napadač ne
+    // može beskonačno da gađa lozinke za poznat email i da dummyHash() ne troši
+    // CPU bez limita. Limit PO EMAILU broji SAMO neuspešne pokušaje (inače bi
+    // bilo ko sa mreže sa 100 zahteva zaključao nalog bibliotekara): u memoriji
+    // samo "peek" (consume=false), pravi brojač neuspeha je u bazi (20/15 min).
+    const emailLimited = rateLimit(`login:email:${emailKey}`, 20, windowMs, false);
     if (!emailLimited.ok) return tooMany(emailLimited.retryAfter);
 
     const pairKey = ipHash
@@ -60,8 +62,8 @@ export async function POST(req: Request) {
     if (!pairLimited.ok) return tooMany(pairLimited.retryAfter);
 
     // DB provera bez upisa (recordAttempt=false): success:false redove već upisuje
-    // blok za neuspešnu prijavu ispod.
-    const dbEmailLimited = await dbRateLimit(`login:email:${emailKey}`, 100, windowMs, false, false);
+    // blok za neuspešnu prijavu ispod (kroz recordFailedAttempts, atomically).
+    const dbEmailLimited = await dbRateLimit(`login:email:${emailKey}`, 20, windowMs, false, false);
     if (!dbEmailLimited.ok) return tooMany(dbEmailLimited.retryAfter);
     const dbPairLimited = ipHash
       ? await dbRateLimit(`login:pair:${emailKey}:${ipHash}`, 10, windowMs, false, false)
@@ -70,10 +72,18 @@ export async function POST(req: Request) {
 
     const [user] = await db.select().from(users).where(eq(users.email, normalizedEmail)).limit(1);
 
-    // Uvek jedan argon2 verify (dummy hash kad nalog ne postoji) da se ne otkriva postojanje.
+    // Uvek jedan argon2 verify (dummy hash kad nalog ne postoji) da se ne otkriva
+    // postojanje. needsRehash se pamti za slučaj uspešne prijave (rehash ispod).
     const hash = user?.passwordHash ?? (await dummyHash());
-    const { verified: passwordOk } = await verifyPassword(hash, password);
+    const { verified: passwordOk, needsRehash } = await verifyPassword(hash, password);
     const ok = Boolean(user && user.isActive && user.passwordHash && passwordOk);
+
+    // Ključevi za beleženje neuspeha (isti za postojeći i nepostojeći nalog).
+    const attemptKeys = [
+      ...(ipHash ? [`login:ip:${ipHash}`] : []),
+      ...(ipHash ? [`login:pair:${emailKey}:${ipHash}`] : []),
+      `login:email:${emailKey}`,
+    ];
 
     if (!ok) {
       if (user) {
@@ -83,11 +93,6 @@ export async function POST(req: Request) {
             .set({ failedLoginCount: sql`${users.failedLoginCount} + 1`, updatedAt: new Date() })
             .where(eq(users.id, user.id))
             .returning({ n: users.failedLoginCount });
-          await tx.insert(loginAttempts).values([
-            ...(ipHash ? [{ key: `login:ip:${ipHash}`.slice(0, 320), success: false }] : []),
-            ...(ipHash ? [{ key: `login:pair:${emailKey}:${ipHash}`.slice(0, 320), success: false }] : []),
-            { key: `login:email:${emailKey}`.slice(0, 320), success: false },
-          ]);
           await tx.insert(auditLogs).values({
             actorId: user.id,
             action: "auth.login_failed",
@@ -98,6 +103,8 @@ export async function POST(req: Request) {
           });
           return [row];
         });
+        // Neuspeh beležimo atomically (advisory lock) — vidi recordFailedAttempts.
+        await recordFailedAttempts(attemptKeys);
         const n = counter?.n ?? 0;
         if (n > 0 && n % 5 === 0) {
           const since = new Date(Date.now() - 60 * 60 * 1000);
@@ -108,11 +115,7 @@ export async function POST(req: Request) {
         }
       } else {
         // Beleži i za nepostojeći email (isti ključ po emailu) da limit važi podjednako.
-        await db.insert(loginAttempts).values([
-          ...(ipHash ? [{ key: `login:ip:${ipHash}`.slice(0, 320), success: false }] : []),
-          ...(ipHash ? [{ key: `login:pair:${emailKey}:${ipHash}`.slice(0, 320), success: false }] : []),
-          { key: `login:email:${emailKey}`.slice(0, 320), success: false },
-        ]);
+        await recordFailedAttempts(attemptKeys);
       }
       return Response.json({ error: GENERIC_ERROR }, { status: 401 });
     }
@@ -130,10 +133,15 @@ export async function POST(req: Request) {
         entityId: s.sessionId,
         ipHash,
       });
-      // Rehash password if needed (argon2 params changed)
-      const { verified, needsRehash } = await verifyPassword(user!.passwordHash ?? "", password, async (newHash) => {
-        await tx.update(users).set({ passwordHash: newHash }).where(eq(users.id, user!.id));
-      });
+      // Rehash ako su argon2 parametri promenjeni — BEZ ponovne verifikacije:
+      // needsRehash je već dobijen iz JEDINE verifyPassword poziva iznad (L75).
+      if (needsRehash) {
+        const newHash = await hashPassword(password);
+        await tx
+          .update(users)
+          .set({ passwordHash: newHash, updatedAt: new Date() })
+          .where(eq(users.id, user!.id));
+      }
       return s;
     });
 

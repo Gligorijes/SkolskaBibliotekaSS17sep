@@ -1,5 +1,6 @@
 "use client";
 
+import { apiFetch } from "@/lib/api-client";
 import { useCallback, useState } from "react";
 import { Button } from "./ui/button";
 import { StepUpPrompt } from "./step-up-prompt";
@@ -57,7 +58,7 @@ export function ProfileRequestsManager({ script, currentUserId }: { script: Scri
     setLoading(true);
     setLoadError("");
     try {
-      const res = await fetch("/api/bibliotekar/profile-requests", { cache: "no-store" });
+      const res = await apiFetch("/api/bibliotekar/profile-requests", { cache: "no-store" });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Greška.");
       setItems(data.items as RequestRow[]);
@@ -72,7 +73,7 @@ export function ProfileRequestsManager({ script, currentUserId }: { script: Scri
 
   function decide(row: RequestRow, decision: "approved" | "rejected") {
     void request(
-      () => fetch("/api/bibliotekar/profile-requests", {
+      () => apiFetch("/api/bibliotekar/profile-requests", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id: row.request.id, decision, decisionNote: notes[row.request.id] ?? "" }),

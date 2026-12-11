@@ -156,7 +156,9 @@ export function CatalogToolbar({
   function saveFilters() {
     if (saving) return; // brzi uzastopni klikovi ne smeju duplirati upis
     setSaving(true);
-    window.localStorage.setItem(SAVED_FILTERS_KEY, JSON.stringify(base));
+    // Na deljenom školskom računaru NE čuvamo slobodni tekst pretrage (q) —
+    // to može biti lični upit; ostali filteri (kategorija, jezik...) su neutralni.
+    window.localStorage.setItem(SAVED_FILTERS_KEY, JSON.stringify({ ...base, q: "" }));
     setLocalVersion((v) => v + 1);
     setSavedNote(display("Sačuvano", script));
     requestAnimationFrame(() => setSaving(false));
@@ -183,7 +185,7 @@ export function CatalogToolbar({
   return (
     <div
       className={cn(
-        "sticky top-[var(--header-h)] z-30 rounded-2xl border border-navy-200/80 bg-cream-50/90 p-2 shadow-card backdrop-blur-xl transition-all duration-200 dark:border-navy-800/80 dark:bg-navy-950/90",
+        "sticky top-[var(--header-h)] z-30 rounded-2xl border border-navy-200/80 bg-cream-50/90 p-2 shadow-card backdrop-blur-xl transition-[background-color,border-color,color,box-shadow,transform,opacity] duration-200 dark:border-navy-800/80 dark:bg-navy-950/90",
         pending && "opacity-80",
       )}
       aria-label={display("Filteri kataloga", script)}
@@ -266,7 +268,7 @@ export function CatalogToolbar({
             aria-label={display("Prikaz mreže", script)}
             aria-current={base.view !== "list" ? "true" : undefined}
             className={cn(
-              "grid h-11 w-11 place-items-center rounded-lg text-navy-500 transition-all duration-150 ease-out-soft hover:text-navy-900 dark:hover:text-navy-100",
+              "grid h-11 w-11 place-items-center rounded-lg text-navy-500 transition-[background-color,border-color,color,box-shadow,transform,opacity] duration-150 ease-out-soft hover:text-navy-900 dark:hover:text-navy-100",
               base.view !== "list" && "bg-brand-700 text-white shadow-brand-glow dark:bg-brand-400 dark:text-navy-950",
             )}
           >
@@ -277,7 +279,7 @@ export function CatalogToolbar({
             aria-label={display("Prikaz liste", script)}
             aria-current={base.view === "list" ? "true" : undefined}
             className={cn(
-              "grid h-11 w-11 place-items-center rounded-lg text-navy-500 transition-all duration-150 ease-out-soft hover:text-navy-900 dark:hover:text-navy-100",
+              "grid h-11 w-11 place-items-center rounded-lg text-navy-500 transition-[background-color,border-color,color,box-shadow,transform,opacity] duration-150 ease-out-soft hover:text-navy-900 dark:hover:text-navy-100",
               base.view === "list" && "bg-brand-700 text-white shadow-brand-glow dark:bg-brand-400 dark:text-navy-950",
             )}
           >

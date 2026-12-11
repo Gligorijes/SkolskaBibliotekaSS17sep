@@ -1,5 +1,6 @@
 "use client";
 
+import { apiFetch } from "@/lib/api-client";
 import { useCallback, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
@@ -34,7 +35,7 @@ export function IncidentsManager({ script }: { script: Script }) {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/admin/incidents");
+      const res = await apiFetch("/api/admin/incidents");
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Greška.");
       setItems(data.items ?? []);
@@ -52,7 +53,7 @@ export function IncidentsManager({ script }: { script: Script }) {
     setSaving(true);
     setError("");
     try {
-      const res = await fetch("/api/admin/incidents", {
+      const res = await apiFetch("/api/admin/incidents", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -75,7 +76,7 @@ export function IncidentsManager({ script }: { script: Script }) {
 
   async function updateStatus(id: string, status: string) {
     setError("");
-    const res = await fetch("/api/admin/incidents", {
+    const res = await apiFetch("/api/admin/incidents", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id, status }),

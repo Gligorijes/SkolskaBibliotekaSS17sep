@@ -56,6 +56,7 @@ vi.mock("@/db", () => {
   const tx: any = {
     select: selectChain,
     insert: () => insertChain,
+    execute: vi.fn(async () => ({})), // pg_advisory_xact_lock u dbRateLimit/recordFailedAttempts
     update: () => ({ set: () => ({ where: () => Promise.resolve([]) }) }),
   };
   const db: any = {

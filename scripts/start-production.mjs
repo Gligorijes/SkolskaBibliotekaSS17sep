@@ -3,12 +3,15 @@
  *
  *   npm run start
  *
- * Podrazumevano sluša na 127.0.0.1 (localhost) za bezbednost.
- * Postavi TRUST_PROXY=1 u .env.local ako sajt ide iza reverse proxy-ja (Caddy/Nginx).
+ * Uvek sluša na 127.0.0.1 (localhost): produkcioni sajt ide iza lokalnog
+ * Caddy-ja (vidi deploy/Caddyfile.windows), koji je jedini koji sme da priča
+ * sa aplikacijom. Direktno izlaganje na 0.0.0.0 bi zaobišlo TLS/zaglavlja
+ * reverse proxy-ja.
+ * TRUST_PROXY=1 u .env.local samo govori aplikaciji da sme da veruje
+ * X-Forwarded-For koji Caddy na istom računaru prepisuje.
  *
  * Opcije:
  *   --port 3000  (default 3000)
- *   --hostname 127.0.0.1  (default 127.0.0.1, menjaj samo ako TRUST_PROXY=1)
  */
 import { spawn } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
@@ -47,16 +50,18 @@ try {
   // .env.local može biti odsutan
 }
 
-const hostname = trustProxy ? "0.0.0.0" : "127.0.0.1";
+// Iza lokalnog Caddy-ja aplikacija UVEK sluša samo na loopback — bez obzira na
+// TRUST_PROXY (taj flag samo omogućava verovanje X-Forwarded-For, ne menja binding).
+const hostname = "127.0.0.1";
 
 console.log("");
 console.log("  Školska biblioteka — Produkcijski režim");
 console.log("  ────────────────────────────────────");
-console.log(`  Lokalno:   http://${hostname}:${port}`);
+console.log(`  Lokalno:   http://${hostname}:${port} (samo iza Caddy-ja)`);
 if (trustProxy) {
-  console.log("  TRUST_PROXY=1 → sluša na 0.0.0.0 (iza reverse proxy-ja)");
+  console.log("  TRUST_PROXY=1 → X-Forwarded-For se tretira kao poverljiv (Caddy na istom računaru)");
 } else {
-  console.log("  TRUST_PROXY=0 → sluša na 127.0.0.1 (samo lokalno)");
+  console.log("  TRUST_PROXY=0 → X-Forwarded-For se IGNORIŠE (preporuka: 1, jer Caddy lokalno prepisuje XFF)");
 }
 console.log("");
 console.log("  Prekid: Ctrl+C");

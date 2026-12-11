@@ -231,7 +231,7 @@ export default async function LibrarianPage() {
               <span className="min-w-0 truncate">{item.label}</span>
               {item.badge && <span className="badge badge-warn shrink-0">{item.badge}</span>}
             </span>
-            <span aria-hidden className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-navy-100 text-xs text-navy-500 transition-all duration-150 ease-out-soft group-hover:translate-x-0.5 group-hover:bg-brand-700 group-hover:text-white dark:bg-navy-800 dark:text-navy-400">→</span>
+            <span aria-hidden className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-navy-100 text-xs text-navy-500 transition-[background-color,border-color,color,box-shadow,transform,opacity] duration-150 ease-out-soft group-hover:translate-x-0.5 group-hover:bg-brand-700 group-hover:text-white dark:bg-navy-800 dark:text-navy-400">→</span>
           </a>
         ))}
       </div>

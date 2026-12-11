@@ -1,5 +1,6 @@
 "use client";
 
+import { apiFetch } from "@/lib/api-client";
 import { useCallback, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
@@ -39,7 +40,7 @@ export function AuditViewer({ script }: { script: Script }) {
       if (action) params.set("action", action);
       if (from) params.set("from", from);
       if (to) params.set("to", to);
-      const res = await fetch(`/api/admin/audit?${params.toString()}`);
+      const res = await apiFetch(`/api/admin/audit?${params.toString()}`);
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Greška.");
       setRows(data.items ?? []);

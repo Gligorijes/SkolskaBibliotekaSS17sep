@@ -133,14 +133,27 @@ describe("session reuse detection", () => {
     state.users = [{ id: "u1", isActive: true }];
   });
 
-  it("revokes whole family before throwing on reused refresh token", async () => {
+  it("revokes whole family before throwing on reused refresh token (posle grace period-a)", async () => {
     const now = Date.now();
     state.sessions = [
-      { id: "s1", userId: "u1", familyId: "f1", tokenHash: "h:old", usedAt: new Date(now - 1000), revokedAt: null, expiresAt: new Date(now + 10_000), createdAt: new Date("2026-01-01T00:00:00Z"), deviceLabel: "d", ipHash: null },
+      // korišćen pre 60 s — više nije grace period (30 s) => krađa
+      { id: "s1", userId: "u1", familyId: "f1", tokenHash: "h:old", usedAt: new Date(now - 60_000), revokedAt: null, expiresAt: new Date(now + 10_000), createdAt: new Date("2026-01-01T00:00:00Z"), deviceLabel: "d", ipHash: null },
       { id: "s2", userId: "u1", familyId: "f1", tokenHash: "h:current", usedAt: null, revokedAt: null, expiresAt: new Date(now + 10_000), createdAt: new Date("2026-01-02T00:00:00Z"), deviceLabel: "d", ipHash: null },
     ];
     await expect(rotateSessionByToken("old")).rejects.toBeInstanceOf(SessionReuseError);
     expect(state.sessions.every((s) => s.revokedAt instanceof Date)).toBe(true);
+  });
+
+  it("returns null within 30s grace (parallel tab) without revoking the family", async () => {
+    const now = Date.now();
+    state.sessions = [
+      // korišćen pre 1 s — unutar grace period-a => paralelni tab, ne krađa
+      { id: "s1", userId: "u1", familyId: "f1", tokenHash: "h:old", usedAt: new Date(now - 1000), revokedAt: null, expiresAt: new Date(now + 10_000), createdAt: new Date("2026-01-01T00:00:00Z"), deviceLabel: "d", ipHash: null },
+      { id: "s2", userId: "u1", familyId: "f1", tokenHash: "h:current", usedAt: null, revokedAt: null, expiresAt: new Date(now + 10_000), createdAt: new Date("2026-01-02T00:00:00Z"), deviceLabel: "d", ipHash: null },
+    ];
+    const result = await rotateSessionByToken("old");
+    expect(result).toBeNull();
+    expect(state.sessions.every((s) => s.revokedAt == null)).toBe(true);
   });
 
   it("caps rotated session expiry at the 30-day family deadline", async () => {
@@ -152,7 +165,8 @@ describe("session reuse detection", () => {
     ];
 
     const rotated = await rotateSessionByToken("old");
-    const created = state.sessions.find((s) => s.id === rotated.sessionId);
+    expect(rotated).not.toBeNull();
+    const created = state.sessions.find((s) => s.id === rotated!.sessionId);
     expect(created?.expiresAt.getTime()).toBeLessThanOrEqual(familyStart.getTime() + 30 * day);
   });
 });

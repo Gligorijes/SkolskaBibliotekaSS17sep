@@ -1,6 +1,6 @@
 import { pageMetadata } from "@/lib/metadata";
 import Link from "next/link";
-import { requireAdminPage } from "@/lib/admin-page";
+import { requireAdminPage, pageScript } from "@/lib/admin-page";
 import { display } from "@/lib/translit";
 import { RetentionPanel } from "@/components/retention-panel";
 
@@ -11,7 +11,8 @@ export const dynamic = "force-dynamic";
 export default async function RetencijaPage() {
   const ctx = await requireAdminPage("settings:write");
   if (!ctx) {
-    return <p className="card p-6">{display("Pristup je dozvoljen samo administratorima.", "latin")}</p>;
+    const script = await pageScript();
+    return <p className="card p-6">{display("Pristup je dozvoljen samo administratorima.", script)}</p>;
   }
   const { script } = ctx;
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { apiFetch } from "@/lib/api-client";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
@@ -19,7 +20,7 @@ export function useStaffBadges(enabled: boolean): StaffBadges {
     if (!enabled) return;
     let cancelled = false;
 
-    fetch("/api/staff/badges", { cache: "no-store" })
+    apiFetch("/api/staff/badges", { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
       .then((data: StaffBadges | null) => {
         if (!cancelled && data) setBadges(data);
@@ -37,13 +38,22 @@ export function useStaffBadges(enabled: boolean): StaffBadges {
 }
 
 /** Bedž se prikazuje samo kada ima šta da prijavi. */
-export function StaffBadge({ value, tone }: { value: number | undefined; tone: "warning" | "info" }) {
+export function StaffBadge({
+  value,
+  tone,
+  label,
+}: {
+  value: number | undefined;
+  tone: "warning" | "info";
+  label: string;
+}) {
   if (!value || value <= 0) return null;
   return (
     <span
       className={cn("badge ml-auto shrink-0 tabular-nums", tone === "warning" ? "badge-warn" : "badge-brand")}
-      aria-label={`${value}`}
+      aria-label={`${label}: ${value}`}
     >
+      <span className="sr-only">{label}: </span>
       {value > 99 ? "99+" : value}
     </span>
   );

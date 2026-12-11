@@ -15,6 +15,7 @@ import { clientIp } from "@/lib/client-ip";
 import { can, canIssueLoansForOthers } from "@/lib/rbac";
 import { rateLimit, rateLimitResponse } from "@/lib/rate-limit";
 import { canonicalMemberNumber } from "@/lib/member-code";
+import { getSetting } from "@/services/settings";
 import { z } from "zod";
 
 export const runtime = "nodejs";
@@ -34,9 +35,25 @@ export async function POST(req: Request) {
     if (!parsed.success) return Response.json({ error: "Skeniraj člansku karticu i barkod primerka." }, { status: 400 });
 
     const selfCheckout = !canIssueLoansForOthers(user.role);
-    if (selfCheckout && canonicalMemberNumber(parsed.data.memberNumber) !== canonicalMemberNumber(user.memberNumber)) {
-      // Ne otkrivamo da li tuđa članska kartica postoji.
-      return Response.json({ error: "Samopozajmicom možeš da koristiš samo svoju člansku karticu." }, { status: 403 });
+    if (selfCheckout) {
+      // Prekidač: admin može potpuno onemogućiti samopozajmicu (podešavanje
+      // self_checkout_enabled=0 u admin podešavanjima).
+      const enabled = await getSetting("self_checkout_enabled", "1");
+      if (String(enabled) === "0") {
+        return Response.json({ error: "Samopozajmica je trenutno onemogućena. Obratite se bibliotekaru." }, { status: 403 });
+      }
+      if (canonicalMemberNumber(parsed.data.memberNumber) !== canonicalMemberNumber(user.memberNumber)) {
+        // Ne otkrivamo da li tuđa članska kartica postoji.
+        return Response.json({ error: "Samopozajmicom možeš da koristiš samo svoju člansku karticu." }, { status: 403 });
+      }
+      // Provera prisustva: samopozajmica bez potvrde da je član fizički prisutan
+      // u biblioteci nije dozvoljena.
+      if (parsed.data.presenceConfirmed !== true) {
+        return Response.json(
+          { error: "Za samopozajmicu moraš potvrditi da si fizički prisutan u biblioteci." },
+          { status: 400 },
+        );
+      }
     }
 
     const xf = clientIp(req);

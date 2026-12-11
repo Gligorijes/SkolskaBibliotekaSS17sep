@@ -1,5 +1,6 @@
 "use client";
 
+import { apiFetch } from "@/lib/api-client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -16,7 +17,7 @@ export function ReturnByBarcodeButton({ barcode, script }: { barcode: string; sc
     setLoading(true);
     setError("");
     try {
-      const res = await fetch("/api/loans/return", {
+      const res = await apiFetch("/api/loans/return", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ barcode }),

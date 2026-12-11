@@ -55,7 +55,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <SiteHeader script={script} theme={theme} comfort={comfort} user={user ? { role: user.role, firstName: user.firstName } : null} />
         <AppFrame role={user?.role} script={script}>{children}</AppFrame>
         <SiteFooter script={script} role={user?.role} />
-        <BottomNav script={script} />
+        <BottomNav script={script} loggedIn={!!user} />
         <PwaRegister />
         <PwaInstall script={script} />
         <Analytics />

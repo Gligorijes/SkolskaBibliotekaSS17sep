@@ -1,5 +1,6 @@
 "use client";
 
+import { apiFetch } from "@/lib/api-client";
 import { useEffect, useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
@@ -113,7 +114,7 @@ export function BookForm({
     setError("");
     setMessage("");
     try {
-      const res = await fetch(`/api/isbn?isbn=${encodeURIComponent(clean)}`);
+      const res = await apiFetch(`/api/isbn?isbn=${encodeURIComponent(clean)}`);
       const data = (await res.json()) as IsbnResult & { error?: string };
       if (!res.ok) throw new Error(data.error ?? "Greška.");
       if (!data.found || !data.book) {
@@ -162,12 +163,12 @@ export function BookForm({
         coverUrl: form.coverUrl.trim() || null,
       };
       const res = editing
-        ? await fetch(`/api/books/${initial!.id}`, {
+        ? await apiFetch(`/api/books/${initial!.id}`, {
             method: "PATCH",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(payload),
           })
-        : await fetch("/api/books", {
+        : await apiFetch("/api/books", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ ...payload, copies: Number(copies) || 1 }),

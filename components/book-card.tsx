@@ -101,7 +101,7 @@ export function BookCard({
         href={`/katalog/${book.id}`}
         className="flex flex-col rounded-2xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/20 focus-visible:ring-offset-2 focus-visible:ring-offset-cream-100 dark:focus-visible:ring-offset-navy-950"
       >
-        <div className="relative aspect-[2/3] overflow-hidden rounded-2xl bg-navy-100 shadow-card ring-1 ring-navy-900/5 transition-all duration-200 ease-out-soft group-hover:-translate-y-1 group-hover:shadow-soft group-hover:ring-brand-500/25 dark:bg-navy-800 dark:ring-white/5">
+        <div className="relative aspect-[2/3] overflow-hidden rounded-2xl bg-navy-100 shadow-card ring-1 ring-navy-900/5 transition-[background-color,border-color,color,box-shadow,transform,opacity] duration-200 ease-out-soft group-hover:-translate-y-1 group-hover:shadow-soft group-hover:ring-brand-500/25 dark:bg-navy-800 dark:ring-white/5">
           <BookCover
             book={book}
             script={script}

@@ -23,6 +23,11 @@ export async function POST(req: Request) {
 
   try {
     const pair = await rotateSessionByToken(token);
+    if (pair === null) {
+      // Grace period (30 s): paralelni refresh iz drugog taba — već je rotirano,
+      // samo potvrdi 200 BEZ novih kolačića (drugi tab ih već ima).
+      return Response.json({ ok: true, grace: true });
+    }
     const env = getEnv();
     await setAuthCookies(pair.accessToken, pair.refreshToken, env.REFRESH_TOKEN_TTL_DAYS * 86400, req);
     return Response.json({ ok: true });

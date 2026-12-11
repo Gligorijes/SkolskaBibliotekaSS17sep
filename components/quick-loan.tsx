@@ -1,5 +1,6 @@
 "use client";
 
+import { apiFetch } from "@/lib/api-client";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, QrCode, Type } from "lucide-react";
@@ -60,6 +61,8 @@ export function QuickLoan({ script }: { script: Script }) {
   const [searching, setSearching] = useState(false);
   const [busy, setBusy] = useState(false);
   const [announcement, setAnnouncement] = useState("");
+  // Provera prisustva: ko izdaje mora da potvrdi da je član fizički prisutan.
+  const [presenceConfirmed, setPresenceConfirmed] = useState(false);
   // Način unosa članske kartice: kamera (QR) ili ručni unos — razdvojeni tabovi
   // da korisnik uvek zna šta se od njega očekuje.
   const [memberTab, setMemberTab] = useState<"scan" | "manual">("scan");
@@ -154,7 +157,7 @@ export function QuickLoan({ script }: { script: Script }) {
       url.searchParams.set("available", "true");
       url.searchParams.set("limit", "8");
       if (query.trim()) url.searchParams.set("q", query.trim());
-      const res = await fetch(url.toString());
+      const res = await apiFetch(url.toString());
       if (!res.ok) throw new Error();
       const data = (await res.json()) as { items: BookResult[] };
       setBooks(data.items);
@@ -170,7 +173,7 @@ export function QuickLoan({ script }: { script: Script }) {
     setError(null);
     setResult(null);
     try {
-      const res = await fetch(`/api/bibliotekar/izdavanje?bookId=${encodeURIComponent(book.id)}`);
+      const res = await apiFetch(`/api/bibliotekar/izdavanje?bookId=${encodeURIComponent(book.id)}`);
       if (!res.ok) throw new Error();
       const data = (await res.json()) as { copies: Array<{ barcode: string; inventoryNumber: string }> };
       if (!data.copies.length) {
@@ -203,16 +206,17 @@ export function QuickLoan({ script }: { script: Script }) {
     setResult(null);
     setBusy(true);
     try {
-      const res = await fetch(`/api/bibliotekar/izdavanje?clan=${encodeURIComponent(code)}`);
+      const res = await apiFetch(`/api/bibliotekar/izdavanje?clan=${encodeURIComponent(code)}`);
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error ?? display("Članska kartica nije pronađena.", script));
+        setError(display(String(data.error ?? ""), script) || display("Članska kartica nije pronađena.", script));
         setMemberCode("");
         return;
       }
       setMember(data.member as Member);
+      setPresenceConfirmed(false);
       setAnnouncement(
-        `${display("Pronađen član", script)}: ${(data.member as Member).firstName} ${(data.member as Member).lastName}`,
+        `${display("Pronađen član", script)}: ${display(`${(data.member as Member).firstName} ${(data.member as Member).lastName}`, script)}`,
       );
     } catch {
       setError(display("Provera članske karte nije uspela.", script));
@@ -228,21 +232,26 @@ export function QuickLoan({ script }: { script: Script }) {
     setError(null);
     setResult(null);
     try {
-      const res = await fetch("/api/loans", {
+      const res = await apiFetch("/api/loans", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ memberNumber: memberCode, barcode: selected.barcode }),
+        body: JSON.stringify({
+          memberNumber: memberCode,
+          barcode: selected.barcode,
+          presenceConfirmed,
+        }),
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error ?? display("Greška pri izdavanju.", script));
+        setError(display(String(data.error ?? ""), script) || display("Greška pri izdavanju.", script));
         return;
       }
-      const successText = `${data.borrower} – ${data.book} · ${display("rok", script)} ${formatDate(data.dueAt)}`;
+      const successText = `${display(String(data.borrower ?? ""), script)} – ${display(String(data.book ?? ""), script)} · ${display("rok", script)} ${formatDate(data.dueAt)}`;
       setResult({ ok: true, text: successText });
       setSelected(null);
       setMember(null);
       setMemberCode("");
+      setPresenceConfirmed(false);
       setAnnouncement(`${display("Knjiga je izdata", script)}. ${successText}`);
       requestAnimationFrame(() => searchRef.current?.focus());
       router.refresh();
@@ -475,10 +484,10 @@ export function QuickLoan({ script }: { script: Script }) {
 
           {member && (
             <p className="mt-2 text-sm" role="status">
-              <strong>{display("Učenik", script)}:</strong> {member.firstName} {member.lastName}
-              {" · "}{display("članski broj", script)} {member.memberNumber}
+              <strong>{display("Učenik", script)}:</strong> {display(`${member.firstName} ${member.lastName}`, script)}
+              {" · "}{display("članski broj", script)} {display(member.memberNumber, script)}
               {member.grade ? ` · ${member.grade}. ${display("razred", script)}` : ""}
-              {member.department ? ` · ${member.department}` : ""}
+              {member.department ? ` · ${display(member.department, script)}` : ""}
             </p>
           )}
           {member && !memberValid && (
@@ -495,9 +504,27 @@ export function QuickLoan({ script }: { script: Script }) {
       )}
 
       {selected && selected.barcode && memberValid && (
-        <Button data-testid="izdavanje-potvrdi" onClick={() => void confirm()} disabled={busy} className="w-full">
-          {busy ? display("Izdajem...", script) : display("Potvrdi pozajmicu", script)}
-        </Button>
+        <div className="space-y-2">
+          <label className="flex min-h-touch items-start gap-2 rounded-xl border border-navy-200 p-2.5 text-sm dark:border-navy-700">
+            <input
+              type="checkbox"
+              className="mt-0.5 h-4 w-4 shrink-0"
+              checked={presenceConfirmed}
+              onChange={(e) => setPresenceConfirmed(e.target.checked)}
+              disabled={busy}
+              data-testid="izdavanje-prisustvo"
+            />
+            <span>{display("Potvrđujem da je član fizički prisutan u biblioteci (provera prisustva).", script)}</span>
+          </label>
+          <Button
+            data-testid="izdavanje-potvrdi"
+            onClick={() => void confirm()}
+            disabled={busy || !presenceConfirmed}
+            className="w-full"
+          >
+            {busy ? display("Izdajem...", script) : display("Potvrdi pozajmicu", script)}
+          </Button>
+        </div>
       )}
 
       {error && <FormMessage kind="error">{error}</FormMessage>}

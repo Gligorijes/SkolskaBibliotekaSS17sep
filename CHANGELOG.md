@@ -1,3 +1,45 @@
+## 1.7.0 — 2026-12-11
+
+**Pregled koda 1.3.1–1.6.1 — sve otvorene stavke zatvorene:**
+
+### CI i proces
+- **`test:staff-2fa` više NIJE u CI-ju** (`.github/workflows/ci.yml`): zahteva produkcijsko okruženje (SMTP/HTTPS/2FA) koje CI nema; ostaje na spisku „Pre prelaska na javni/online hosting obavezno“ u README-u. Uklonjeni hakovi koji su postojali samo za njega: parsiranje `.env.local` u `scripts/check-staff-2fa-enrollment.mjs`, `LAN_DEMO=1` i `NODE_ENV=development` na produkcijskom build-u.
+- **`lib/env.ts`**: SMTP_* se u produkciji zahteva SAMO ako je `EMAIL_ENABLED=1` (lokalni režim bez eksterne pošte radi bez SMTP-a; mejlovi ostaju u `email_queue`). Novi ključ u `scripts/generate-env.mjs` i `.env.example`.
+
+### Bezbednost
+- **Osvežavanje sesije na klijentu**: `apiFetch` (`lib/api-client.ts`) se sada ZAISTA koristi — svi klijentski pozivi u ~28 komponenti idu kroz njega (401 → jednokratni refresh → retry), pa korisnik više ne ispada posle 15 min. Auth endpoint-i (`/api/auth/*`) su izuzeti (bez redirect petlje na /prijava), FormData upload ne dobija JSON Content-Type.
+- **Dva taba više ne odjavljuju korisnika**: grace period od 30 s u `rotateSessionByToken` (`lib/session.ts`) — ako je `usedAt` mlađi od 30 s, vraća se 200 bez novih kolačića (paralelni refresh), umesto poništavanja cele porodice. Tek posle 30 s tretira se kao krađa (SessionReuseError + revoke). Test ažuriran (`tests/session.test.ts`).
+- **Rate limit prijave**: limit PO EMAILU sada broji SAMO neuspešne pokušaje (20/15 min u bazi; in-memory samo „peek“), pa niko sa mreže ne može zaključati nalog bibliotekara. `dbRateLimit` dobio `pg_advisory_xact_lock` po ključu (zatvorena trka check-then-insert, i na više instanci); neuspehi se upisuju atomically kroz `recordFailedAttempts`.
+- **`TRUST_PROXY=1` u produkcionom šablonu** (`generate-env.mjs`) — iza lokalnog Caddy-ja svaki učenik ima svoju IP korpu (ranije cela škola delila jednu). `scripts/start-production.mjs` uvek sluša na `127.0.0.1` (iza Caddy-ja; bez direktnog izlaganja na 0.0.0.0).
+- **Login ruta**: uklonjen drugi argon2 verify unutar transakcije (`app/api/auth/login/route.ts`) — `needsRehash` se sada pamti iz JEDINE verifikacije; rehash samo hešira i upisuje.
+- **Samopozajmica**: prekidač `self_checkout_enabled` (admin podešavanja, default 1) + OBAVEZNA provera prisustva (`presenceConfirmed`) za self-checkout (400 bez nje); QuickLoan ima checkbox „član je fizički prisutan“. E2E ažuriran.
+- **`/api/isbn` samo za osoblje** (bibliotekar/admin) — poziva spoljne servise, učenicima nije potreban.
+- **`apiError`** (`lib/api.ts`): samo očekivani 4xx statusi (400/401/403/404/409/422/423/429) prosleđuju poruku; ostalo generično — bez curenja internih detalja.
+- **Lokalne korice knjiga** (`lib/cover-cache.ts` + `GET /api/books/[id]/cover`): korica se jednom skida (SSRF provera + DNS rezolucija na javne IP, bez redirect-a, max 5 MB, content-type image/*), obrađuje przez sharp → webp 480px i čuva u `data/covers/`. Pregledač učenika više NE kontaktira Google/OpenLibrary (nema curenja IP adresa, manji promet na školskom Wi-Fi-ju). Neuspeh → generisana korica.
+
+### Ćirilica i font
+- **Transliteracija**: dodati parovi za Q→К, W→В, X→Кс, Y→Ј (i mala slova) — „Wolf“→„Волф“, „Xavier“→„Ксавиер“; `searchKey` normalizuje i q/w/x/y pa pretraga radi u oba pisma. („injekcija“→„ињекција“ je ispravno srpsko ćirilično pisanje — digraf nj→њ.)
+- **Font**: DM Sans nema ćirilicu — Arimo (ima ćirilicu) je sada odmah iza DM Sans-a u sans steku (`fonts.css`, `tailwind.config.ts`), pa ćirilica uvek dobija Arimo.
+- **Admin stranice** više ne hardkoduju `"latin"` za poruku o zabrani pristupa — koriste pismo iz kolačića (`pageScript()` u `lib/admin-page.ts`).
+- **QuickLoan**: ime, odeljenje, serverske greške i rezultat se prikazuju kroz `display()` (izabrano pismo).
+
+### UI i pristupačnost
+- Neprijavljeni više ne vide „Moje pozajmice“/„Rezervacije“ (desktop-nav, bottom-nav, početna „Brzi pristup“).
+- Prijava: `autoComplete="username"` (bilo „email“).
+- Sačuvani filteri kataloga više NE čuvaju slobodni tekst pretrage `q` u localStorage (deljeni školski računar).
+- Bedž u staff navigaciji ima smislen `aria-label` („Kašnjenja: 5“), ne samo broj.
+- Dugme u loading stanju više ne gubi fokus (`aria-disabled` umesto `disabled`).
+- `window.confirm` zamenjen dvoklik-potvrdom (sa istekom od 6 s) kod brisanja knjige.
+- Uklonjen `background-attachment: fixed`; svih 21 `transition-all` → eksplicitna lista osobina (bez layout osobina).
+
+### Zavisnosti i tehnički dug
+- **`@aws-sdk/client-s3` uklonjen** iz dependencies (nigde se ne importuje; unzipper ga ima samo kao lazy S3 require — `exceljs` je sada `serverExternalPackages`, pa build ne puca).
+- **XLSX test proširen**: round-trip pisanje+čitanje (PK magični bajtovi, ponovno učitavanje, iste vrednosti ćelija) — pokriva i archiver/glob i unzipper override-e.
+- **`dummyHash`** se više ne računa pri učitavanju modula (argon2 u svakom importu) — pokreće ga `instrumentation.node.ts` pri startu servera (`primeDummyHash()`), uz lazy fallback.
+
+### Provereno
+- `tsc --noEmit` ✓, `eslint` ✓ (0 grešaka), `vitest run` ✓ (107 testova), `next build` ✓, `npm audit --omit=dev --audit-level=high` → 0 ranjivosti, `check:encoding` ✓.
+
 ## 1.6.1 — 2026-12-11
 
 **HOTFIX** — bezbednosne zavisnosti (CI audit):

@@ -178,11 +178,9 @@ jobs:
       - name: Build
         run: npm run build
 
-      - name: Obavezna 2FA za osoblje (produkcijski default)
-        env:
-          SEED_PASSWORD: "Biblioteka2026!"
-          NODE_ENV: "development"
-        run: npm run test:staff-2fa
+      # Napomena: `npm run test:staff-2fa` se NAMERNO ne pokreće u CI-ju —
+      # zahteva produkcijsko okruženje (SMTP/HTTPS/2FA) koje CI nema.
+      # Pokreće se ručno pre prelaska na javni hosting (vidi README, "Pre prelaska na javni/online hosting").
 
       - name: Provera Docker konfiguracije
         run: docker compose config --quiet

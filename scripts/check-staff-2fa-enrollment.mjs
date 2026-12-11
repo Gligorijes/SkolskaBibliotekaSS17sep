@@ -7,6 +7,7 @@
  */
 import { spawn } from "node:child_process";
 import { join } from "node:path";
+import { readFileSync } from "node:fs";
 
 const root = process.cwd();
 const port = process.env.STAFF_2FA_PORT ?? "3100";
@@ -14,14 +15,38 @@ const base = `http://127.0.0.1:${port}`;
 const email = process.env.STAFF_2FA_EMAIL ?? "bibliotekar@biblioteka.ss17sep.edu.rs";
 const password = process.env.SEED_PASSWORD ?? "Biblioteka2026!";
 
+// Učitaj .env.local da bi standalone server imao JWT ključeve
+let envFromFile = {};
+try {
+  const content = readFileSync(join(root, ".env.local"), "utf8");
+  for (const line of content.split("\n")) {
+    const m = line.match(/^([A-Z_]+)=(.*)$/);
+    if (m) {
+      let val = m[2].trim();
+      if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
+        val = val.slice(1, -1);
+      }
+      envFromFile[m[1]] = val;
+    }
+  }
+} catch {
+  console.warn("⚠ .env.local nije pronađen, koristi se process.env");
+}
+
 const child = spawn(
   process.execPath,
   [join(root, ".next", "standalone", "server.js"), "-p", port],
   {
     cwd: root,
     // LAN_DEMO=1 dozvoljava testiranje produkcijskog defaulta bez SMTP kredencijala
-    // NODE_ENV=development da ne traži SMTP u produkcijskom defaultu
-    env: { ...process.env, ALLOW_STAFF_WITHOUT_2FA: "0", LAN_DEMO: "1", NODE_ENV: "development" },
+    // Prosledi JWT ključeve iz .env.local
+    env: {
+      ...process.env,
+      ...envFromFile,
+      ALLOW_STAFF_WITHOUT_2FA: "0",
+      LAN_DEMO: "1",
+      NODE_ENV: "development",
+    },
     stdio: ["ignore", "pipe", "pipe"],
   },
 );

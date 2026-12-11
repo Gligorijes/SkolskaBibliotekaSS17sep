@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { BookX, Plus } from "lucide-react";
+import { buttonVariants } from "./ui/button";
 
 /** Prazno stanje sa jasnom sledećom akcijom. */
 export function EmptyState({
@@ -17,7 +18,7 @@ export function EmptyState({
   variant?: "primary" | "outline" | "accent";
   icon?: React.ReactNode;
 }) {
-  const variantClass = variant === "primary" ? "btn-primary" : variant === "accent" ? "btn-accent" : "btn-outline";
+  const styleVariant = variant === "primary" ? "default" : variant;
   const iconNode = CustomIcon ?? <BookX size={24} />;
   return (
     <div className="card relative flex flex-col items-center gap-3 overflow-hidden px-6 py-12 text-center">
@@ -36,7 +37,7 @@ export function EmptyState({
         <p className="max-w-md text-sm leading-relaxed text-navy-500 dark:text-navy-400">{description}</p>
       )}
       {actionHref && actionLabel && (
-        <Link href={actionHref} className={`btn ${variantClass} mt-1 min-w-[160px] items-center justify-center gap-2`}>
+        <Link href={actionHref} className={buttonVariants({ variant: styleVariant, className: "mt-1 min-w-[160px] gap-2" })}>
           {variant === "primary" && <Plus size={16} aria-hidden />}
           {actionLabel}
         </Link>

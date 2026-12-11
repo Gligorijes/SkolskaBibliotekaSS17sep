@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
 import { display, type Script, resolveScript } from "@/lib/translit";
+import { buttonVariants } from "@/components/ui/button";
 
 export const metadata = pageMetadata("Pomoć bibliotekaru");
 
@@ -118,7 +119,7 @@ export default async function LibrarianHelpPage() {
             </span>
             <h2 className="mt-3 font-display text-lg font-bold">{title}</h2>
             <p className="mt-2 flex-1 text-sm leading-relaxed text-navy-600 dark:text-navy-300">{text}</p>
-            <Link href={href} className="btn btn-outline mt-4 w-full justify-center">
+            <Link href={href} className={buttonVariants({ variant: "outline", className: "mt-4 w-full justify-center" })}>
               {action}
             </Link>
           </article>
@@ -147,7 +148,7 @@ export default async function LibrarianHelpPage() {
             </p>
           </div>
         </div>
-        <Link href="/bibliotekar" className="btn btn-primary">
+        <Link href="/bibliotekar" className={buttonVariants()}>
           {display("Nazad na panel", script)}
         </Link>
       </section>

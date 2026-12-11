@@ -9,12 +9,14 @@ import { isNavItemActive, type StaffNavGroup, type BadgeKey } from "./nav-items"
 const WARNING_BADGES: BadgeKey[] = ["overdue", "openIncidents"];
 
 export function StaffNav({
+  id,
   groups,
   script,
   badges,
   pathname,
   onNavigate,
 }: {
+  id?: string;
   groups: StaffNavGroup[];
   script: Script;
   badges: StaffBadges;
@@ -22,7 +24,7 @@ export function StaffNav({
   onNavigate?: () => void;
 }) {
   return (
-    <nav aria-label={display("Navigacija osoblja", script)}>
+    <nav id={id} aria-label={display("Navigacija osoblja", script)}>
       {groups.map((group, index) => (
         <div key={group.id}>
           {index > 0 && <div className="rule my-2" aria-hidden />}

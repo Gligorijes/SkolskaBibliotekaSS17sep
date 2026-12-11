@@ -41,7 +41,7 @@ export function StaffBadge({ value, tone }: { value: number | undefined; tone: "
   if (!value || value <= 0) return null;
   return (
     <span
-      className={cn("badge ml-auto shrink-0 tabular-nums", tone === "warning" ? "badge-warning" : "badge-info")}
+      className={cn("badge ml-auto shrink-0 tabular-nums", tone === "warning" ? "badge-warn" : "badge-brand")}
       aria-label={`${value}`}
     >
       {value > 99 ? "99+" : value}

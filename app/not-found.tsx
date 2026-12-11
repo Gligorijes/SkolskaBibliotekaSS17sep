@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { display, type Script, resolveScript } from "@/lib/translit";
+import { buttonVariants } from "@/components/ui/button";
 
 /** Lokalizovana 404 stranica unutar korisničkog okvira aplikacije. */
 export default async function NotFound() {
@@ -17,10 +18,10 @@ export default async function NotFound() {
           {display("Adresa koju ste uneli nema u biblioteci. Proverite link ili se vratite na katalog.", script)}
         </p>
         <div className="flex flex-wrap gap-3">
-          <Link href="/" className="btn btn-primary">
+          <Link href="/" className={buttonVariants()}>
             {display("Početna", script)}
           </Link>
-          <Link href="/katalog" className="btn btn-outline">
+          <Link href="/katalog" className={buttonVariants({ variant: "outline" })}>
             {display("Katalog", script)}
           </Link>
         </div>

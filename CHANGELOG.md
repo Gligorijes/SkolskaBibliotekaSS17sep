@@ -1,3 +1,31 @@
+## 1.6.0 — 2026-12-11
+
+**FAZE 3–5** — pristupačnost, čišćenje duga i performanse:
+
+### FAZA 3 — UX, pristupačnost i kvalitet
+- **QuickLoan** (`components/quick-loan.tsx`): „Unesi ručno“ se automatski bira na uređajima bez kamere ili sa mišem; polje za članski broj dobija fokus; tabovi imaju potpun ARIA model (`tablist`/`tab`/`tabpanel`, `aria-controls`, roving `tabIndex`, ArrowLeft/Right sa ciklusom, Home/End)
+- **CatalogToolbar** (`components/catalog-toolbar.tsx`): oba `<details>` padajuća menija zatvaraju se na Esc i klik van, fokus se vraća na `summary`; detaljni filteri se više ne zovu „Više“ da se ne bi duplirali sa listom kategorija
+- **ErrorBoundary** (`components/error-boundary.tsx`): greška se loguje kroz `console.error` (sa stack-om), opciono se prosleđuje Sentry-ju ako postoji; u razvoju je dostupan `<details>` sa stack-om; dugme „Pokušaj ponovo“ ostaje primarna akcija
+- **Kontrast i čitljivost** (`app/globals.css`, `components/ui/button.tsx`, `components/site-header.tsx`, `components/search-bar.tsx`): placeholder ≥ 4.5:1 (nova `--placeholder` promenljiva), bela slova na avataru ≥ 4.5:1, uklonjen samostalan tekst ispod 12px, comfort režim bez `!important`
+- **Skip-link** (`components/app-main.tsx`): `<main id="glavni-sadrzaj">` postoji na svakoj stranici, uključujući `/prijava`, `/offline` i staff panele
+- **Drawer** (`components/staff/staff-drawer.tsx`, `staff-nav.tsx`): `aria-controls` se postavlja samo dok je meni otvoren
+
+### FAZA 4 — Tehnički dug i dokumentacija
+- **Jedan sistem dugmadi**: uklonjene `.btn*` klase iz `app/globals.css`; sva dugmad i link-dugmad koriste `Button`/`buttonVariants` (`components/ui/button.tsx`)
+- **Kanonski bedževi**: zadržane samo `.badge-ok`, `.badge-warn`, `.badge-brand`, `.badge-neutral`, `.badge-danger`; migrirani `success`/`warning`/`info`
+- **Mrtav kod**: uklonjen neiskorišćen `rotateSession` (i prateći grace helpers) iz `lib/session.ts`, uklonjena direktna `unzipper` zavisnost i zastareo komentar na `lib/ssrf.ts`; `services/onboarding.ts`, `services/mail.ts` i rute za oporavak lozinke su zadržani jer su aktivno korišćeni
+- **Dokumentacija**: `README.md` i `docs/vodic-za-pokretanje.md` osveženi na `v1.6.0`, bez Google prijave i bez Vercel/Supabase uputstava; `docs/deploy.md` opisuje primarni Windows + Caddy put i Docker/Caddy alternativu
+- **Encoding guard u CI-u**: `npm run check:encoding` je obavezan korak; popravljeni svi pronađeni mojibake zapisi (`CHANGELOG.md`, `db/seed.ts`, `services/jobs.ts`, `tests/env.test.ts`, `.github/workflows/ci.yml`)
+
+### FAZA 5 — Performanse
+- **`getCurrentUser` keširan** (`lib/auth.ts`): React `cache()` deli jedan upit po request-u između layout-a, zaglavlja, podnožja i stranice
+- **Početna strana** (`app/page.tsx`): nezavisni upiti idu kroz `Promise.all`, umesto niza sekvencijalnih čekanja
+- **Najčitanije**: računa se samo pozajmice iz poslednjih godinu dana (`loans.loanedAt`), pa je prikaz aktuelniji i upit je lakši
+- **Animacije**: uklonjen `backdrop-blur` sa `.card` i `pulse-dot` animacija sa indikatora dostupnosti; pulsiranje ostaje samo na skeletonima
+
+### Provereno
+- `npm run typecheck`, `npm run lint`, `npm test` (105 testova), `npm run check:encoding` i `npm run build` prolaze lokalno; E2E test za jedinstveni `#glavni-sadrzaj` ažuriran na novo ponašanje.
+
 ## 1.5.0 — 2026-12-11
 
 **FAZA 2** — funkcionalna poboljšanja i hardenings (visok prioritet):
@@ -6,7 +34,7 @@
 - **QuickLoan: skeniranje barkoda primerka** (`components/quick-loan.tsx`): bibliotekar više ne uzima `copies[0]` automatski, već bira/skenira konkretan slobodan primerak iz liste (UI sa dugmetima + Scanner za barkod)
 - **/api/isbn rate limit + cache OpenLibrary** (`app/api/isbn/route.ts`): 30 req/min po korisniku, in-memory cache 24h za spoljne servise (Google Books, Open Library) — smanjuje kvote i latency
 - **Argon2 semafor: eager dummyHash** (`lib/password.ts`): `dummyHash()` se računa pri startu aplikacije (ne na prvoj prijavu), eliminiše prvi-request spike
-- **Encoding CI guard** (`scripts/check-encoding.mjs` + `npm run check:encoding`): detektuje mojibake (Ã, Å, Ä, â€) u CI-u — sprečava commit-ovanje pogrešno kodiranih fajlova
+- **Encoding CI guard** (`scripts/check-encoding.mjs` + `npm run check:encoding`): detektuje tipične mojibake sekvence u CI-u — sprečava commit-ovanje pogrešno kodiranih fajlova
 - **IP_HASH_SECRET min 32B** (`lib/env.ts`): validacija okruženja sada zahteva 32+ bajta
 - **isLocalHost** (`lib/env.ts`): smršten samo na `localhost` / `127.0.0.1` / `::1` — privatne mreže (192.168.x, 10.x, 172.16-31.x) više ne prolaze kao "lokalni host" u produkciji
 
@@ -34,7 +62,7 @@ Provere: typecheck ✓, lint ✓ (0 grešaka, 5 postojećih warninga), testovi 1
 
 Hotfix izdanje — popravljeni regresioni problemi iz 1.3.0 i starih izdanja:
 
-- **Pokvareno kodiranje (mojibake)**: `app/bibliotekar/page.tsx` vraćen na čistu verziju iz `ff37c4b` (samo naslov stranice ostaje „Bibliotekar“); istovremeno popravljeno kodiranje u `db/seed.ts`, `services/jobs.ts`, `lib/env.ts`, `db/schema.ts`, `.env.example`, `.github/workflows/ci.yml` i starim unosima u `CHANGELOG.md` (UTF-8 → cp1252 mojibake, npr. KaÅ¡njenja → Kašnjenja)
+- **Pokvareno kodiranje (mojibake)**: `app/bibliotekar/page.tsx` vraćen na čistu verziju iz `ff37c4b` (samo naslov stranice ostaje „Bibliotekar“); istovremeno popravljeno kodiranje u `db/seed.ts`, `services/jobs.ts`, `lib/env.ts`, `db/schema.ts`, `.env.example`, `.github/workflows/ci.yml` i starim unosima u `CHANGELOG.md` (pogrešno dekodiran UTF-8, npr. „Kašnjenja“)
 - **HTTPS kolačići**: `setAuthCookies` sada upisuje `__Host-access_token` / `__Host-refresh_token` sa `Secure; Path=/; SameSite=Lax` kada je zahtev secure (ranije je upisivao bez prefiksa, a čitači su tražili prefiks — prijava nije radila na HTTPS produkciji); login/refresh/logout/logout-all sada prosleđuju `req` radi tačne detekcije iza reverse proxy-ja
 - **FondPurge potvrda**: uklonjen `.toUpperCase()` — samo tačan unos „OBRIŠI SVE“ (velika slova, ćirilica/latinica) prolazi i client i server (`z.literal`)
 - **Admin panel 2FA**: uklonjen link ka `/dvofaktorska` iz amber upozorenja (2FA je u lokalnom režimu deaktivirana, pa je dugme bilo konfliktno); tekst objašnjava zašto dugmeta nema
@@ -158,7 +186,7 @@ Dodatne bezbednosne i stabilnost ispravke:
 - PROTECTED_PREFIXES u proxy.ts: dodati /moji-podaci, /zahtevi, /predlog-nabavke, /izvestaji
 - README beleška o 2FA/step-up isključenom sa checklistom za reaktivaciju
 - CSRF zaštita za POST/PUT/PATCH/DELETE na zaštićenim rutama (proxy.ts + lib/crypto.ts)
-- SMTP_FROM popravljen u lib/env.ts (Å¡kola -> škola)
+- SMTP_FROM popravljen u lib/env.ts (pogrešno kodirana reč „škola“)
 - Encoding popravke: uklonjeni BOM iz fajlova, popravljen mojibake u db/schema.ts
 
 Provere: typecheck ✓, lint ✓, test (94) ✓, build ✓
@@ -305,7 +333,7 @@ Sistem se pokreće iz **jednog foldera** i prenosi se kopiranjem — bez instali
 
 - Novi skriptovi u `scripts/portable/`: `setup.ps1` jednokratno kopira PostgreSQL i Node.js u `vendor\`, inicijalizuje bazu u `.data\pg`, pravi role i `.env.local`, primenjuje migracije i pravi produkcijski build; `start.ps1` pokreće bazu i sajt i otvara pregledač; `stop.ps1` zaustavlja oboje. Dvoklik na `setup.cmd`, `start.cmd`, odnosno `stop.cmd`.
 - Baza koristi port **55432** da ne bi smetala PostgreSQL-u instaliranom u sistemu; sajt ostaje na portu **3000**. Svi podaci (korisnici, knjige, pozajmice, audit) ostaju u `.data\pg` i idu sa folderom na drugi računar; tajne su u `.env.local`.
-- PostojeÄ‡i podaci se automatski uvoze iz `.data\import.dump` pri prvoj pripremi foldera (u ovom izdanju: 35 korisnika i 452 knjige); ako nema uvoza, baza se puni iz `db/seed.ts`. Uvoz je idempotentan i ne prepisuje podatke ako baza veÄ‡ ima korisnike.
+- Postojeći podaci se automatski uvoze iz `.data\import.dump` pri prvoj pripremi foldera (u ovom izdanju: 35 korisnika i 452 knjige); ako nema uvoza, baza se puni iz `db/seed.ts`. Uvoz je idempotentan i ne prepisuje podatke ako baza već ima korisnike.
 - `backup.cmd` i `scripts/backup-db.mjs` sada pronalaze `pg_dump` i u `vendor\pgsql\bin`, pa rezervna kopija radi i na računaru bez instaliranog PostgreSQL-a.
 - `.data/`, `vendor/`, `backups/` i `*.pid` dodati su u `.gitignore` — folder se prenosi fizičkom kopijom, ne kroz git.
 - Dokumentacija: novi `docs/prenosivi-folder.md`, ažuriran `README.md` (verzija `v1.0.3` → `v1.0.4`, novi put za školu) i `docs/vodic-za-pokretanje.md`; u `AGENTS.md` zapisana konvencija da svako izdanje dobija i GitHub Release.
@@ -379,6 +407,6 @@ Prva zvanična verzija sistema „Školska biblioteka SS17sep“.
 - Validacija: typecheck, lint, 53 unit testa sa pragovima pokrivenosti, 19 E2E scenarija (uključujući axe), produkcijski `npm audit` sa 0 ranjivosti i LAN health provera.
 - Inicijalizacija baze daje migracionoj roli `CREATE` na nivou baze (potrebno za Drizzle šemu `drizzle` i `pg_trgm`), kako u Docker stack-u tako i u CI-u.
 - Docker build koristi samo privremeni, ne-tajni `DATABASE_URL` u builder fazi; pravi konektioni string ubrizgava se tek pri pokretanju kontejnera.
-- CI pokreÄ‡e E2E sa 2 radnika (lokalno 4) da bi izbegao isteke vremena na sporijem runner-u.
+- CI pokreće E2E sa 2 radnika (lokalno 4) da bi izbegao isteke vremena na sporijem runner-u.
 - Dodat runbook za prvo zvanično pokretanje na lokalnom Windows računaru (`docs/pokretanje-windows.md`) sa Caddy HTTPS-om, Task Scheduler poslovima i produkcijskim generatorom tajni.
 

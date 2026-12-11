@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import "./globals.css";
 import { display, resolveScript, type Script, DEFAULT_SCRIPT } from "@/lib/translit";
+import { Button, buttonVariants } from "@/components/ui/button";
 
 const subscribe = () => () => {};
 const serverScript: Script = DEFAULT_SCRIPT;
@@ -47,13 +48,13 @@ export default function GlobalError({
           </p>
           {digest ? <p className="font-mono text-xs">{digest}</p> : null}
           <div className="flex flex-wrap gap-3">
-            <button type="button" onClick={retry} className="btn btn-primary">
+            <Button type="button" onClick={retry}>
               {display("Pokušaj ponovo", script)}
-            </button>
-            <Link href="/" className="btn btn-outline">
+            </Button>
+            <Link href="/" className={buttonVariants({ variant: "outline" })}>
               {display("Početna", script)}
             </Link>
-            <Link href="/katalog" className="btn btn-outline">
+            <Link href="/katalog" className={buttonVariants({ variant: "outline" })}>
               {display("Katalog", script)}
             </Link>
           </div>

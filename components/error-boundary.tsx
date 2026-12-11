@@ -1,9 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { catchError, type ErrorInfo } from "next/error";
 import { display, resolveScript, type Script, DEFAULT_SCRIPT } from "@/lib/translit";
+import { Button, buttonVariants } from "./ui/button";
+
+type SentryWindow = Window & {
+  Sentry?: { captureException?: (error: unknown) => void };
+};
 
 const subscribe = () => () => {};
 const serverScript: Script = DEFAULT_SCRIPT;
@@ -30,6 +35,16 @@ function ErrorBoundaryFallback(_props: Record<string, unknown>, { error, retry }
   // zatim usklađuje pismo iz kolačića bez hydration mismatch-a.
   const script = useSyncExternalStore(subscribe, clientScript, getServerScript);
 
+  // Greška se uvek beleži u konzolu (sa stack trace-om), a ako je Sentry
+  // prisutan na stranici, prosleđuje se i njemu.
+  useEffect(() => {
+    if (!error) return;
+    console.error("[ErrorBoundary]", error);
+    if (typeof window !== "undefined") {
+      (window as SentryWindow).Sentry?.captureException?.(error);
+    }
+  }, [error]);
+
   const digest =
     error && typeof error === "object" && "digest" in error
       ? String((error as { digest?: string }).digest ?? "")
@@ -53,16 +68,26 @@ function ErrorBoundaryFallback(_props: Record<string, unknown>, { error, retry }
           </p>
         ) : null}
         <div className="flex flex-wrap gap-3">
-          <button type="button" onClick={retry} className="btn btn-primary">
+          <Button type="button" onClick={retry}>
             {display("Pokušaj ponovo", script)}
-          </button>
-          <Link href="/" className="btn btn-outline">
+          </Button>
+          <Link href="/" className={buttonVariants({ variant: "outline" })}>
             {display("Početna", script)}
           </Link>
-          <Link href="/katalog" className="btn btn-outline">
+          <Link href="/katalog" className={buttonVariants({ variant: "outline" })}>
             {display("Katalog", script)}
           </Link>
         </div>
+        {process.env.NODE_ENV === "development" && error instanceof Error && error.stack ? (
+          <details className="text-left text-xs">
+            <summary className="cursor-pointer font-semibold">
+              {display("Detalji greške (dev)", script)}
+            </summary>
+            <pre className="mt-2 max-h-48 overflow-auto rounded-lg bg-navy-100 p-2 text-[11px] dark:bg-navy-950">
+              {error.stack}
+            </pre>
+          </details>
+        ) : null}
       </div>
     </div>
   );

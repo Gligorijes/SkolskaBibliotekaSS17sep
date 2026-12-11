@@ -2,18 +2,19 @@ import { pageMetadata } from "@/lib/metadata";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { ArrowRight, BookMarked, BookOpen, CalendarClock, Library } from "lucide-react";
-import { and, count, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, count, desc, eq, gte, inArray, isNull, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { books, bookCopies, loans, requiredReadings, schoolYears } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
 import { display, type Script, resolveScript } from "@/lib/translit";
 import { t } from "@/lib/i18n";
-import { formatDate, daysUntil } from "@/lib/dates";
+import { formatDate, daysUntil, oneYearAgo } from "@/lib/dates";
 import { SearchBar } from "@/components/search-bar";
 import { BookCard } from "@/components/book-card";
 import { BookCover } from "@/components/book-cover";
 import { CountUp } from "@/components/count-up";
 import { EmptyState } from "@/components/empty-state";
+import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 export const metadata = pageMetadata("Početna");
@@ -35,35 +36,72 @@ export default async function HomePage() {
   const script: Script = resolveScript(store.get("sb_script")?.value);
   const user = await getCurrentUser();
 
-  const latest = await db
-    .select()
-    .from(books)
-    .where(isNull(books.discardedAt))
-    .orderBy(desc(books.createdAt))
-    .limit(6);
+  // Sve nezavisne upite pokrećemo paralelno; „Najčitanije“ gleda samo poslednjih
+  // godinu dana pa je upit relevantniji i skenira manje redova.
+  const popularSince = oneYearAgo();
+  type ActiveLoan = {
+    id: string;
+    title: string;
+    authors: string;
+    category: string | null;
+    coverUrl: string | null;
+    dueAt: Date;
+  };
+  const activeLoansQuery: Promise<ActiveLoan[]> = user
+    ? db
+        .select({
+          id: loans.id,
+          title: books.title,
+          authors: books.authors,
+          category: books.category,
+          coverUrl: books.coverUrl,
+          dueAt: loans.dueAt,
+        })
+        .from(loans)
+        .innerJoin(bookCopies, eq(loans.copyId, bookCopies.id))
+        .innerJoin(books, eq(bookCopies.bookId, books.id))
+        .where(and(eq(loans.userId, user.id), isNull(loans.returnedAt)))
+        .orderBy(loans.dueAt)
+        .limit(5)
+    : Promise.resolve([]);
 
-  const popular = await db
-    .select({
-      id: books.id,
-      title: books.title,
-      authors: books.authors,
-      category: books.category,
-      coverUrl: books.coverUrl,
-      times: sql<number>`count(*)::int`,
-    })
-    .from(loans)
-    .innerJoin(bookCopies, eq(loans.copyId, bookCopies.id))
-    .innerJoin(books, eq(bookCopies.bookId, books.id))
-    .where(isNull(books.discardedAt))
-    .groupBy(books.id)
-    .orderBy(desc(sql`count(*)`))
-    .limit(5);
-
-  const [activeYear] = await db
-    .select()
-    .from(schoolYears)
-    .where(eq(schoolYears.isActive, true))
-    .limit(1);
+  const [
+    latest,
+    popular,
+    [activeYear],
+    [{ value: totalBooks }],
+    [{ value: availableCopies }],
+    [{ value: activeLoanCount }],
+    activeLoans,
+  ] = await Promise.all([
+    db
+      .select()
+      .from(books)
+      .where(isNull(books.discardedAt))
+      .orderBy(desc(books.createdAt))
+      .limit(6),
+    db
+      .select({
+        id: books.id,
+        title: books.title,
+        authors: books.authors,
+        category: books.category,
+        coverUrl: books.coverUrl,
+        times: sql<number>`count(*)::int`,
+      })
+      .from(loans)
+      .innerJoin(bookCopies, eq(loans.copyId, bookCopies.id))
+      .innerJoin(books, eq(bookCopies.bookId, books.id))
+      .where(and(isNull(books.discardedAt), gte(loans.loanedAt, popularSince)))
+      .groupBy(books.id)
+      .orderBy(desc(sql`count(*)`))
+      .limit(5),
+    db.select().from(schoolYears).where(eq(schoolYears.isActive, true)).limit(1),
+    db.select({ value: count() }).from(books).where(isNull(books.discardedAt)),
+    db.select({ value: count() }).from(bookCopies).where(eq(bookCopies.status, "available")),
+    db.select({ value: count() }).from(loans).where(isNull(loans.returnedAt)),
+    activeLoansQuery,
+  ]);
 
   let reading: Array<{ book: typeof books.$inferSelect }> = [];
   if (user?.grade && activeYear) {
@@ -80,39 +118,6 @@ export default async function HomePage() {
       )
       .limit(6);
   }
-
-  let activeLoans: Array<{
-    id: string;
-    title: string;
-    authors: string;
-    category: string | null;
-    coverUrl: string | null;
-    dueAt: Date;
-  }> = [];
-  if (user) {
-    activeLoans = await db
-      .select({
-        id: loans.id,
-        title: books.title,
-        authors: books.authors,
-        category: books.category,
-        coverUrl: books.coverUrl,
-        dueAt: loans.dueAt,
-      })
-      .from(loans)
-      .innerJoin(bookCopies, eq(loans.copyId, bookCopies.id))
-      .innerJoin(books, eq(bookCopies.bookId, books.id))
-      .where(and(eq(loans.userId, user.id), isNull(loans.returnedAt)))
-      .orderBy(loans.dueAt)
-      .limit(5);
-  }
-
-  const [{ value: totalBooks }] = await db.select({ value: count() }).from(books).where(isNull(books.discardedAt));
-  const [{ value: availableCopies }] = await db
-    .select({ value: count() })
-    .from(bookCopies)
-    .where(eq(bookCopies.status, "available"));
-  const [{ value: activeLoanCount }] = await db.select({ value: count() }).from(loans).where(isNull(loans.returnedAt));
 
   const available = await availability([
     ...latest.map((b) => b.id),
@@ -135,7 +140,7 @@ export default async function HomePage() {
         <div aria-hidden className="pointer-events-none absolute -right-14 bottom-16 h-48 w-48 rounded-full bg-brand-400/20 blur-3xl" />
         <div className="relative grid gap-10 px-6 pb-8 pt-9 sm:px-10 sm:pb-10 sm:pt-11 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-center">
           <div className="reveal-1 relative max-w-2xl">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-accent-300">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent-300">
               {display("Školska biblioteka · Srednja škola „17. septembar“", script)}
             </p>
             <h1 className="mt-3 font-display text-3xl font-bold leading-[1.1] tracking-tight sm:text-[38px]">
@@ -152,7 +157,7 @@ export default async function HomePage() {
             </div>
 
             <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3">
-              <Link href="/katalog" className="btn btn-accent px-5 shadow-glow">
+              <Link href="/katalog" className={buttonVariants({ variant: "accent", className: "px-5 shadow-glow" })}>
                 {display("Istraži katalog", script)} <ArrowRight size={16} aria-hidden className="transition-transform duration-150 group-hover:translate-x-0.5" />
               </Link>
               <Link
@@ -166,7 +171,7 @@ export default async function HomePage() {
 
           <nav aria-label={display("Brzi pristup", script)} className="reveal-3 relative hidden lg:block">
             <div className="rounded-2xl border border-white/15 bg-white/[0.07] p-3 shadow-lift backdrop-blur-md">
-              <p className="px-3 pb-2 pt-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-accent-200">
+              <p className="px-3 pb-2 pt-1 text-xs font-semibold uppercase tracking-[0.16em] text-accent-200">
                 {display("Brzi pristup", script)}
               </p>
               {[
@@ -199,7 +204,7 @@ export default async function HomePage() {
         <dl className="reveal-2 relative grid grid-cols-3 divide-x divide-white/10 border-t border-white/10 bg-navy-950/10">
           {stats.map((stat) => (
             <div key={stat.label} className="px-5 py-4 transition hover:bg-white/5 sm:px-8">
-              <dt className="text-[10px] font-semibold uppercase leading-tight tracking-[0.12em] text-navy-300 sm:text-[11px]">
+              <dt className="text-xs font-semibold uppercase leading-tight tracking-[0.12em] text-navy-300 sm:text-xs">
                 {stat.label}
               </dt>
               <dd className="mt-1.5 font-display text-xl font-bold leading-none tabular-nums sm:text-2xl">

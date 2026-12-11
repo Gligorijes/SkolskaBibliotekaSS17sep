@@ -55,7 +55,8 @@ const nextConfig: NextConfig = {
     // Slike se služe direktno (bez /_next/image optimizera) — taj endpoint je
     // zatvoren u proxy.ts (403), čime se uklanja SSRF/bandwidth vektor zloupotrebe.
     unoptimized: true,
-    // Dozvoljene domene za korice (SSRF zaštita je dodatno u lib/ssrf.ts).
+    // Dozvoljene domene za korice; optimizator slika je isključen, pa se
+    // eksterni URL-ovi ne proxy-uju kroz server.
     remotePatterns: [
       { protocol: "https", hostname: "tehnika.edu.rs" },
       { protocol: "https", hostname: "covers.openlibrary.org" },

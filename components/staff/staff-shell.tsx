@@ -11,6 +11,7 @@ import { useStaffBadges } from "./staff-badges";
 import { StaffDrawer } from "./staff-drawer";
 import { StaffNav } from "./staff-nav";
 import { PageTransition } from "../page-transition";
+import { buttonVariants } from "../ui/button";
 
 /**
  * Zajednička leva navigacija za osoblje. Prikazuje se globalno (svuda) kad je
@@ -55,7 +56,7 @@ export function StaffShell({
             <button
               type="button"
               onClick={() => setCollapsed((v) => !v)}
-              className="btn btn-ghost grid h-10 w-10 shrink-0 place-items-center rounded-xl p-0"
+              className={buttonVariants({ variant: "ghost", className: "grid h-10 w-10 shrink-0 place-items-center rounded-xl p-0" })}
               aria-label={toggleLabel}
               aria-expanded={!collapsed}
               aria-controls="staff-side-nav"

@@ -87,10 +87,10 @@ export default async function LibrarianPage() {
       .limit(6),
   ]);
   const suggestionBadge: Record<string, string> = {
-    pending: "badge-warning",
-    approved: "badge-info",
+    pending: "badge-warn",
+    approved: "badge-brand",
     rejected: "badge-danger",
-    purchased: "badge-success",
+    purchased: "badge-ok",
   };
 
   const statCards = [
@@ -184,7 +184,7 @@ export default async function LibrarianPage() {
                       <p className="truncate font-medium text-navy-900 dark:text-navy-100">{row.title}</p>
                       <p className="text-navy-500 dark:text-navy-400">{row.firstName} {row.lastName} · {formatDate(row.loanedAt)}</p>
                     </div>
-                    <span className={row.returnedAt ? "badge badge-success" : late ? "badge badge-danger" : "badge badge-info"}>
+                    <span className={row.returnedAt ? "badge badge-ok" : late ? "badge badge-danger" : "badge badge-brand"}>
                       {row.returnedAt ? display("Vraćeno", script) : late ? display("Kasni", script) : display("Aktivno", script)}
                     </span>
                   </li>
@@ -229,7 +229,7 @@ export default async function LibrarianPage() {
           <a key={item.href} href={item.href} className="card card-hover group flex items-center justify-between gap-3 p-4 text-sm font-semibold text-navy-800 dark:text-navy-100">
             <span className="flex min-w-0 items-center gap-2">
               <span className="min-w-0 truncate">{item.label}</span>
-              {item.badge && <span className="badge badge-warning shrink-0">{item.badge}</span>}
+              {item.badge && <span className="badge badge-warn shrink-0">{item.badge}</span>}
             </span>
             <span aria-hidden className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-navy-100 text-xs text-navy-500 transition-all duration-150 ease-out-soft group-hover:translate-x-0.5 group-hover:bg-brand-700 group-hover:text-white dark:bg-navy-800 dark:text-navy-400">→</span>
           </a>

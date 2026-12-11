@@ -50,7 +50,7 @@ export function BookCard({
           : display("Nema slobodnih primeraka", script)
       }
     >
-      <span aria-hidden className={cn("h-1.5 w-1.5 rounded-full animate-pulse-dot", hasCopies ? "bg-emerald-500" : "bg-gold-500")} />
+      <span aria-hidden className={cn("h-1.5 w-1.5 rounded-full", hasCopies ? "bg-emerald-500" : "bg-gold-500")} />
       <span className="truncate">
         {hasCopies ? `${display("Dostupno", script)} (${availableCount})` : display("Nema na stanju", script)}
       </span>

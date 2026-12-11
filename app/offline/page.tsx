@@ -2,6 +2,7 @@ import { pageMetadata } from "@/lib/metadata";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { display, type Script, resolveScript } from "@/lib/translit";
+import { buttonVariants } from "@/components/ui/button";
 
 export const metadata = pageMetadata("Nema konekcije");
 
@@ -16,7 +17,7 @@ export default async function OfflinePage() {
       <p className="mt-3 text-navy-600 dark:text-navy-300">
         {display("Trenutno ste bez internet konekcije. Poslednje posećene stranice kataloga mogu biti dostupne offline.", script)}
       </p>
-      <Link href="/katalog" className="btn mt-6 bg-school-700 text-white">
+      <Link href="/katalog" className={buttonVariants({ className: "mt-6" })}>
         {display("Pokušaj ponovo", script)}
       </Link>
     </div>

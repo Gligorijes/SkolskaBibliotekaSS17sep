@@ -249,7 +249,7 @@ export async function anonymizeExpiredUsers(
 
   await database.transaction(async (tx) => {
     // Kandidati se zaključavaju pre čitanja, pa niko ne može promeniti status
-    // izmeÄ‘u selekcije i upisa. Update ponovo proverava status i datum.
+    // između selekcije i upisa. Update ponovo proverava status i datum.
     const rows = await tx
       .select({
         id: users.id,

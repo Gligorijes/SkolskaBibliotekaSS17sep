@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { display, type Script } from "@/lib/translit";
 import type { StaffArea } from "@/lib/staff-area";
+import { buttonVariants } from "@/components/ui/button";
 
 /**
  * Pristupnica za staff panele. Renderuje se iz layout-a; main/skip-target
@@ -34,10 +35,10 @@ export function StaffDenied({
           )}
         </p>
         <div className="mt-4 flex flex-wrap gap-3">
-          <Link href={`/prijava?next=${area === "admin" ? "/admin" : "/bibliotekar"}`} className="btn btn-primary">
+          <Link href={`/prijava?next=${area === "admin" ? "/admin" : "/bibliotekar"}`} className={buttonVariants()}>
             {display("Prijava", script)}
           </Link>
-          <Link href="/" className="btn btn-outline">
+          <Link href="/" className={buttonVariants({ variant: "outline" })}>
             {display("Početna stranica", script)}
           </Link>
         </div>

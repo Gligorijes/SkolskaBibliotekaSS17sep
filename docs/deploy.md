@@ -2,14 +2,14 @@
 
 ## 1. Potvrđeno okruženje
 
-Cilj za izdanje 1.0 je **lokalni Windows računar u školi**: Node.js 22 +
+Primarni cilj je **lokalni Windows računar u školi**: Node.js 22 +
 PostgreSQL 17 + Caddy kao HTTPS proxy, bez Docker-a. Podaci ostaju u školi, u
 Srbiji/EU; cloud van EU se ne koristi. Detaljan korak-po-korak postupak je
 [`docs/pokretanje-windows.md`](pokretanje-windows.md) i on je primarni put.
 
 Docker/Compose varijanta (odeljak 3) je **alternativa** za eventualni VPS u
-Srbiji/EU ili za razvoj/testing, ne pretpostavka za 1.0. Shared/cPanel hosting
-se ne koristi (nema PostgreSQL 17/Node 22/Docker u potrebnom obliku).
+Srbiji/EU ili za razvoj/testing. Shared/cPanel hosting se ne koristi (nema
+PostgreSQL 17/Node 22/Docker u potrebnom obliku).
 
 ## 2. Lokalni Windows (primarni put)
 
@@ -68,24 +68,16 @@ curl -I https://biblioteka.tvoja-skola.edu.rs/katalog
 CI proverava `docker compose config`, oba Docker build cilja (`default` i
 `migrator`) i pokretanje `db` + `migrate` do uspešnog izlaza.
 
-### Vercel (samo demo/preview)
+### HTTPS i tajne
 
-Vercel je zgodan za prikaz UI-ja, ali nije primarni produkcijski put (vidi
-odeljak 1 i DPIA). Dve stvari su obavezne da stranice ne bi vraćale 500:
-
-- **Spoljna PostgreSQL baza.** Vercel ne hostuje bazu. `DATABASE_URL` mora da
-  pokazuje na bazu dostupnu sa interneta (npr. Neon ili Supabase), uz
-  `DB_SSL=true`. `localhost` baza sa razvojnog računara se ne vidi sa Vercela.
-- **Sve obavezne promenljive u Project → Settings → Environment Variables:**
-  `DATABASE_URL`, `JWT_PRIVATE_KEY`, `JWT_PUBLIC_KEY`, `FIELD_ENCRYPTION_KEY`,
-  `IP_HASH_SECRET`, `APP_URL=https://<projekat>.vercel.app`, `CRON_SECRET`,
-  `TRUST_PROXY=1`, `ALLOW_STAFF_WITHOUT_2FA=0`. Ako neka nedostaje, svaka ruta
-  vraća 500 uz `Neispravna ili nedostajuća okruženjska promenljiva`.
-
-Nakon unosa promenljivih pokrenuti migracije i seed nad tom bazom
-(`npm run db:migrate`, `npm run db:seed`) sa `DATABASE_URL_MIGRATIONS`, pa
-redeploy. Za stvarne podatke učenika koristiti primarni put iz odeljka 1;
-demo na Vercelu ne treba da sadrži lične podatke.
+Caddy automatski izdaje i obnavlja Let's Encrypt sertifikat za `APP_DOMAIN`
+(`ACME_EMAIL` mora biti validan). Aplikacija nije izložena direktno: `app`
+sluša samo na Docker mreži, a `caddy` prosleđuje saobraćaj na port 3000.
+Obavezne promenljive u `.env.local`: `POSTGRES_PASSWORD`, `APP_PASSWORD`,
+`MIGRATIONS_PASSWORD`, `JWT_PRIVATE_KEY`, `JWT_PUBLIC_KEY`,
+`FIELD_ENCRYPTION_KEY`, `IP_HASH_SECRET`, `CRON_SECRET`, `APP_DOMAIN`,
+`ACME_EMAIL` i `APP_URL=https://<domen>`. Ako neka nedostaje, aplikacija vraća
+500 uz `Neispravna ili nedostajuća okruženjska promenljiva`.
 
 ## 4. Cron raspored i tajna
 
@@ -162,18 +154,19 @@ proverava broj redova i da `sb_app` i dalje nema `UPDATE/DELETE` nad
 - [ ] `APP_URL` je tačan https domen; Caddy ima ispravan sertifikat.
 - [ ] Backup je prošao i probni restore je uspešan (evidencija sa datumom).
 - [ ] Prijava, 2FA, katalog, izdavanje i razduženje rade na pravom računaru.
-- [ ] Dozvoljeni domeni u administraciji odgovaraju školi; - [ ] `LAN_DEMO=1` nije postavljen u produkciji; kolačići su `Secure`, CSP koristi nonce bez inline stilova.
+- [ ] Dozvoljeni domeni u administraciji odgovaraju školi.
+- [ ] `LAN_DEMO=1` nije postavljen u produkciji; kolačići su `Secure`, CSP koristi nonce bez inline stilova.
 - [ ] Seed nije pokrenut nad bazom sa stvarnim podacima.
 - [ ] `/api/cron` vraća `ok: true` sa tokenom pročitanim iz zaštićenog fajla.
 
 ## 7. Potvrde koje daje škola pre go-live
 
-Tehničko izdanje 1.0 je spremno; organizacione odluke rukovaoca unose se u
+Tehničko izdanje je spremno; organizacione odluke rukovaoca unose se u
 interni dosije sistema:
 
 - Ime računara/domen (`biblioteka.local` ili javni domen) i kontakt ACME emaila.
 - Ime/kontakt ovlašćenog lica i DPO-a ako je imenovan (`docs/dpia.md`, `docs/evidencija-obrade.md`).
-- SMTP i Google OAuth kredencijali ako se koriste; sistem radi i bez njih uz evidenciju u redu mejlova.
+- SMTP kredencijali ako se koriste; sistem radi i bez njih uz evidenciju u redu mejlova.
 - Odluka o eksternom penetracionom testu — **do sada nije obavljen** (preporuka za širu produkciju).
 
 Odluka o retenciji: 12 meseci lični podaci i rezervacije, 24 meseca audit,

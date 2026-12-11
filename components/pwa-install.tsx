@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Download, X } from "lucide-react";
 import { display, type Script } from "@/lib/translit";
+import { Button } from "./ui/button";
 
 type BeforeInstallPromptEvent = Event & {
   prompt: () => Promise<void>;
@@ -63,17 +64,18 @@ export function PwaInstall({ script }: { script: Script }) {
           {display("Brži pristup katalogu i članskoj kartici.", script)}
         </p>
         <div className="mt-2 flex gap-2">
-          <button type="button" onClick={install} className="btn btn-primary px-3 py-1.5 text-xs">
+          <Button type="button" onClick={install} className="px-3 py-1.5 text-xs">
             {display("Instaliraj", script)}
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
+            variant="ghost"
             onClick={dismiss}
-            className="btn btn-ghost px-3 py-1.5 text-xs"
+            className="px-3 py-1.5 text-xs"
             aria-label={display("Ne prikazuj ponudu", script)}
           >
             {display("Ne sada", script)}
-          </button>
+          </Button>
         </div>
       </div>
       <button

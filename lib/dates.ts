@@ -6,6 +6,13 @@ import { sr, srLatn } from "date-fns/locale";
 
 export const TIME_ZONE = "Europe/Belgrade";
 
+/** Tačno godinu dana pre sada (za upite koji gledaju skorašnju aktivnost). */
+export function oneYearAgo(): Date {
+  const d = new Date();
+  d.setFullYear(d.getFullYear() - 1);
+  return d;
+}
+
 export function formatDate(value: Date | string): string {
   const d = typeof value === "string" ? parseISO(value) : value;
   return format(d, "dd.MM.yyyy.");

@@ -25,7 +25,7 @@ Ovo je **primarni i potvrđeni put** za izdanje 1.0. Docker/Compose varijanta iz
 mkdir C:\opt\biblioteka
 cd C:\opt\biblioteka
 git clone https://github.com/Gligorijes/SkolskaBibliotekaSS17sep.git .
-git checkout v1.0.1
+git checkout v1.6.0
 npm.cmd ci
 ```
 

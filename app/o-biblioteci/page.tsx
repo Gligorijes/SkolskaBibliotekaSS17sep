@@ -127,7 +127,7 @@ export default async function AboutPage() {
             <div key={profile.name} className="card card-hover p-4">
               <div className="flex items-start justify-between gap-3">
                 <h3 className="font-display font-bold">{display(profile.name, script)}</h3>
-                <span className="shrink-0 rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-semibold text-brand-700 dark:bg-brand-500/15 dark:text-brand-300">
+                <span className="shrink-0 rounded-full bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-700 dark:bg-brand-500/15 dark:text-brand-300">
                   {profile.years} {display("godine", script)}
                 </span>
               </div>

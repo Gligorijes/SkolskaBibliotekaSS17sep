@@ -4,7 +4,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { resolveScript, type Script } from "@/lib/translit";
 import { StaffDenied } from "@/components/staff/staff-denied";
 
-/** Administracija je dostupna isključivo ulozi dmin. */
+/** Administracija je dostupna isključivo ulozi admin. */
 export const dynamic = "force-dynamic";
 
 export default async function AdminLayout({ children }: { children: ReactNode }) {

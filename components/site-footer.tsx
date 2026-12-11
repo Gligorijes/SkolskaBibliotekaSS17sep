@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { display, type Script } from "@/lib/translit";
 import { AppContainer } from "./app-container";
+import { buttonVariants } from "./ui/button";
 import type { Role } from "@/db/schema";
 
 const SCHOOL_SITE = "https://tehnika.edu.rs/";
@@ -98,7 +99,7 @@ export function SiteFooter({ script, role }: { script: Script; role?: Role }) {
         </div>
 
         <div className="col-span-2 sm:col-span-1">
-          <a href={SCHOOL_SITE} target="_blank" rel="noopener noreferrer" className="btn btn-accent">
+          <a href={SCHOOL_SITE} target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: "accent" })}>
             {display("Nazad na sajt škole", script)} ↗
           </a>
           <p className="mt-4 text-xs text-navy-400">

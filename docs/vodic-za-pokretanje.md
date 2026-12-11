@@ -1,8 +1,8 @@
-# Vodič za pokretanje na bilo kom računaru (v1.0.4)
+# Vodič za pokretanje na bilo kom računaru (v1.6.0)
 
 Ovaj vodič objašnjava kako se sistem pokreće na **Windowsu, macOS-u i Linuxu**, za razvoj, za lokalnu LAN demonstraciju i za stvarnu produkciju. Sve tajne ostaju na računaru; repozitorijum ne sadrži `.env.local`, lozinke, sadržaj baze ni rezervne kopije.
 
-> **Preporučena verzija:** `v1.0.4`. `v1.0.0` je zamenjeno i ne treba ga instalirati.
+> **Preporučena verzija:** `v1.6.0`. Starija izdanja su istorijska i ne treba ih instalirati.
 
 ## 0. Izaberi put
 
@@ -70,7 +70,7 @@ Na Windowsu u PowerShellu uvek koristi `npm.cmd` umesto `npm` ako execution poli
 mkdir C:\opt\biblioteka
 cd C:\opt\biblioteka
 git clone https://github.com/Gligorijes/SkolskaBibliotekaSS17sep.git .
-git checkout v1.0.3
+git checkout v1.6.0
 npm.cmd ci
 ```
 
@@ -79,7 +79,7 @@ npm.cmd ci
 sudo mkdir -p /opt/biblioteka && sudo chown "$USER" /opt/biblioteka
 git clone https://github.com/Gligorijes/SkolskaBibliotekaSS17sep.git /opt/biblioteka
 cd /opt/biblioteka
-git checkout v1.0.3
+git checkout v1.6.0
 npm ci
 ```
 
@@ -482,7 +482,7 @@ Za Windows putanju dump-a i detalje vidi `docs/runbook-oporavak.md`. Pre bilo ka
 - [ ] Probni učenici su povučeni ili zamenjeni; lozinke osoblja promenjene.
 - [ ] `.env.local`, `cron-secret.txt` i `backups/` nisu u gitu.
 
-Škola i dalje potvrđuje domen/hostname, odgovorno lice/DPO, SMTP, Google OAuth i odluku o eksternom penetracionom testu. Eksterni penetracioni test **nije obavljen**; interni pregled ga ne zamenjuje.
+Škola i dalje potvrđuje domen/hostname, odgovorno lice/DPO, SMTP i odluku o eksternom penetracionom testu. Eksterni penetracioni test **nije obavljen**; interni pregled ga ne zamenjuje.
 
 ---
 

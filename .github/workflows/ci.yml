@@ -61,6 +61,9 @@ jobs:
       - name: Instaliraj zavisnosti
         run: npm ci
 
+      - name: Provera kodiranja (UTF-8)
+        run: npm run check:encoding
+
       - name: Provera spremnosti izdanja
         run: |
           test -f SECURITY.md
@@ -168,7 +171,7 @@ jobs:
           PGPASSWORD=postgres pg_restore -h 127.0.0.1 -U postgres -d biblioteka_restore_ci \
             --no-owner --exit-on-error "$dump"
           PGPASSWORD=postgres psql -h 127.0.0.1 -U postgres -d biblioteka_restore_ci -v ON_ERROR_STOP=1 -c \
-            "do \$\$ begin if to_regclass('public.users') is null or to_regclass('public.books') is null then raise exception 'oseÄ‡ljive tabele nisu restorovane'; end if; if (select count(*) from users) = 0 then raise exception 'restore je izgubio korisnike'; end if; if has_table_privilege('sb_app','audit_logs','UPDATE') or has_table_privilege('sb_app','audit_logs','DELETE') then raise exception 'sb_app ima pravo izmene audita posle restore-a'; end if; end \$\$;"
+            "do \$\$ begin if to_regclass('public.users') is null or to_regclass('public.books') is null then raise exception 'osetljive tabele nisu restorovane'; end if; if (select count(*) from users) = 0 then raise exception 'restore je izgubio korisnike'; end if; if has_table_privilege('sb_app','audit_logs','UPDATE') or has_table_privilege('sb_app','audit_logs','DELETE') then raise exception 'sb_app ima pravo izmene audita posle restore-a'; end if; end \$\$;"
           PGPASSWORD=postgres psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 \
             -c 'DROP DATABASE biblioteka_restore_ci;'
 

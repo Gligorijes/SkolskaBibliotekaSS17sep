@@ -3,14 +3,17 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const buttonVariants = cva(
-  "inline-flex min-h-touch select-none items-center justify-center gap-2 rounded-xl text-sm font-semibold transition-all duration-150 ease-out hover:-translate-y-px active:translate-y-0 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 disabled:hover:translate-y-0",
+export const buttonVariants = cva(
+  "ui-button inline-flex min-h-touch select-none items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-all duration-150 ease-out hover:-translate-y-px active:translate-y-0 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 disabled:hover:translate-y-0",
   {
     variants: {
       variant: {
-        default: "btn-primary",
+        /* Tamnija nijansa brenda zadržava izgled škole, a beli tekst ima ≥ 4.5:1 kontrast. */
+        default:
+          "bg-brand-700 text-white shadow-brand-glow hover:bg-brand-800 hover:shadow-lift dark:bg-brand-400 dark:text-navy-950 dark:hover:bg-brand-300",
         gold: "bg-gold-300 text-navy-950 shadow-card hover:bg-gold-400",
-        accent: "btn-accent",
+        /* Turkiz sa logotipa; tamni tekst daje ≥ 4.5:1 kontrast. */
+        accent: "bg-accent-400 text-brand-950 shadow-glow hover:bg-accent-300",
         outline:
           "border border-navy-200 bg-cream-50 text-navy-800 hover:border-brand-300 hover:bg-brand-50 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-100 dark:hover:bg-navy-800",
         ghost:

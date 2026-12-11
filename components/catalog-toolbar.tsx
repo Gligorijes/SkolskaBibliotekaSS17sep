@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { Bookmark, ChevronDown, LayoutGrid, List, Loader2, RotateCcw, SlidersHorizontal, X } from "lucide-react";
 import { display, type Script } from "@/lib/translit";
 import { cn } from "@/lib/utils";
+import { Button } from "./ui/button";
 
 export type CatalogParams = {
   q: string;
@@ -71,6 +72,52 @@ export function CatalogToolbar({
   const advancedSummaryRef = useRef<HTMLElement>(null);
   const moreRef = useRef<HTMLDetailsElement>(null);
   const moreSummaryRef = useRef<HTMLElement>(null);
+
+  // Native <details> ne zatvara se na Esc ni na klik van; oba dropdown-a dobijaju
+  // isto ponašanje i vraćaju fokus na svoj summary.
+  useEffect(() => {
+    const dropdowns = [
+      [advancedRef, advancedSummaryRef],
+      [moreRef, moreSummaryRef],
+    ] as const;
+
+    const closeOpen = (target: Node) => {
+      // Klik na drugi dropdown zatvara prvi, ali ne krade fokus sa summary-ja
+      // na koji je korisnik upravo kliknuo.
+      const insideAnother = dropdowns.some(([detailsRef]) => detailsRef.current?.contains(target));
+      for (const [detailsRef, summaryRef] of dropdowns) {
+        const details = detailsRef.current;
+        if (details?.open && !details.contains(target)) {
+          details.open = false;
+          if (!insideAnother) summaryRef.current?.focus();
+        }
+      }
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      for (const [detailsRef, summaryRef] of dropdowns) {
+        if (detailsRef.current?.open) {
+          detailsRef.current.open = false;
+          summaryRef.current?.focus();
+        }
+      }
+    };
+
+    const handlePointerDown = (event: MouseEvent) => closeOpen(event.target as Node);
+    const handleTouchEnd = (event: TouchEvent) => {
+      if (event.target instanceof Node) closeOpen(event.target);
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("touchend", handleTouchEnd);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("touchend", handleTouchEnd);
+    };
+  }, []);
 
   // Na malim ekranima (~375px) vidljivo je svega par kategorija — ostatak ide u „Više…“.
   const MAX_VISIBLE_CATEGORIES = 5;
@@ -303,10 +350,11 @@ export function CatalogToolbar({
           >
             <summary
               ref={advancedSummaryRef}
+              aria-label={display("Detaljni filteri", script)}
               className="flex min-h-touch cursor-pointer list-none items-center gap-1 rounded-lg border border-navy-200 bg-white px-2 py-1 text-xs font-medium text-navy-700 transition hover:border-brand-300 dark:border-navy-700 dark:bg-navy-900 dark:text-navy-100 [&::-webkit-details-marker]:hidden"
             >
               <SlidersHorizontal size={13} aria-hidden />
-              {display("Više", script)}
+              {display("Filteri", script)}
             </summary>
             <form
               method="get"
@@ -339,9 +387,9 @@ export function CatalogToolbar({
                   </select>
                 </label>
               </div>
-              <button type="submit" className="btn btn-primary mt-3 w-full py-2">
+              <Button type="submit" className="mt-3 w-full py-2">
                 {display("Primeni", script)}
-              </button>
+              </Button>
             </form>
           </details>
 
@@ -364,7 +412,7 @@ export function CatalogToolbar({
             <Link
               key={item.key}
               href={href({ [item.key]: "" } as Partial<CatalogParams>)}
-              className="inline-flex min-h-touch items-center gap-1 rounded-full bg-brand-50 px-2 text-[11px] font-semibold text-brand-700 transition hover:bg-brand-100 dark:bg-brand-500/15 dark:text-brand-300"
+              className="inline-flex min-h-touch items-center gap-1 rounded-full bg-brand-50 px-2 text-xs font-semibold text-brand-700 transition hover:bg-brand-100 dark:bg-brand-500/15 dark:text-brand-300"
               aria-label={`${display("Ukloni filter", script)}: ${item.label}`}
             >
               {item.label}

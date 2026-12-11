@@ -105,7 +105,7 @@ export default async function ProfilePage() {
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
                 <span aria-hidden className="h-1 w-10 rounded-full bg-accent-300" />
-                <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-accent-300">
+                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent-300">
                   {display("Školska biblioteka", script)}
                 </p>
               </div>
@@ -117,7 +117,7 @@ export default async function ProfilePage() {
               </p>
 
               <div className="mt-6 rounded-xl bg-white/5 p-3.5 ring-1 ring-white/10 sm:inline-block">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-accent-300">
+                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent-300">
                   {display("Članski broj", script)}
                 </p>
                 <p data-testid="clanski-broj" className="mt-1 font-mono text-xl font-bold tracking-wider text-white sm:text-2xl">
@@ -138,7 +138,7 @@ export default async function ProfilePage() {
                   className="h-40 w-40 rounded-lg sm:h-44 sm:w-44"
                 />
               </div>
-              <p className="text-center text-[11px] text-navy-300 sm:text-right">
+              <p className="text-center text-xs text-navy-300 sm:text-right">
                 {display("Skenirajte pri pozajmici", script)}
               </p>
             </div>

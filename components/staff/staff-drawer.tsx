@@ -5,6 +5,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { Menu, X } from "lucide-react";
 import { display, type Script } from "@/lib/translit";
 import { StaffNav } from "./staff-nav";
+import { buttonVariants } from "../ui/button";
 import type { StaffBadges } from "./staff-badges";
 import type { StaffNavGroup } from "./nav-items";
 
@@ -30,7 +31,10 @@ export function StaffDrawer({
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
       <div className="mb-4 flex items-center gap-2 lg:hidden print:hidden">
-        <Dialog.Trigger className="btn btn-outline min-h-touch gap-2 px-3 text-sm">
+        <Dialog.Trigger
+          className={buttonVariants({ variant: "outline", className: "min-h-touch gap-2 px-3 text-sm" })}
+          aria-controls={open ? "staff-drawer-nav" : undefined}
+        >
           <Menu size={18} aria-hidden />
           {display("Meni", script)}
         </Dialog.Trigger>
@@ -48,14 +52,21 @@ export function StaffDrawer({
           <div className="flex items-center justify-between gap-3">
             <Dialog.Title className="section-title">{display("Meni osoblja", script)}</Dialog.Title>
             <Dialog.Close
-              className="btn btn-ghost min-h-touch px-2"
+              className={buttonVariants({ variant: "ghost", className: "min-h-touch px-2" })}
               aria-label={display("Zatvori meni", script)}
             >
               <X size={20} aria-hidden />
             </Dialog.Close>
           </div>
           <div className="mt-2">
-            <StaffNav groups={groups} script={script} badges={badges} pathname={pathname} onNavigate={() => setOpen(false)} />
+            <StaffNav
+              id={open ? "staff-drawer-nav" : undefined}
+              groups={groups}
+              script={script}
+              badges={badges}
+              pathname={pathname}
+              onNavigate={() => setOpen(false)}
+            />
           </div>
         </Dialog.Content>
       </Dialog.Portal>

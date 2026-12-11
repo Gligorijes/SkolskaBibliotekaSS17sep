@@ -31,7 +31,7 @@ export function BottomNav({ script }: { script: Script }) {
               key={item.href}
               href={item.href}
               className={cn(
-                "flex min-h-touch flex-col items-center justify-center gap-1 rounded-2xl py-1.5 text-[11px] font-semibold transition-all duration-150 ease-out-soft",
+                "flex min-h-touch flex-col items-center justify-center gap-1 rounded-2xl py-1.5 text-xs font-semibold transition-all duration-150 ease-out-soft",
                 active
                   ? "text-brand-700 dark:text-brand-300"
                   : "text-navy-500 hover:bg-navy-50 hover:text-navy-800 dark:text-navy-400 dark:hover:bg-navy-800/80 dark:hover:text-white",

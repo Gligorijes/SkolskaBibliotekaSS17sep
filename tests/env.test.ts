@@ -6,8 +6,8 @@ const osnovno: Record<string, string> = {
   JWT_PRIVATE_KEY: "test-private",
   JWT_PUBLIC_KEY: "test-public",
   FIELD_ENCRYPTION_KEY: "f".repeat(32),
-  IP_HASH_SECRET: "i".repeat(16),
-  APP_URL: "http://192.168.0.24:3000",
+  IP_HASH_SECRET: "i".repeat(32),
+  APP_URL: "http://localhost:3000",
 };
 
 async function envSa(prepis: Record<string, string | undefined> = {}) {

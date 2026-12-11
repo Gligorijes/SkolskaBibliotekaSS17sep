@@ -2,6 +2,7 @@
  * Server-side autentikacija i autorizacija.
  * Svaka ruta poziva `requireAuth` / `requirePermission` – nikad samo UI provera.
  */
+import { cache } from "react";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { users, settings, type User } from "@/db/schema";
@@ -18,8 +19,12 @@ export class AuthError extends Error {
   }
 }
 
-/** Vraća trenutnog korisnika na osnovu access tokena ili null. */
-export async function getCurrentUser(): Promise<User | null> {
+/**
+ * Vraća trenutnog korisnika na osnovu access tokena ili null.
+ * `cache` kešira rezultat za trajanje jednog request-a: layout, header, footer
+ * i stranica dele isti upit umesto da svaki ponovo proverava sesiju i bazu.
+ */
+export const getCurrentUser = cache(async (): Promise<User | null> => {
   const token = await getAccessToken();
   if (!token) return null;
 
@@ -33,7 +38,7 @@ export async function getCurrentUser(): Promise<User | null> {
   } catch {
     return null;
   }
-}
+});
 
 export interface AuthGuardOptions {
   /** Dozvoli rutama za otključavanje/odjavu da rade i u read-only režimu. */

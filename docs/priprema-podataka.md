@@ -87,4 +87,4 @@ Ako uvoz nije ispravan, koristite **Undo** iz istorije uvoza ili vraćanje iz re
 - `npm.cmd run db:seed` briše postojeće tabele i zato zahteva `ALLOW_DESTRUCTIVE_SEED=1` i `SEED_PASSWORD` od najmanje 12 znakova – ne pokrećite ga na bazi sa stvarnim podacima. `mustChangePassword` je podrazumevano uključen; CI postavlja `SEED_MUST_CHANGE_PASSWORD=0` za E2E testove.
 - `npm.cmd run db:purge-books` prazni fond i zahteva `--force`; koristiti samo uz potvrdu bibliotekara.
 - Provera čestih lozinki koristi listu `data/common-passwords.txt` (kopira se u Docker sliku). Migracija `0003` primenjuje se automatski preko `db:migrate`: statusi naloga, `last_totp_step`, oznake za mature/odjavljene korisnike i izuzetak prelaska godine, parcijalni jedinstveni indeksi i FTS indeks `books_search_fts_idx`.
-- Ostale stavke koje se tiču SMTP/Google OAuth kredencijala i bezbednosnog pregleda se u ovoj fazi ne diraju; izuzetak su dozvoljeni domeni navedeni u odeljku „Pravila uvoza i novi nalozi“.
+- Ostale stavke koje se tiču SMTP kredencijala i bezbednosnog pregleda se u ovoj fazi ne diraju; izuzetak su dozvoljeni domeni navedeni u odeljku „Pravila uvoza i novi nalozi“.

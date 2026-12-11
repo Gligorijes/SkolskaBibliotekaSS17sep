@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { StepUpPrompt } from "@/components/step-up-prompt";
 import { useStepUpRequest } from "@/lib/use-step-up";
 import { display, type Script } from "@/lib/translit";
@@ -188,7 +188,7 @@ export function ImportPanel({ script }: { script: Script }) {
               {loading ? display("Proveravam...", script) : display("Prikaži pregled", script)}
             </Button>
           )}
-          <a href="/api/admin/import?format=csv" className="btn border">
+          <a href="/api/admin/import?format=csv" className={buttonVariants({ variant: "outline" })}>
             {display("Preuzmi katalog (CSV)", script)}
           </a>
         </div>

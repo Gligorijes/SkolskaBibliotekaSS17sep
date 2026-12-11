@@ -137,10 +137,6 @@ const config: Config = {
           "0%": { backgroundPosition: "-500px 0" },
           "100%": { backgroundPosition: "500px 0" },
         },
-        "pulse-dot": {
-          "0%, 100%": { opacity: "1", transform: "scale(1)" },
-          "50%": { opacity: "0.55", transform: "scale(0.82)" },
-        },
         "skeleton-pulse": {
           "0%, 100%": { opacity: "0.55" },
           "50%": { opacity: "1" },
@@ -156,7 +152,6 @@ const config: Config = {
         pop: "pop 150ms cubic-bezier(0.22, 1, 0.36, 1) both",
         floaty: "floaty 5s ease-in-out infinite",
         shimmer: "shimmer 1.8s linear infinite",
-        "pulse-dot": "pulse-dot 1.8s ease-in-out infinite",
         skeleton: "skeleton-pulse 1.8s ease-in-out infinite",
         "menu-in": "menu-in 140ms ease-out both",
       },

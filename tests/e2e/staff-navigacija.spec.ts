@@ -95,7 +95,7 @@ test("glavni sadržaj ima jedinstven skip-link cilj na panelu", async ({ page })
   await page.goto("/bibliotekar/knjige");
 
   await expect(page.locator("#glavni-sadrzaj")).toHaveCount(1);
-  await expect(page.getByRole("main")).not.toHaveAttribute("id", "glavni-sadrzaj");
+  await expect(page.getByRole("main")).toHaveAttribute("id", "glavni-sadrzaj");
 });
 
 test("bedževi vraćaju brojače za bibliotekara bez admin polja", async ({ page }) => {

@@ -65,13 +65,84 @@ export function QuickLoan({ script }: { script: Script }) {
   const [memberTab, setMemberTab] = useState<"scan" | "manual">("scan");
   const searchRef = useRef<HTMLInputElement>(null);
   const stepRef = useRef<HTMLDivElement>(null);
+  const manualInputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
+  const memberTabs = [
+    { id: "scan", label: display("Skeniraj QR", script), icon: QrCode },
+    { id: "manual", label: display("Unesi ručno", script), icon: Type },
+  ] as const;
 
   // Fokus nikad ne sme da ostane na uklonjenom dugmetu (2. i 3. korak).
   const selectedId = selected?.id;
   useEffect(() => {
     if (selectedId) stepRef.current?.focus();
   }, [selectedId]);
+
+  // Na desktopu bez kamere „Skeniraj QR“ je prazan panel — odmah otvori ručni unos.
+  useEffect(() => {
+    let cancelled = false;
+    const setManual = () => {
+      if (!cancelled) setMemberTab("manual");
+    };
+    const coarsePointer = window.matchMedia("(pointer: coarse)").matches;
+
+    // Bez mediaDevices nema ni kamere; odlazak u manual ide kroz mikro-zadatak
+    // da se setState ne poziva sinhrono unutar efekta.
+    if (!navigator.mediaDevices?.enumerateDevices) {
+      queueMicrotask(setManual);
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    navigator.mediaDevices
+      .enumerateDevices()
+      .then((devices) => {
+        if (cancelled) return;
+        const hasCamera = devices.some((device) => device.kind === "videoinput");
+        if (!hasCamera || !coarsePointer) setMemberTab("manual");
+      })
+      .catch(setManual);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Kad je ručni tab aktivan, tastatura odmah može da kuca članski broj.
+  useEffect(() => {
+    if (memberTab === "manual" && selectedId) {
+      const frame = requestAnimationFrame(() => manualInputRef.current?.focus());
+      return () => cancelAnimationFrame(frame);
+    }
+  }, [memberTab, selectedId]);
+
+  function focusTab(id: (typeof memberTabs)[number]["id"]) {
+    requestAnimationFrame(() => document.getElementById(`izdavanje-tab-${id}`)?.focus());
+  }
+
+  function handleTabKeyDown(event: React.KeyboardEvent<HTMLButtonElement>, index: number) {
+    let nextIndex: number | null = null;
+    switch (event.key) {
+      case "ArrowRight":
+        nextIndex = (index + 1) % memberTabs.length;
+        break;
+      case "ArrowLeft":
+        nextIndex = (index - 1 + memberTabs.length) % memberTabs.length;
+        break;
+      case "Home":
+        nextIndex = 0;
+        break;
+      case "End":
+        nextIndex = memberTabs.length - 1;
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+    const nextId = memberTabs[nextIndex].id;
+    setMemberTab(nextId);
+    focusTab(nextId);
+  }
 
   async function search(e: React.FormEvent) {
     e.preventDefault();
@@ -326,19 +397,16 @@ export function QuickLoan({ script }: { script: Script }) {
             aria-label={display("Način unosa članske kartice", script)}
             className="flex gap-1 rounded-xl border border-navy-100 bg-navy-50/70 p-0.5 dark:border-navy-800 dark:bg-navy-900/70"
           >
-            {(
-              [
-                { id: "scan", label: display("Skeniraj QR", script), icon: QrCode },
-                { id: "manual", label: display("Unesi ručno", script), icon: Type },
-              ] as const
-            ).map((tab) => (
+            {memberTabs.map((tab, index) => (
               <button
                 key={tab.id}
                 type="button"
                 role="tab"
                 id={`izdavanje-tab-${tab.id}`}
                 aria-selected={memberTab === tab.id}
-                aria-controls="izdavanje-clan-panel"
+                aria-controls={`izdavanje-clan-panel-${tab.id}`}
+                tabIndex={memberTab === tab.id ? 0 : -1}
+                onKeyDown={(event) => handleTabKeyDown(event, index)}
                 onClick={() => setMemberTab(tab.id)}
                 className={cn(
                   "flex min-h-touch flex-1 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-semibold transition",
@@ -355,47 +423,54 @@ export function QuickLoan({ script }: { script: Script }) {
 
           <div
             role="tabpanel"
-            id="izdavanje-clan-panel"
-            aria-labelledby={`izdavanje-tab-${memberTab}`}
+            id="izdavanje-clan-panel-scan"
+            aria-labelledby="izdavanje-tab-scan"
+            hidden={memberTab !== "scan"}
           >
-            {memberTab === "scan" ? (
-              <Scanner
-                script={script}
-                label="Članska kartica učenika"
-                bare
-                hideManual
-                disabled={busy}
-                onScan={(value) => void scanMember(value)}
-              />
-            ) : (
-              <form
-                className="flex flex-wrap gap-2"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  const value = memberCode.trim();
-                  if (value) void scanMember(value);
-                }}
-              >
-                <div className="min-w-0 flex-1">
-                  <Label htmlFor="izdavanje-clan-rucno">{display("Članski broj", script)}</Label>
-                  <Input
-                    id="izdavanje-clan-rucno"
-                    data-testid="izdavanje-clan-rucno"
-                    value={memberCode}
-                    onChange={(e) => setMemberCode(e.target.value)}
-                    placeholder="UC-0001"
-                    inputMode="text"
-                    autoComplete="off"
-                    disabled={busy}
-                  />
-                </div>
-                <div className="flex items-end">
-                  <Button type="submit" disabled={busy || !memberCode.trim()}>
-                    {display("Potvrdi", script)}
-                  </Button>
-                </div>
-              </form>
-            )}
+            <Scanner
+              script={script}
+              label="Članska kartica učenika"
+              bare
+              hideManual
+              disabled={busy}
+              onScan={(value) => void scanMember(value)}
+            />
+          </div>
+
+          <div
+            role="tabpanel"
+            id="izdavanje-clan-panel-manual"
+            aria-labelledby="izdavanje-tab-manual"
+            hidden={memberTab !== "manual"}
+          >
+            <form
+              className="flex flex-wrap gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const value = memberCode.trim();
+                if (value) void scanMember(value);
+              }}
+            >
+              <div className="min-w-0 flex-1">
+                <Label htmlFor="izdavanje-clan-rucno">{display("Članski broj", script)}</Label>
+                <Input
+                  ref={manualInputRef}
+                  id="izdavanje-clan-rucno"
+                  data-testid="izdavanje-clan-rucno"
+                  value={memberCode}
+                  onChange={(e) => setMemberCode(e.target.value)}
+                  placeholder="UC-0001"
+                  inputMode="text"
+                  autoComplete="off"
+                  disabled={busy}
+                />
+              </div>
+              <div className="flex items-end">
+                <Button type="submit" disabled={busy || !memberCode.trim()}>
+                  {display("Potvrdi", script)}
+                </Button>
+              </div>
+            </form>
           </div>
 
           {member && (

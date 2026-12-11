@@ -7,7 +7,7 @@
  * Izlazni kod: 0 = OK, 1 = pronađeno
  */
 
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join, extname, relative } from "node:path";
 
 const ROOT = process.cwd();

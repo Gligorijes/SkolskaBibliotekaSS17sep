@@ -6,6 +6,7 @@ import { display, type Script } from "@/lib/translit";
 import { Preferences } from "./preferences";
 import { DesktopNav } from "./desktop-nav";
 import { AppContainer } from "./app-container";
+import { buttonVariants } from "./ui/button";
 import type { Role } from "@/db/schema";
 
 type HeaderUser = { role: Role; firstName: string } | null;
@@ -37,7 +38,7 @@ export function SiteHeader({
           <span className="min-w-0">
             <span className="hidden truncate font-display text-sm font-bold leading-tight text-navy-900 sm:block dark:text-navy-50">{t("schoolName", script)}</span>
             <span className="block truncate font-display text-[13px] font-bold leading-tight text-navy-900 sm:hidden dark:text-navy-50">{t("library", script)}</span>
-            <span className="mt-0.5 hidden truncate text-[10px] font-semibold uppercase tracking-[0.12em] text-brand-700 sm:block sm:text-[11px] sm:tracking-[0.14em] dark:text-brand-300">{t("library", script)}</span>
+            <span className="mt-0.5 hidden truncate text-xs font-semibold uppercase tracking-[0.12em] text-brand-700 sm:block sm:text-xs sm:tracking-[0.14em] dark:text-brand-300">{t("library", script)}</span>
           </span>
         </Link>
 
@@ -49,13 +50,13 @@ export function SiteHeader({
               className="inline-flex min-h-touch items-center gap-2 rounded-xl border border-navy-200/80 bg-white/80 px-2.5 py-2 text-sm font-semibold text-navy-800 shadow-sm transition duration-200 hover:-translate-y-px hover:border-brand-300 hover:text-brand-700 hover:shadow-card sm:px-3 dark:border-navy-700 dark:bg-navy-900/90 dark:text-navy-100 dark:hover:border-brand-500/50"
               aria-label={display("Moj profil", script)}
             >
-              <span aria-hidden className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-gradient-to-br from-brand-500 to-accent-500 text-[11px] font-bold text-white shadow-sm">
+              <span aria-hidden className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-gradient-to-br from-brand-600 to-brand-500 text-xs font-bold text-white shadow-sm">
                 {user.firstName.slice(0, 1).toUpperCase()}
               </span>
               <span className="hidden max-w-[10rem] truncate md:inline">{user.firstName}</span>
             </Link>
           ) : (
-            <Link href="/prijava" className="btn btn-primary min-h-touch px-4 text-sm">{t("login", script)}</Link>
+            <Link href="/prijava" className={buttonVariants({ className: "min-h-touch px-4 text-sm" })}>{t("login", script)}</Link>
           )}
         </div>
       </AppContainer>

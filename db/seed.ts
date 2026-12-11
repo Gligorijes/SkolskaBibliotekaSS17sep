@@ -192,10 +192,10 @@ async function main() {
   ];
   const lastNames = [
     "Petrović", "Jovanović", "Nikolić", "Marković", "Đorđević", "Zdravković",
-    "StojanoviÄ‡", "MiliÄ‡", "RadiÄ‡", "IliÄ‡", "PopoviÄ‡", "LaziÄ‡", "JankoviÄ‡",
+    "Stojanović", "Milić", "Radić", "Ilić", "Popović", "Lazić", "Janković",
     "Obradović", "Stanković", "Milenković", "Kovačević", "Tomić", "Savić",
     "Filipović", "Živković", "Mitrović", "Cvetković", "Arsić", "Blažić",
-    "VukoviÄ‡", "DimitrijeviÄ‡", "RistiÄ‡", "TodoroviÄ‡", "VeljoviÄ‡",
+    "Vuković", "Dimitrijević", "Ristić", "Todorović", "Veljović",
   ];
 
   const studentValues = firstNames.map((fn, i) => {
@@ -310,7 +310,7 @@ async function main() {
       .where(eq(schema.bookCopies.id, copy.id));
   }
 
-  // Nekoliko istorijskih (vraÄ‡enih) pozajmica
+  // Nekoliko istorijskih (vraćenih) pozajmica
   for (let i = 12; i < 20; i++) {
     const copy = allCopies[i];
     const user = students[i % students.length];

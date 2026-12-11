@@ -14,6 +14,7 @@ import { EmptyState } from "@/components/empty-state";
 import { getCurrentUser } from "@/lib/auth";
 import { can } from "@/lib/rbac";
 import { cn } from "@/lib/utils";
+import { buttonVariants } from "@/components/ui/button";
 
 export const metadata = pageMetadata("Knjiga");
 
@@ -92,7 +93,7 @@ export default async function BookDetail({ params }: { params: Promise<{ id: str
   const cta = user ? (
     <ReserveButton bookId={book.id} script={script} disabled={hasAvailable} />
   ) : (
-    <Link href="/prijava" className="btn btn-primary w-full sm:w-auto">
+    <Link href="/prijava" className={buttonVariants({ className: "w-full sm:w-auto" })}>
       {display("Prijavi se da rezervišeš", script)}
     </Link>
   );
@@ -165,7 +166,7 @@ export default async function BookDetail({ params }: { params: Promise<{ id: str
               [t("pages", script), book.pages?.toString()],
             ].map(([label, value]) => value && (
               <div key={label} className="surface rounded-xl p-3 transition hover:border-brand-300/80 hover:shadow-card">
-                <dt className="text-[11px] font-semibold uppercase tracking-wide text-navy-500 dark:text-navy-400">{label}</dt>
+                <dt className="text-xs font-semibold uppercase tracking-wide text-navy-500 dark:text-navy-400">{label}</dt>
                 <dd className="mt-0.5 font-semibold text-navy-900 dark:text-navy-100">{display(value, script)}</dd>
               </div>
             ))}
@@ -201,7 +202,7 @@ export default async function BookDetail({ params }: { params: Promise<{ id: str
             <p className={cn("truncate text-xs font-bold", hasAvailable ? "text-emerald-700 dark:text-emerald-300" : "text-gold-700 dark:text-gold-300")}>
               {hasAvailable ? `${t("available", script)} (${availableCount})` : t("unavailable", script)}
             </p>
-            <p className="truncate text-[11px] text-navy-500 dark:text-navy-400">
+            <p className="truncate text-xs text-navy-500 dark:text-navy-400">
               {copies.length} {display(copies.length === 1 ? "primerak" : "primeraka", script)}
             </p>
           </div>

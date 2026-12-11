@@ -46,7 +46,7 @@ Autorizacija se proverava **isključivo na serveru** (API rute i server komponen
 
 ## Nalozi, pristup i uvoz podataka
 
-- Naloge uspostavlja škola (ručno ili pozivnicom); prijava Google nalogom ne kreira nove naloge i ne zaobilazi obaveznu 2FA. Dozvoljeni domeni za email i - Uvoz CSV/XLSX prolazi kroz analizu i pregled pre upisa; upis potvrđuje jednokratna step-up potvrda, a ćelije koje počinju sa `=`, `+`, `-`, `@` sanitizuju se protiv formula injection. Pravila šablona su u `docs/priprema-podataka.md`.
+- Naloge uspostavlja škola (ručno ili uvozom); nema samostalne registracije, a Google se koristi samo za dohvatanje metapodataka o knjigama po ISBN-u. Dozvoljeni domeni za email i pravila naloga opisani su u `docs/priprema-podataka.md`. Uvoz CSV/XLSX prolazi kroz analizu i pregled pre upisa; upis potvrđuje jednokratna step-up potvrda, a ćelije koje počinju sa `=`, `+`, `-`, `@` sanitizuju se protiv formula injection.
 - Postojeći administratorski i bibliotekarski nalozi se **nikada** ne menjaju uvozom, seed skriptom ni alatom za oporavak.
 - Step-up potvrda (lozinka ili TOTP) koristi se jednokratno i važi kratko (5 minuta): traži se za upis uvoza, undo, purge, retenciju/anonimizaciju, izmenu podešavanja, prelazak školske godine, odluke o zahtevima za izmenu podataka i isključivanje 2FA.
 - Neuspešne prijave ne zaključuju nalog na osnovu predvidivih email adresa; umesto toga primenjuju se ograničenja po IP adresi, po korisniku i po kombinaciji IP/korisnik, uz upozorenja administratore.
@@ -93,7 +93,7 @@ Skripta kreira bazu `biblioteka_dev`, role `sb_migrate` (DDL/migracije) i `sb_ap
 copy .env.example .env.local
 ```
 
-Popuniti `.env.local` (baza, JWT ključevi, `FIELD_ENCRYPTION_KEY`, `IP_HASH_SECRET`, po potrebi SMTP i Google). Primer generisanja tajni:
+Popuniti `.env.local` (baza, JWT ključevi, `FIELD_ENCRYPTION_KEY`, `IP_HASH_SECRET`, po potrebi SMTP). Primer generisanja tajni:
 
 ```powershell
 node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
@@ -242,7 +242,7 @@ Endpoint `/api/cron` pokreće podsetnike, istek rezervacija, obradu i čišćenj
 - sesija se proverava pri svakom zahtevu, a refresh token se rotira u transakciji. Umesto zaključavanja naloga zbog predvidivih email adresa koriste se ograničenja po IP adresi, korisniku i njihovoj kombinaciji, uz upozorenja administratore.
 - Tajne su u `.env` (bez commitovanja); transport mora biti HTTPS; kolačići su httpOnly/SameSite i `Secure` u produkciji (`LAN_DEMO=1` samo za lokalnu HTTP demonstraciju). CSP koristi nonce bez inline stilova, QR kodovi se štampaju na beloj podlozi, a podaci ostaju u Srbiji/EU.
 
-Preporučena instalaciona verzija je `v1.0.4`; starija izdanja (`v1.0.0`–`v1.0.3`) su istorijska i zamenjena su novijim ispravkama.
+Preporučena instalaciona verzija je `v1.6.0`. Starija izdanja su istorijska i zamenjena su novijim ispravkama; aktuelni spisak je u `CHANGELOG.md`.
 
 Istorija izmena: [`CHANGELOG.md`](CHANGELOG.md). Prijava ranjivosti i podržane verzije: [`SECURITY.md`](SECURITY.md). Poznata ograničenja i rizici: `docs/poznata-ogranicenja-i-rizici.md`. Pregled bezbednosti: `docs/izvestaj-bezbednosnog-pregleda.md`. Oporavak: `docs/runbook-oporavak.md`.
 

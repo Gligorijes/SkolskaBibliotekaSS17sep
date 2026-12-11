@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Search, X } from "lucide-react";
 import { display, type Script } from "@/lib/translit";
+import { Button } from "./ui/button";
 
 export type SearchPreserve = {
   category?: string;
@@ -62,7 +63,7 @@ export function SearchBar({
         className={
           hero
             ? "min-h-touch w-full bg-transparent text-sm text-white outline-none placeholder:text-navy-200/80"
-            : "min-h-touch w-full bg-transparent text-sm text-navy-900 outline-none placeholder:text-navy-400 dark:text-navy-50"
+            : "min-h-touch w-full bg-transparent text-sm text-navy-900 outline-none placeholder:text-navy-500 dark:text-navy-50 dark:placeholder:text-navy-300"
         }
       />
       {q && (
@@ -79,9 +80,9 @@ export function SearchBar({
           <X size={16} aria-hidden />
         </button>
       )}
-      <button type="submit" className="btn btn-primary min-h-touch shrink-0 rounded-xl px-4">
+      <Button type="submit" className="shrink-0 px-4">
         {display("Traži", script)}
-      </button>
+      </Button>
     </form>
   );
 }

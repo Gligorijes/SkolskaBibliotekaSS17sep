@@ -16,11 +16,12 @@ const password = process.env.SEED_PASSWORD ?? "Biblioteka2026!";
 
 const child = spawn(
   process.execPath,
-  [join(root, "node_modules", "next", "dist", "bin", "next"), "start", "-p", port],
+  [join(root, ".next", "standalone", "server.js"), "-p", port],
   {
     cwd: root,
     // LAN_DEMO=1 dozvoljava testiranje produkcijskog defaulta bez SMTP kredencijala
-    env: { ...process.env, ALLOW_STAFF_WITHOUT_2FA: "0", LAN_DEMO: "1" },
+    // NODE_ENV=development da ne traži SMTP u produkcijskom defaultu
+    env: { ...process.env, ALLOW_STAFF_WITHOUT_2FA: "0", LAN_DEMO: "1", NODE_ENV: "development" },
     stdio: ["ignore", "pipe", "pipe"],
   },
 );
@@ -64,7 +65,7 @@ try {
 
   const login = await fetch(`${base}/api/auth/login`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", "Origin": base },
     body: JSON.stringify({ email, password }),
   });
   if (!login.ok) {
@@ -73,7 +74,7 @@ try {
   }
   const cookie = await cookieHeader(login);
 
-  const page = await fetch(`${base}/dvofaktorska`, { headers: { Cookie: cookie } });
+  const page = await fetch(`${base}/dvofaktorska`, { headers: { Cookie: cookie, "Origin": base } });
   const html = await page.text();
   if (!page.ok) throw new Error(`/dvofaktorska vraća ${page.status} umesto stranice za uključivanje 2FA.`);
   if (html.includes("Prijavite se da biste upravljali")) {
@@ -85,7 +86,7 @@ try {
 
   const stepUp = await fetch(`${base}/api/auth/step-up`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", Cookie: cookie },
+    headers: { "Content-Type": "application/json", Cookie: cookie, "Origin": base },
     body: JSON.stringify({ password, operation: "2fa.setup" }),
   });
   if (!stepUp.ok) {
@@ -93,7 +94,7 @@ try {
     throw new Error(`Step-up za uključivanje 2FA nije uspeo (${stepUp.status}): ${body}`);
   }
 
-  const normalApi = await fetch(`${base}/api/bibliotekar/izdavanje`, { headers: { Cookie: cookie } });
+  const normalApi = await fetch(`${base}/api/bibliotekar/izdavanje`, { headers: { Cookie: cookie, "Origin": base } });
   if (normalApi.status !== 403) {
     throw new Error(`API bez 2FA vraća ${normalApi.status}, očekivano 403.`);
   }

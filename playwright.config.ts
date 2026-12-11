@@ -27,6 +27,14 @@ export default defineConfig({
         timeout: 120_000,
         // Seedovani bibliotekar/admin nemaju 2FA. Flag važi SAMO za E2E server,
         // nikad za normalnu produkcijsku instalaciju.
-        env: { ALLOW_STAFF_WITHOUT_2FA: "1" },
+        // Dummy SMTP za E2E (bez realnog servera) – produkcijski default (ALLOW_STAFF_WITHOUT_2FA=0)
+        // traži SMTP kada je u produkcijskom režimu. Ovo je samo za CI E2E testiranje.
+        env: {
+          ALLOW_STAFF_WITHOUT_2FA: "1",
+          SMTP_HOST: "localhost",
+          SMTP_PORT: "25",
+          SMTP_USER: "test",
+          SMTP_PASS: "test",
+        },
       },
 });

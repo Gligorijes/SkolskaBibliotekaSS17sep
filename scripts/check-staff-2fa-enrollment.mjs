@@ -33,19 +33,21 @@ try {
   console.warn("⚠ .env.local nije pronađen, koristi se process.env");
 }
 
+// Next.js standalone server koristi PORT env var, ne -p flag
 const child = spawn(
   process.execPath,
-  [join(root, ".next", "standalone", "server.js"), "-p", port],
+  [join(root, ".next", "standalone", "server.js")],
   {
     cwd: root,
     // LAN_DEMO=1 dozvoljava testiranje produkcijskog defaulta bez SMTP kredencijala
-    // Prosledi JWT ključeve iz .env.local
+    // Prosledi JWT ključeve iz .env.local + PORT
     env: {
       ...process.env,
       ...envFromFile,
       ALLOW_STAFF_WITHOUT_2FA: "0",
       LAN_DEMO: "1",
       NODE_ENV: "development",
+      PORT: port,
     },
     stdio: ["ignore", "pipe", "pipe"],
   },

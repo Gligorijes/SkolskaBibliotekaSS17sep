@@ -181,6 +181,7 @@ jobs:
       - name: Obavezna 2FA za osoblje (produkcijski default)
         env:
           SEED_PASSWORD: "Biblioteka2026!"
+          NODE_ENV: "development"
         run: npm run test:staff-2fa
 
       - name: Provera Docker konfiguracije

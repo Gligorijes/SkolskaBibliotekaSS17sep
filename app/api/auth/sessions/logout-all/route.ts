@@ -23,7 +23,8 @@ export async function POST(req: Request) {
       ipHash: clientIpHash(req),
     });
     await clearAuthCookies(req);
-    return Response.json({ ok: true });
+    // POST-Redirect-GET: preusmeri nazad na profil da browser ne bi prikazivao JSON i tražio favicon.ico
+    return Response.redirect(new URL("/profil", req.url), 303);
   } catch (error) {
     return apiError(error);
   }

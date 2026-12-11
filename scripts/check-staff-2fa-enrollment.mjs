@@ -19,7 +19,8 @@ const child = spawn(
   [join(root, "node_modules", "next", "dist", "bin", "next"), "start", "-p", port],
   {
     cwd: root,
-    env: { ...process.env, ALLOW_STAFF_WITHOUT_2FA: "0" },
+    // LAN_DEMO=1 dozvoljava testiranje produkcijskog defaulta bez SMTP kredencijala
+    env: { ...process.env, ALLOW_STAFF_WITHOUT_2FA: "0", LAN_DEMO: "1" },
     stdio: ["ignore", "pipe", "pipe"],
   },
 );

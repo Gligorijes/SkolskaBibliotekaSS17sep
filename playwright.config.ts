@@ -29,13 +29,14 @@ export default defineConfig({
         // nikad za normalnu produkcijsku instalaciju.
         // Dummy SMTP za E2E (bez realnog servera) – produkcijski default (ALLOW_STAFF_WITHOUT_2FA=0)
         // traži SMTP kada je u produkcijskom režimu. Ovo je samo za CI E2E testiranje.
-        // GitHub Actions env ne se ne prosleđuje automatski webServer-u, zato ih eksplicitno postavljamo.
+        // Vrednosti se hardcode-uju ovde jer Playwright webServer pokreće poseban proces
+        // koji ne nasleđuje GitHub Actions env promenljive automatski.
         env: {
           ALLOW_STAFF_WITHOUT_2FA: "1",
-          SMTP_HOST: process.env.SMTP_HOST ?? "localhost",
-          SMTP_PORT: process.env.SMTP_PORT ?? "25",
-          SMTP_USER: process.env.SMTP_USER ?? "test",
-          SMTP_PASS: process.env.SMTP_PASS ?? "test",
+          SMTP_HOST: "localhost",
+          SMTP_PORT: "25",
+          SMTP_USER: "test",
+          SMTP_PASS: "test",
         },
       },
 });
